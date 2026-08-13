@@ -1,0 +1,60 @@
+name: staging-deploy
+
+# Every merge into staging. Same fingerprint decision as production:
+#   native changed  -> new store build + TestFlight distribution
+#   native unchanged -> OTA update on the "preview" channel (full rollout)
+on:
+  push:
+    branches: ['staging']
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the environment of the preview build profile in eas.json.
+    environment: preview
+
+  get_build:
+    name: Look for a matching preview build
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: preview
+      channel: preview
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  # --- Native changed: no build matches this fingerprint ---
+
+  build:
+    name: Build iOS (preview)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: preview
+
+  testflight:
+    name: Distribute to TestFlight
+    type: testflight
+    needs: [build]
+    params:
+      build_id: ${{ needs.build.outputs.build_id }}
+      profile: preview
+      changelog: "staging: ${{ github.sha }}"
+
+  # --- Native unchanged: ship JS over the air ---
+
+  publish_update:
+    name: Publish update to the preview channel
+    type: update
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    params:
+      channel: preview

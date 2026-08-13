@@ -39,6 +39,19 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0579b877-aefa-4f74-a6eb-b6470f0ec12b"
+      }
+    },
+    "owner": "prospre",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0579b877-aefa-4f74-a6eb-b6470f0ec12b"
     }
   }
 }

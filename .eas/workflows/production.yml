@@ -1,0 +1,75 @@
+name: production-deploy
+
+# Every merge into main. The fingerprint decides the route:
+#   native changed  -> new store build + App Store submission
+#   native unchanged -> OTA update on the "production" channel at 20%,
+#                       then 100% after a manual approval.
+on:
+  push:
+    branches: ['main']
+
+# No concurrency block on purpose: the only supported setting is
+# cancel_in_progress: true, which would cancel a run that is sitting on the
+# rollout approval as soon as the next commit lands on main.
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the environment of the production build profile in eas.json,
+    # otherwise the hashes won't line up with existing builds.
+    environment: production
+
+  get_build:
+    name: Look for a matching production build
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: production
+      channel: production
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  # --- Native changed: no build matches this fingerprint ---
+
+  build:
+    name: Build iOS (production)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: production
+
+  submit:
+    name: Submit to the App Store
+    type: submit
+    needs: [build]
+    params:
+      build_id: ${{ needs.build.outputs.build_id }}
+      profile: production
+
+  # --- Native unchanged: ship JS over the air ---
+
+  publish_update:
+    name: Publish update to 20% of users
+    type: update
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    params:
+      channel: production
+      rollout_percentage: 20
+
+  require_approval:
+    name: Roll this update out to 100%?
+    type: require-approval
+    needs: [publish_update]
+
+  complete_rollout:
+    name: Roll out update to all users
+    type: update-rollout
+    needs: [publish_update, require_approval]
+    params:
+      update_group_id: ${{ needs.publish_update.outputs.first_update_group_id }}
+      rollout_percentage: 100

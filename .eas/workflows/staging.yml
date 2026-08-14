@@ -56,5 +56,6 @@ jobs:
     type: update
     needs: [get_build]
     if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
     params:
       channel: preview

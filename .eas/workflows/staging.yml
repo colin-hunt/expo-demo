@@ -17,6 +17,8 @@ jobs:
     type: fingerprint
     # Must match the environment of the preview build profile in eas.json.
     environment: preview
+    env:
+      APP_VARIANT: preview
 
   get_build:
     name: Look for a matching preview build

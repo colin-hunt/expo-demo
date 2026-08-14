@@ -56,9 +56,6 @@ jobs:
     type: update
     needs: [get_build]
     if: ${{ needs.get_build.outputs.build_id }}
-    # Required, not optional: update jobs default to the production environment,
-    # which would evaluate the config with APP_VARIANT=production and ship
-    # production values to preview installs.
     environment: preview
     params:
       channel: preview

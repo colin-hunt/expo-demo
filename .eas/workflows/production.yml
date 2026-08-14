@@ -57,8 +57,6 @@ jobs:
     type: update
     needs: [get_build]
     if: ${{ needs.get_build.outputs.build_id }}
-    # This is the default for update jobs, but it is spelled out so the
-    # channel/environment pair stays visible and matches staging.yml.
     environment: production
     params:
       channel: production

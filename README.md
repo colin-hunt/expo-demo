@@ -67,6 +67,14 @@ Pull again after switching variants. With no `.env.local` at all, the config fal
 through to the development identity — production identity only ever comes from
 asking for it.
 
+The `development` variant is a development build (`expo-dev-client`), and it is the
+only variant that answers the `exp+expo-demo` link behind the dev server QR code.
+No workflow builds it — make one on demand:
+
+```bash
+eas build --profile development --platform ios
+```
+
 Check what a variant resolves to:
 
 ```bash

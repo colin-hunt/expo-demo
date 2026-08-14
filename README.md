@@ -41,6 +41,40 @@ This command will move the starter code to the **app-example** directory and cre
 - If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
 - Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
+## App variants
+
+Three builds of this project install side by side on one device. Each has its own
+bundle identifier, name, icon, and URL scheme:
+
+| Variant | Bundle ID / package | Name | Scheme | Build profile | EAS environment | Update channel |
+| --- | --- | --- | --- | --- | --- | --- |
+| `production` | `com.colinhunt.expodemo` | expo-demo | `expodemo` | `production` | `production` | `production` |
+| `preview` | `com.colinhunt.expodemo.preview` | expo-demo (Preview) | `expodemo.preview` | `preview` | `preview` | `preview` |
+| `development` | `com.colinhunt.expodemo.dev` | expo-demo (Dev) | `expodemo.dev` | `development` | `development` | `development` |
+
+`app.config.ts` picks the variant from `APP_VARIANT`. `app.json` stays the base layer
+and holds everything that does not vary.
+
+`APP_VARIANT` lives in the EAS environments, so `eas build` and `eas update` read it
+with nothing set locally. For local commands, pull it once:
+
+```bash
+eas env:pull --environment development   # writes .env.local
+npx expo prebuild --clean                # only when the native project should switch identity
+```
+
+Pull again after switching variants. With no `.env.local` at all, the config falls
+through to the development identity — production identity only ever comes from
+asking for it.
+
+Check what a variant resolves to:
+
+```bash
+npx expo config --json | jq '.name, .ios.bundleIdentifier, .android.package'
+```
+
+See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
+
 ## Learn more
 
 To learn more about developing your project with Expo, look at the following resources:

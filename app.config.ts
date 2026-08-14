@@ -6,6 +6,7 @@ type VariantOverrides = {
   schemeSuffix?: string;
   iosIcon?: string;
   adaptiveIconBackgroundColor?: string;
+  addGeneratedScheme?: boolean;
 };
 
 const VARIANTS: Record<string, VariantOverrides> = {
@@ -23,6 +24,7 @@ const VARIANTS: Record<string, VariantOverrides> = {
     schemeSuffix: '.dev',
     iosIcon: './assets/expo-dev.icon',
     adaptiveIconBackgroundColor: '#FF6B00',
+    addGeneratedScheme: true,
   },
 };
 
@@ -49,4 +51,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       }),
     },
   },
+  plugins: [
+    ...(config.plugins ?? []),
+    ['expo-dev-client', { addGeneratedScheme: variant.addGeneratedScheme ?? false }],
+  ],
 });

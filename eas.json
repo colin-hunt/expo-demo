@@ -31,7 +31,15 @@
     }
   },
   "submit": {
-    "preview": {},
-    "production": {}
+    "preview": {
+      "ios": {
+        "bundleIdentifier": "com.colinhunt.expodemo.preview"
+      }
+    },
+    "production": {
+      "ios": {
+        "bundleIdentifier": "com.colinhunt.expodemo"
+      }
+    }
   }
 }

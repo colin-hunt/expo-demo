@@ -33,12 +33,14 @@
   "submit": {
     "preview": {
       "ios": {
-        "bundleIdentifier": "com.colinhunt.expodemo.preview"
+        "bundleIdentifier": "com.colinhunt.expodemo.preview",
+        "ascAppId": "6801698991"
       }
     },
     "production": {
       "ios": {
-        "bundleIdentifier": "com.colinhunt.expodemo"
+        "bundleIdentifier": "com.colinhunt.expodemo",
+        "ascAppId": "6801575067"
       }
     }
   }

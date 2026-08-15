@@ -19,6 +19,8 @@ jobs:
     # Must match the environment of the production build profile in eas.json,
     # otherwise the hashes won't line up with existing builds.
     environment: production
+    env:
+      APP_VARIANT: production
 
   get_build:
     name: Look for a matching production build

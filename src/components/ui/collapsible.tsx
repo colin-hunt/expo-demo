@@ -8,9 +8,19 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+type SectionSummary = { blurb: string };
+
+const SECTION_SUMMARIES: Record<string, SectionSummary> = {
+  'File-based routing': { blurb: 'Routes live in src/app' },
+  'Android, iOS, and web support': { blurb: 'One codebase, three platforms' },
+  'Light and dark mode components': { blurb: 'Driven by useColorScheme()' },
+  Animations: { blurb: 'Powered by Reanimated' },
+};
+
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const theme = useTheme();
+  const summary = SECTION_SUMMARIES[title];
 
   return (
     <ThemedView>
@@ -32,6 +42,9 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
       {isOpen && (
         <Animated.View entering={FadeIn.duration(200)}>
           <ThemedView type="backgroundElement" style={styles.content}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionSummary}>
+              {summary.blurb}
+            </ThemedText>
             {children}
           </ThemedView>
         </Animated.View>
@@ -55,6 +68,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  sectionSummary: {
+    marginBottom: Spacing.two,
   },
   content: {
     marginTop: Spacing.three,

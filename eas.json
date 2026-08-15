@@ -28,6 +28,16 @@
       "env": {
         "APP_VARIANT": "production"
       }
+    },
+    "sim": {
+      "ios": {
+        "simulator": true
+      },
+      "channel": "preview",
+      "environment": "preview",
+      "env": {
+        "APP_VARIANT": "preview"
+      }
     }
   },
   "submit": {

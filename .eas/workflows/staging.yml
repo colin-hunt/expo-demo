@@ -50,6 +50,8 @@ jobs:
       build_id: ${{ needs.build.outputs.build_id }}
       profile: preview
       changelog: "staging: ${{ github.sha }}"
+    env:
+      EXPO_DEBUG: "1"
 
   # --- Native unchanged: ship JS over the air ---
 

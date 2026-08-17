@@ -1,0 +1,44 @@
+name: maestro-idb-workaround
+
+# Workaround test for the idb-companion 1.5.0.bX install failure on
+# macos-sequoia-15.3-xcode-16.2: preinstall idb-companion 1.1.8 by pinning the
+# facebook/fb tap to its last 1.1.8 commit before the Install Maestro step
+# runs, so the installer sees idb-companion already present.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  get_build:
+    name: Get existing iOS simulator build
+    type: get-build
+    params:
+      platform: ios
+      profile: sim
+      simulator: true
+
+  maestro_latest_image:
+    name: Maestro on image latest (idb-companion preinstalled)
+    type: maestro
+    needs: [get_build]
+    image: latest
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      flow_path: .maestro/smoke.yml
+
+  maestro_pinned_idb:
+    name: Maestro on 15.3 image with idb-companion pinned to 1.1.8
+    type: maestro
+    needs: [get_build]
+    image: macos-sequoia-15.3-xcode-16.2
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      flow_path: .maestro/smoke.yml
+    hooks:
+      after_checkout:
+        - name: Preinstall idb-companion 1.1.8 from pinned tap commit
+          run: |
+            brew tap facebook/fb
+            TAP_DIR="$(brew --repository)/Library/Taps/facebook/homebrew-fb"
+            git -C "$TAP_DIR" checkout c0386793
+            brew install facebook/fb/idb-companion
+            idb_companion --version || true

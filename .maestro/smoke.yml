@@ -1,0 +1,5 @@
+# Minimal smoke flow. The interesting part of this repro is the "Install
+# Maestro" phase of the job, which runs before any flow does.
+appId: com.colinhunt.expodemo.preview
+---
+- launchApp

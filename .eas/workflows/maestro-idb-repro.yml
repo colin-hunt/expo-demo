@@ -1,0 +1,34 @@
+name: maestro-idb-repro
+
+# Minimal reproduction of the idb-companion install failure reported on the
+# macos-sequoia-15.3-xcode-16.2 image (facebook/fb tap bumped idb-companion
+# from 1.1.8 to 1.5.0.bX on 2026-08-17). Runs the same trivial Maestro flow
+# on the customer's pinned image and on the default image for comparison.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  get_build:
+    name: Get existing iOS simulator build
+    type: get-build
+    params:
+      platform: ios
+      profile: sim
+      simulator: true
+
+  maestro_pinned_15_3:
+    name: Maestro on macos-sequoia-15.3-xcode-16.2
+    type: maestro
+    needs: [get_build]
+    image: macos-sequoia-15.3-xcode-16.2
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      flow_path: .maestro/smoke.yml
+
+  maestro_default_image:
+    name: Maestro on default image
+    type: maestro
+    needs: [get_build]
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      flow_path: .maestro/smoke.yml

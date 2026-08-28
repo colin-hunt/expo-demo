@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.colinhunt.expodemo",
+      "bundleIdentifier": "lol.cloin.expodemo", 
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.colinhunt.expodemo"
+      "package": "lol.cloin.expodemo"
     },
     "web": {
       "output": "static",
@@ -50,7 +50,7 @@
         "projectId": "0579b877-aefa-4f74-a6eb-b6470f0ec12b"
       }
     },
-    "owner": "prospre",
+    "owner": "cloin",
     "runtimeVersion": {
       "policy": "appVersion"
     },

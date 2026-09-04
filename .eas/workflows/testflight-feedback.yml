@@ -7,12 +7,15 @@ name: testflight-feedback-to-github
 # Requires (one-time setup):
 #   1. App Store Connect connected to the project in the EAS dashboard:
 #      https://expo.dev/accounts/cloin/projects/expo-demo/settings
-#   2. An EAS environment variable GH_ISSUE_TOKEN (secret, "preview"
-#      environment) holding a GitHub token with `issues: write` on the repo.
+#   2. GH_TOKEN in the "production" EAS environment: a GitHub token with
+#      `issues: write` on the repo. This already exists.
 #   3. Optional, for the tester's comment and device details in the issue body:
 #      ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY (the full .p8 contents)
-#      as secrets in the same environment. Without them the issue still gets
-#      created, just with a link to App Store Connect instead of the details.
+#      as secrets in the same environment. The Apple credentials EAS already
+#      holds are used server-side by the submit and testflight job types; they
+#      are not injected into a custom job, so this job cannot reuse them.
+#      Without them the issue is still filed, with a link to App Store Connect
+#      in place of the details.
 on:
   app_store_connect:
     beta_feedback:
@@ -23,8 +26,8 @@ jobs:
   create_issue:
     name: File the feedback as a GitHub issue
     type: custom
-    # Loads GH_ISSUE_TOKEN and the optional ASC_* secrets into the job.
-    environment: preview
+    # Loads GH_TOKEN and the optional ASC_* secrets into the job.
+    environment: production
     runs_on: linux-medium
     env:
       # The github context is empty for App Store Connect triggers, so the
@@ -43,7 +46,7 @@ jobs:
 
           const {
             GITHUB_REPO,
-            GH_ISSUE_TOKEN,
+            GH_TOKEN,
             FEEDBACK_ID,
             FEEDBACK_TYPE,
             FEEDBACK_URL,
@@ -54,8 +57,8 @@ jobs:
             ASC_PRIVATE_KEY,
           } = process.env;
 
-          if (!GH_ISSUE_TOKEN) {
-            throw new Error('GH_ISSUE_TOKEN is not set. Add it as a secret in the "preview" environment.');
+          if (!GH_TOKEN) {
+            throw new Error('GH_TOKEN is not set in the "production" environment.');
           }
 
           // --- Optional: pull the submission details from App Store Connect ---
@@ -142,7 +145,7 @@ jobs:
             } else {
               lines.push(
                 'The tester\'s comment and screenshot were not pulled in.',
-                'Set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` in the `preview` environment to include them here.',
+                'Set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` in the `production` environment to include them here.',
                 ''
               );
             }
@@ -165,7 +168,7 @@ jobs:
               return fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
                 method: 'POST',
                 headers: {
-                  Authorization: `Bearer ${GH_ISSUE_TOKEN}`,
+                  Authorization: `Bearer ${GH_TOKEN}`,
                   Accept: 'application/vnd.github+json',
                   'X-GitHub-Api-Version': '2022-11-28',
                   'Content-Type': 'application/json',

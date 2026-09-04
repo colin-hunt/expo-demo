@@ -1,0 +1,193 @@
+name: PR Previews
+
+# Every push to an open pull request that touches app code. The fingerprint
+# decides the route, per platform:
+#   a matching dev build exists  -> publish an update to a branch named after
+#                                   the PR's head branch
+#   no matching dev build        -> build a new dev client first, then publish
+# Either way, a GitHub comment lands on the PR with install links and QR codes.
+#
+# Covers three targets: Android device, iOS device, and iOS simulator.
+on:
+  pull_request:
+    branches: ['*']
+    # `synchronize` is the "PR was pushed to" event. `opened`/`reopened` are
+    # kept so a preview also appears the moment the PR shows up, rather than
+    # only after the next commit.
+    types:
+      - opened
+      - reopened
+      - synchronize
+    # Only app code. Docs-only PRs don't burn build minutes.
+    paths:
+      - src/**
+      - assets/**
+      - app.json
+      - package.json
+      - package-lock.json
+      - eas.json
+      - .eas/workflows/pr-previews.yml
+      - '!**/*.md'
+
+# One preview run per PR. A new push supersedes the previous run, including
+# any build still in progress for the older commit.
+concurrency:
+  group: pr-previews-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the `environment` *and* the inline `env` of the development
+    # build profile in eas.json, otherwise the hashes won't line up with
+    # existing builds. eas.json injects APP_VARIANT inline, so it has to be
+    # repeated here (and on the update jobs) for fingerprints to match.
+    environment: development
+    env:
+      APP_VARIANT: development
+
+  # --- Can we reuse a build? One lookup per target. ---
+  #
+  # The fingerprint job emits one hash per platform, so the iOS device and iOS
+  # simulator lookups share `ios_fingerprint_hash`. `profile` + `simulator`
+  # are what keep them from matching each other's builds.
+  #
+  # `wait_for_in_progress` makes a run that arrives while an equivalent build
+  # is already running wait for it instead of starting a duplicate.
+
+  get_android_build:
+    name: Check for an existing Android dev build
+    type: get-build
+    needs: [fingerprint]
+    environment: development
+    params:
+      platform: android
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  get_ios_build:
+    name: Check for an existing iOS dev build
+    type: get-build
+    needs: [fingerprint]
+    environment: development
+    params:
+      platform: ios
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  get_ios_simulator_build:
+    name: Check for an existing iOS simulator dev build
+    type: get-build
+    needs: [fingerprint]
+    environment: development
+    params:
+      platform: ios
+      profile: development-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  # --- Native changed: no build matches this fingerprint, so make one. ---
+  #
+  # All three profiles are developmentClient + internal distribution, so the
+  # artifacts install straight onto a device or simulator from the PR comment.
+
+  android_development_build:
+    name: Build Android dev client (if necessary)
+    type: build
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    environment: development
+    params:
+      platform: android
+      profile: development
+      message: 'PR #${{ github.event.pull_request.number }}'
+
+  ios_development_build:
+    name: Build iOS dev client (if necessary)
+    type: build
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    environment: development
+    params:
+      platform: ios
+      profile: development
+      # NOTE: `refresh_ad_hoc_provisioning_profile: true` belongs here, but it
+      # needs an App Store Connect API key for builds, and the development
+      # bundle id (lol.cloin.expodemo.dev) has neither a build key nor a submit
+      # key attached. Without one the job dies in "Resolve build
+      # configuration". Attach an ASC key to that bundle id, then turn it back
+      # on so newly registered devices get picked up automatically.
+      # https://docs.expo.dev/build/internal-distribution/#automation-on-ci-optional
+      message: 'PR #${{ github.event.pull_request.number }}'
+
+  ios_simulator_development_build:
+    name: Build iOS simulator dev client (if necessary)
+    type: build
+    needs: [get_ios_simulator_build]
+    if: ${{ !needs.get_ios_simulator_build.outputs.build_id }}
+    environment: development
+    params:
+      platform: ios
+      profile: development-simulator
+      message: 'PR #${{ github.event.pull_request.number }}'
+
+  # --- Ship the JS to a branch named after the PR's head branch. ---
+  #
+  # `needs` covers the reuse path; `after` covers the just-built path. The `if`
+  # gates on either, so the update is skipped only when there is no runtime to
+  # load it — no matching build AND the build failed.
+  #
+  # Publishing to a *branch* (not a channel) is deliberate: the dev client's
+  # launcher lists updates per branch, so a reviewer opens this PR's preview
+  # directly without the "development" channel needing to be repointed.
+
+  publish_android_update:
+    name: Publish Android update
+    type: update
+    needs: [get_android_build]
+    after: [android_development_build]
+    if: ${{ needs.get_android_build.outputs.build_id || after.android_development_build.status == 'success' }}
+    environment: development
+    env:
+      APP_VARIANT: development
+    params:
+      platform: android
+      branch: ${{ github.event.pull_request.head.ref }}
+      message: 'PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}'
+
+  # One iOS update serves both the device and the simulator build — same
+  # platform, same runtime version.
+  publish_ios_update:
+    name: Publish iOS update
+    type: update
+    needs: [get_ios_build, get_ios_simulator_build]
+    after: [ios_development_build, ios_simulator_development_build]
+    if: ${{ needs.get_ios_build.outputs.build_id || needs.get_ios_simulator_build.outputs.build_id || after.ios_development_build.status == 'success' || after.ios_simulator_development_build.status == 'success' }}
+    environment: development
+    env:
+      APP_VARIANT: development
+    params:
+      platform: ios
+      branch: ${{ github.event.pull_request.head.ref }}
+      message: 'PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}'
+
+  # --- Report back. ---
+  #
+  # `after` (not `needs`) so the comment still posts when a leg failed or was
+  # skipped. With no `build_ids`/`update_group_ids`, the job auto-discovers
+  # everything this run produced and renders install links and QR codes.
+  comment_on_pr:
+    name: Post results to the PR
+    type: github-comment
+    after:
+      - android_development_build
+      - ios_development_build
+      - ios_simulator_development_build
+      - publish_android_update
+      - publish_ios_update
+    params:
+      message: 'Dev client previews for this PR. Scan a QR code to install, or open the update on branch `${{ github.event.pull_request.head.ref }}` from your dev client launcher.'

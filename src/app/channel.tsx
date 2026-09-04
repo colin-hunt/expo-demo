@@ -183,10 +183,7 @@ function RunningCard({
       <ThemedText type="smallBold">Now running</ThemedText>
       <DetailRow label="Channel" value={currentlyRunning.channel ?? 'none'} />
       <DetailRow label="Runtime version" value={currentlyRunning.runtimeVersion ?? 'unknown'} />
-      <DetailRow
-        label="Source"
-        value={currentlyRunning.isEmbeddedLaunch ? 'bundle in the build' : 'downloaded update'}
-      />
+      <DetailRow label="Source" value={describeSource(currentlyRunning)} />
       <CopyableRow label="Update ID" value={currentlyRunning.updateId} />
       <DetailRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
     </ThemedView>
@@ -271,6 +268,15 @@ function ChannelRow({ channel, isActive, isPending, disabled, onPress }: Channel
       </ThemedView>
     </Pressable>
   );
+}
+
+function describeSource(currentlyRunning: Updates.CurrentlyRunningInfo) {
+  // In development the JS is streamed from Metro, so `isEmbeddedLaunch` is
+  // false without a downloaded update behind it. Say what is actually running.
+  if (__DEV__ && !currentlyRunning.updateId) {
+    return 'dev server bundle';
+  }
+  return currentlyRunning.isEmbeddedLaunch ? 'bundle in the build' : 'downloaded update';
 }
 
 function formatDate(createdAt?: Date) {

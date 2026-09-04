@@ -28,9 +28,6 @@ jobs:
     environment: production
     runs_on: linux-medium
     env:
-      # The github context is empty for App Store Connect triggers, so the
-      # repository is spelled out here rather than read from github.repository.
-      GITHUB_REPO: colin-hunt/expo-demo
       FEEDBACK_ID: ${{ app_store_connect.beta_feedback.id }}
       FEEDBACK_TYPE: ${{ app_store_connect.beta_feedback.type }}
       FEEDBACK_URL: ${{ app_store_connect.beta_feedback.url }}
@@ -67,6 +64,12 @@ jobs:
 
           if (!GH_TOKEN) {
             throw new Error('GH_TOKEN is not set in the "production" environment.');
+          }
+
+          // The github context is empty for App Store Connect triggers, so the
+          // repository comes from the environment rather than github.repository.
+          if (!GITHUB_REPO) {
+            throw new Error('GITHUB_REPO is not set in the "production" environment.');
           }
 
           async function main() {

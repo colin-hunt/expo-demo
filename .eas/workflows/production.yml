@@ -2,15 +2,20 @@ name: production-deploy
 
 # Every merge into main. The fingerprint decides the route:
 #   native changed  -> new store build + App Store submission
-#   native unchanged -> OTA update on the "production" channel at 20%,
-#                       then 100% after a manual approval.
+#   native unchanged -> OTA update on the "production" channel at 100%
+#
+# Staged rollouts are deliberately NOT done here. A per-update rollout below
+# 100% locks the branch: EAS rejects any further publish for the same runtime
+# version until the rollout is set to 100% or deleted. With the appVersion
+# runtime policy every production update shares one runtime version, so a
+# rollout parked behind a manual approval blocks every later merge to main.
+# To stage a rollout, do it deliberately from a separate manual workflow.
 on:
   push:
     branches: ['main']
 
-# No concurrency block on purpose: the only supported setting is
-# cancel_in_progress: true, which would cancel a run that is sitting on the
-# rollout approval as soon as the next commit lands on main.
+# No concurrency block yet. Now that no job waits on a human, adding
+# `cancel_in_progress: true` would be safe here.
 
 jobs:
   fingerprint:
@@ -57,24 +62,12 @@ jobs:
   # --- Native unchanged: ship JS over the air ---
 
   publish_update:
-    name: Publish update to 20% of users
+    name: Publish update to all users
     type: update
     needs: [get_build]
     if: ${{ needs.get_build.outputs.build_id }}
     environment: production
     params:
+      # rollout_percentage omitted on purpose: it defaults to 100, and leaving
+      # it out publishes a plain update with no rollout record to unwind.
       channel: production
-      rollout_percentage: 20
-
-  require_approval:
-    name: Roll this update out to 100%?
-    type: require-approval
-    needs: [publish_update]
-
-  complete_rollout:
-    name: Roll out update to all users
-    type: update-rollout
-    needs: [publish_update, require_approval]
-    params:
-      update_group_id: ${{ needs.publish_update.outputs.first_update_group_id }}
-      rollout_percentage: 100

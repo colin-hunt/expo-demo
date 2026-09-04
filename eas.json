@@ -49,8 +49,8 @@
     },
     "production": {
       "ios": {
-        "bundleIdentifier": "com.colinhunt.expodemo",
-        "ascAppId": "6801575067"
+        "bundleIdentifier": "lol.cloin.expodemo",
+        "ascAppId": "6806141811"
       }
     }
   }

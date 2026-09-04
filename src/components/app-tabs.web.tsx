@@ -27,6 +27,9 @@ export default function AppTabs() {
           <TabTrigger name="explore" href="/explore" asChild>
             <TabButton>Explore</TabButton>
           </TabTrigger>
+          <TabTrigger name="update" href="/update" asChild>
+            <TabButton>Update</TabButton>
+          </TabTrigger>
           <TabTrigger name="channel" href="/channel" asChild>
             <TabButton>Channels</TabButton>
           </TabTrigger>

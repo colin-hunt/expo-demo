@@ -28,6 +28,14 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="update">
+        <NativeTabs.Trigger.Label>Update</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/update.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="channel">
         <NativeTabs.Trigger.Label>Channels</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

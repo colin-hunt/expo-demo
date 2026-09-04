@@ -1,0 +1,25 @@
+name: Claude Code
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        required: true
+        description: Path to a markdown prompt file
+jobs:
+  claude:
+    environment: production
+    outputs:
+      result: ${{ steps.result.outputs.result }}
+    steps:
+      - uses: eas/checkout
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude -p --dangerously-skip-permissions < "${{ inputs.prompt }}"
+      - id: result
+        run: if [ -f out/result.json ]; then set-output result "$(cat out/result.json)"; fi
+      - uses: eas/upload_artifact
+        with:
+          type: other
+          name: result
+          path: out/result.json
+          ignore_error: true

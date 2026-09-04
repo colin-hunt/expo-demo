@@ -2,13 +2,17 @@ name: testflight-feedback-to-github
 
 # A TestFlight tester takes a screenshot and sends feedback ->
 # App Store Connect fires a beta_feedback event -> this workflow opens a
-# GitHub issue on colin-hunt/expo-demo.
+# GitHub issue on colin-hunt/expo-demo with the screenshot attached.
 #
 # Requires (one-time setup):
 #   1. App Store Connect connected to the project in the EAS dashboard:
 #      https://expo.dev/accounts/cloin/projects/expo-demo/settings
 #   2. GH_TOKEN in the "production" EAS environment: a GitHub token with
 #      `issues: write` on the repo. This already exists.
+#
+#      Note: `gh --attach` accepts OAuth tokens and *classic* PATs. A
+#      fine-grained PAT can open the issue but cannot upload the screenshot,
+#      and the job falls back to linking Apple's expiring URLs instead.
 #
 # The App Store Connect API key needs no setup here. `eas testflight:feedback`
 # resolves it from the EAS credentials service, and the job environment already
@@ -33,12 +37,24 @@ jobs:
       FEEDBACK_URL: ${{ app_store_connect.beta_feedback.url }}
       ASC_APP_ID: ${{ app_store_connect.app.id }}
       WORKFLOW_URL: ${{ workflow.url }}
+      # `gh issue create --attach` landed in 2.99.0. Pin the binary rather than
+      # trust whatever the runner image happens to ship.
+      GH_CLI_VERSION: 2.100.0
+      GH_BIN: /tmp/ghcli/bin/gh
     steps:
       - uses: eas/checkout
 
       # eas-cli evaluates the app config to resolve the project, and that needs
       # the config plugins (expo-router) on disk.
       - uses: eas/install_node_modules
+
+      - name: Install the GitHub CLI
+        run: |
+          mkdir -p /tmp/ghcli
+          curl -fsSL \
+            "https://github.com/cli/cli/releases/download/v${GH_CLI_VERSION}/gh_${GH_CLI_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C /tmp/ghcli --strip-components=1
+          "$GH_BIN" --version
 
       - name: Read the submission from App Store Connect
         # The URL from the trigger encodes both the ID and the feedback type.
@@ -51,10 +67,12 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
+          const { execFileSync } = require('child_process');
 
           const {
             GITHUB_REPO,
             GH_TOKEN,
+            GH_BIN,
             FEEDBACK_ID,
             FEEDBACK_TYPE,
             FEEDBACK_URL,
@@ -72,20 +90,64 @@ jobs:
             throw new Error('GITHUB_REPO is not set in the "production" environment.');
           }
 
-          async function main() {
-            // `eas testflight:feedback <url> --json` prints { feedback: { ... } }.
-            const { feedback } = JSON.parse(fs.readFileSync('feedback.json', 'utf8'));
+          const LABEL = 'testflight-feedback';
 
-            // --- Build the issue ---
+          function api(path, init = {}) {
+            return fetch(`https://api.github.com/repos/${GITHUB_REPO}${path}`, {
+              ...init,
+              headers: {
+                Authorization: `Bearer ${GH_TOKEN}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28',
+                'Content-Type': 'application/json',
+                ...init.headers,
+              },
+            });
+          }
 
+          /**
+           * Apple signs the screenshot URLs and expires them, so the bytes have
+           * to come down now, inside the run that received them.
+           */
+          async function downloadScreenshots(shots) {
+            const saved = [];
+
+            for (const [index, shot] of shots.entries()) {
+              if (!shot || !shot.url) continue;
+
+              const file = `screenshot-${index + 1}.png`;
+              try {
+                const res = await fetch(shot.url);
+                if (!res.ok) {
+                  console.warn(`Screenshot ${index + 1}: Apple returned ${res.status}.`);
+                  continue;
+                }
+                fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+                saved.push({ file, alt: `Screenshot ${index + 1}`, url: shot.url });
+              } catch (error) {
+                console.warn(`Screenshot ${index + 1}: ${error.message}`);
+              }
+            }
+
+            return saved;
+          }
+
+          /**
+           * The comment and the screenshot are what someone reads. Everything
+           * else is provenance, so it goes behind a disclosure.
+           */
+          function buildBody(feedback, images) {
             const lines = [];
-            let title = `TestFlight feedback: screenshot ${FEEDBACK_ID}`;
-
             const comment = (feedback.comment || '').trim();
+
             if (comment) {
-              lines.push('### What the tester said', '', '> ' + comment.split('\n').join('\n> '), '');
-              const firstLine = comment.split('\n')[0].trim();
-              title = `TestFlight feedback: ${firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine}`;
+              lines.push('> ' + comment.split('\n').join('\n> '), '');
+            }
+
+            // gh rewrites these local paths to the uploaded asset URLs in place,
+            // which is what keeps the images where they belong in the body.
+            for (const image of images) {
+              lines.push(`![${image.alt}](${image.file})`, '');
             }
 
             const rows = [
@@ -95,66 +157,142 @@ jobs:
               ['Build', feedback.buildVersion],
               ['Locale', feedback.locale],
               ['Submitted', feedback.createdDate],
+              ['Feedback type', FEEDBACK_TYPE && `\`${FEEDBACK_TYPE}\``],
+              ['Feedback ID', FEEDBACK_ID && `\`${FEEDBACK_ID}\``],
+              ['App ID', ASC_APP_ID && `\`${ASC_APP_ID}\``],
             ].filter(([, value]) => value);
+
+            lines.push('<details>', '<summary>Details</summary>', '');
+
             if (rows.length) {
-              lines.push('### Context', '', '| Field | Value |', '| --- | --- |');
+              lines.push('| Field | Value |', '| --- | --- |');
               for (const [label, value] of rows) lines.push(`| ${label} | ${value} |`);
               lines.push('');
             }
 
-            const shots = Array.isArray(feedback.screenshots) ? feedback.screenshots : [];
-            if (shots.length) {
-              lines.push('### Screenshots', '');
-              lines.push('_These links are signed by Apple and expire. Open the App Store Connect link below for the permanent copy._', '');
-              shots.forEach((shot, index) => {
-                if (shot && shot.url) {
-                  const size = shot.width && shot.height ? ` (${shot.width}x${shot.height})` : '';
-                  lines.push(`- [Screenshot ${index + 1}](${shot.url})${size}`);
-                }
-              });
-              lines.push('');
+            const links = [
+              FEEDBACK_URL ? `[Open in App Store Connect](${FEEDBACK_URL})` : null,
+              WORKFLOW_URL ? `[EAS workflow run](${WORKFLOW_URL})` : null,
+            ].filter(Boolean);
+            if (links.length) {
+              lines.push(links.join(' · '), '');
             }
 
             lines.push(
-              '---',
+              '_Filed automatically by the `testflight-feedback-to-github` EAS workflow._',
               '',
-              `- Feedback type: \`${FEEDBACK_TYPE}\``,
-              `- Feedback ID: \`${FEEDBACK_ID}\``,
-              `- App Store Connect app ID: \`${ASC_APP_ID}\``,
-              FEEDBACK_URL ? `- [Open in App Store Connect](${FEEDBACK_URL})` : null,
-              WORKFLOW_URL ? `- [EAS workflow run](${WORKFLOW_URL})` : null,
-              '',
-              '_Filed automatically by the `testflight-feedback-to-github` EAS workflow._'
+              '</details>'
             );
 
-            const body = lines.filter((line) => line !== null).join('\n');
+            return lines.join('\n');
+          }
 
-            async function createIssue(payload) {
-              return fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
+          function buildTitle(feedback) {
+            const comment = (feedback.comment || '').trim();
+            if (!comment) {
+              return `TestFlight feedback: screenshot ${FEEDBACK_ID}`;
+            }
+            const firstLine = comment.split('\n')[0].trim();
+            const summary = firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine;
+            return `TestFlight feedback: ${summary}`;
+          }
+
+          /** Creating a label that already exists returns 422, which is fine. */
+          async function ensureLabel() {
+            try {
+              const res = await api('/labels', {
                 method: 'POST',
-                headers: {
-                  Authorization: `Bearer ${GH_TOKEN}`,
-                  Accept: 'application/vnd.github+json',
-                  'X-GitHub-Api-Version': '2022-11-28',
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(payload),
+                body: JSON.stringify({ name: LABEL, color: 'D4C5F9' }),
               });
+              return res.ok || res.status === 422;
+            } catch {
+              return false;
             }
+          }
 
-            let res = await createIssue({ title, body, labels: ['testflight-feedback'] });
-            if (res.status === 422) {
-              // The label does not exist in the repo yet. File it without one.
-              console.warn('Could not apply the testflight-feedback label; filing without it.');
-              res = await createIssue({ title, body });
-            }
+          function createWithGh({ title, body, images, hasLabel }) {
+            fs.writeFileSync('issue-body.md', body);
+
+            const args = [
+              'issue',
+              'create',
+              '--repo',
+              GITHUB_REPO,
+              '--title',
+              title,
+              '--body-file',
+              'issue-body.md',
+            ];
+            if (hasLabel) args.push('--label', LABEL);
+            for (const image of images) args.push('--attach', `${image.file}#${image.alt}`);
+
+            return execFileSync(GH_BIN, args, {
+              encoding: 'utf8',
+              env: { ...process.env, GH_TOKEN },
+            }).trim();
+          }
+
+          /**
+           * If the upload is refused — most likely a fine-grained PAT, which
+           * `--attach` does not accept — still file the feedback, falling back
+           * to Apple's expiring links.
+           */
+          async function createWithApi({ title, feedback, images, hasLabel }) {
+            const withLinks = images.length
+              ? [
+                  buildBody(feedback, []),
+                  '',
+                  '### Screenshots',
+                  '',
+                  '_Signed by Apple and short-lived. Open the App Store Connect link above for the permanent copy._',
+                  '',
+                  ...images.map((image, index) => `- [Screenshot ${index + 1}](${image.url})`),
+                ].join('\n')
+              : buildBody(feedback, []);
+
+            const res = await api('/issues', {
+              method: 'POST',
+              body: JSON.stringify({
+                title,
+                body: withLinks,
+                ...(hasLabel ? { labels: [LABEL] } : {}),
+              }),
+            });
 
             if (!res.ok) {
               throw new Error(`GitHub returned ${res.status}: ${await res.text()}`);
             }
 
-            const issue = await res.json();
-            console.log(`Opened ${issue.html_url}`);
+            return (await res.json()).html_url;
+          }
+
+          async function main() {
+            // `eas testflight:feedback <url> --json` prints { feedback: { ... } }.
+            const { feedback } = JSON.parse(fs.readFileSync('feedback.json', 'utf8'));
+
+            const shots = Array.isArray(feedback.screenshots) ? feedback.screenshots : [];
+            const images = await downloadScreenshots(shots);
+            console.log(`Downloaded ${images.length} of ${shots.length} screenshot(s).`);
+
+            const title = buildTitle(feedback);
+            const hasLabel = await ensureLabel();
+
+            try {
+              const url = createWithGh({
+                title,
+                body: buildBody(feedback, images),
+                images,
+                hasLabel,
+              });
+              console.log(`Opened ${url}`);
+              return;
+            } catch (error) {
+              const detail = error.stderr ? String(error.stderr).trim() : error.message;
+              console.warn(`gh issue create failed, falling back to links: ${detail}`);
+            }
+
+            const url = await createWithApi({ title, feedback, images, hasLabel });
+            console.log(`Opened ${url}`);
           }
 
           main().catch((error) => {

@@ -78,8 +78,8 @@ jobs:
     needs: [build_ios]
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
-      # Submit profile, not a build profile — it carries the ascAppId.
-      profile: testing
+      # Submit profile, not a build profile — it only supplies the ascAppId.
+      profile: production
       changelog: 'staging ${{ github.sha }}'
 
   play_internal:
@@ -88,7 +88,11 @@ jobs:
     needs: [build_android]
     params:
       build_id: ${{ needs.build_android.outputs.build_id }}
-      profile: testing
+      # `submit.production` declares no android block, so this lands on the
+      # `internal` track by default. If that profile ever gains an
+      # `android.track`, this job needs its own profile — otherwise staging
+      # starts pushing to whatever track a release is configured for.
+      profile: production
 
   # --- Native unchanged: ship the JS over the air on "preview" ---
   #

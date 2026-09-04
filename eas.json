@@ -52,15 +52,6 @@
         "bundleIdentifier": "lol.cloin.expodemo",
         "ascAppId": "6806141811"
       }
-    },
-    "testing": {
-      "ios": {
-        "bundleIdentifier": "lol.cloin.expodemo",
-        "ascAppId": "6806141811"
-      },
-      "android": {
-        "track": "internal"
-      }
     }
   }
 }

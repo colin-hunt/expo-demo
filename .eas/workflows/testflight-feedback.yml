@@ -1,0 +1,196 @@
+name: testflight-feedback-to-github
+
+# A TestFlight tester takes a screenshot and sends feedback ->
+# App Store Connect fires a beta_feedback event -> this workflow opens a
+# GitHub issue on colin-hunt/expo-demo.
+#
+# Requires (one-time setup):
+#   1. App Store Connect connected to the project in the EAS dashboard:
+#      https://expo.dev/accounts/cloin/projects/expo-demo/settings
+#   2. An EAS environment variable GH_ISSUE_TOKEN (secret, "preview"
+#      environment) holding a GitHub token with `issues: write` on the repo.
+#   3. Optional, for the tester's comment and device details in the issue body:
+#      ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY (the full .p8 contents)
+#      as secrets in the same environment. Without them the issue still gets
+#      created, just with a link to App Store Connect instead of the details.
+on:
+  app_store_connect:
+    beta_feedback:
+      types:
+        - screenshot
+
+jobs:
+  create_issue:
+    name: File the feedback as a GitHub issue
+    type: custom
+    # Loads GH_ISSUE_TOKEN and the optional ASC_* secrets into the job.
+    environment: preview
+    runs_on: linux-medium
+    env:
+      # The github context is empty for App Store Connect triggers, so the
+      # repository is spelled out here rather than read from github.repository.
+      GITHUB_REPO: colin-hunt/expo-demo
+      FEEDBACK_ID: ${{ app_store_connect.beta_feedback.id }}
+      FEEDBACK_TYPE: ${{ app_store_connect.beta_feedback.type }}
+      FEEDBACK_URL: ${{ app_store_connect.beta_feedback.url }}
+      ASC_APP_ID: ${{ app_store_connect.app.id }}
+      WORKFLOW_URL: ${{ workflow.url }}
+    steps:
+      - name: Create GitHub issue
+        run: |
+          node <<'NODE'
+          const crypto = require('crypto');
+
+          const {
+            GITHUB_REPO,
+            GH_ISSUE_TOKEN,
+            FEEDBACK_ID,
+            FEEDBACK_TYPE,
+            FEEDBACK_URL,
+            ASC_APP_ID,
+            WORKFLOW_URL,
+            ASC_KEY_ID,
+            ASC_ISSUER_ID,
+            ASC_PRIVATE_KEY,
+          } = process.env;
+
+          if (!GH_ISSUE_TOKEN) {
+            throw new Error('GH_ISSUE_TOKEN is not set. Add it as a secret in the "preview" environment.');
+          }
+
+          // --- Optional: pull the submission details from App Store Connect ---
+
+          function ascToken() {
+            const header = { alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' };
+            const now = Math.floor(Date.now() / 1000);
+            const payload = {
+              iss: ASC_ISSUER_ID,
+              iat: now,
+              exp: now + 600,
+              aud: 'appstoreconnect-v1',
+            };
+            const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+            const signingInput = `${b64(header)}.${b64(payload)}`;
+            // ieee-p1363 gives the raw r||s signature JWS wants, not DER.
+            const signature = crypto.sign('sha256', Buffer.from(signingInput), {
+              key: ASC_PRIVATE_KEY,
+              dsaEncoding: 'ieee-p1363',
+            });
+            return `${signingInput}.${signature.toString('base64url')}`;
+          }
+
+          async function fetchSubmission() {
+            if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_PRIVATE_KEY) return null;
+            const res = await fetch(
+              `https://api.appstoreconnect.apple.com/v1/betaFeedbackScreenshotSubmissions/${FEEDBACK_ID}`,
+              { headers: { Authorization: `Bearer ${ascToken()}` } }
+            );
+            if (!res.ok) {
+              console.warn(`App Store Connect returned ${res.status}: ${await res.text()}`);
+              return null;
+            }
+            const body = await res.json();
+            return body.data ? body.data.attributes || {} : null;
+          }
+
+          async function main() {
+            let attrs = null;
+            try {
+              attrs = await fetchSubmission();
+            } catch (error) {
+              // Never let enrichment stop the issue from being filed.
+              console.warn(`Could not read the submission from App Store Connect: ${error.message}`);
+            }
+
+            // --- Build the issue ---
+
+            const lines = [];
+            let title = `TestFlight feedback: screenshot ${FEEDBACK_ID}`;
+
+            if (attrs) {
+              const comment = (attrs.comment || '').trim();
+              if (comment) {
+                lines.push('### What the tester said', '', '> ' + comment.split('\n').join('\n> '), '');
+                const firstLine = comment.split('\n')[0].trim();
+                title = `TestFlight feedback: ${firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine}`;
+              }
+
+              const rows = [
+                ['Tester', attrs.email],
+                ['Device', attrs.deviceModel],
+                ['OS', attrs.osVersion],
+                ['Build bundle', attrs.buildBundleId],
+                ['Platform', attrs.appPlatform],
+                ['Locale', attrs.locale],
+                ['Submitted', attrs.createdDate],
+              ].filter(([, value]) => value);
+              if (rows.length) {
+                lines.push('### Context', '', '| Field | Value |', '| --- | --- |');
+                for (const [label, value] of rows) lines.push(`| ${label} | ${value} |`);
+                lines.push('');
+              }
+
+              const shots = Array.isArray(attrs.screenshots) ? attrs.screenshots : [];
+              if (shots.length) {
+                lines.push('### Screenshots', '');
+                lines.push('_These links are signed by Apple and expire. Open the App Store Connect link below for the permanent copy._', '');
+                shots.forEach((shot, index) => {
+                  if (shot && shot.url) lines.push(`- [Screenshot ${index + 1}](${shot.url})`);
+                });
+                lines.push('');
+              }
+            } else {
+              lines.push(
+                'The tester\'s comment and screenshot were not pulled in.',
+                'Set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` in the `preview` environment to include them here.',
+                ''
+              );
+            }
+
+            lines.push(
+              '---',
+              '',
+              `- Feedback type: \`${FEEDBACK_TYPE}\``,
+              `- Feedback ID: \`${FEEDBACK_ID}\``,
+              `- App Store Connect app ID: \`${ASC_APP_ID}\``,
+              FEEDBACK_URL ? `- [Open in App Store Connect](${FEEDBACK_URL})` : null,
+              WORKFLOW_URL ? `- [EAS workflow run](${WORKFLOW_URL})` : null,
+              '',
+              '_Filed automatically by the `testflight-feedback-to-github` EAS workflow._'
+            );
+
+            const body = lines.filter((line) => line !== null).join('\n');
+
+            async function createIssue(payload) {
+              return fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${GH_ISSUE_TOKEN}`,
+                  Accept: 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+              });
+            }
+
+            let res = await createIssue({ title, body, labels: ['testflight-feedback'] });
+            if (res.status === 422) {
+              // The label does not exist in the repo yet. File it without one.
+              console.warn('Could not apply the testflight-feedback label; filing without it.');
+              res = await createIssue({ title, body });
+            }
+
+            if (!res.ok) {
+              throw new Error(`GitHub returned ${res.status}: ${await res.text()}`);
+            }
+
+            const issue = await res.json();
+            console.log(`Opened ${issue.html_url}`);
+          }
+
+          main().catch((error) => {
+            console.error(error.message);
+            process.exit(1);
+          });
+          NODE

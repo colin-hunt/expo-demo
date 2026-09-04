@@ -16,6 +16,7 @@ import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useState } from 'react';
 
 import { BottomTabInset, Fonts, Spacing } from '@/constants/theme';
+import { useCopy } from '@/hooks/use-copy';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -212,7 +213,7 @@ export default function UpdateScreen() {
             }
           />
           <InfoRow label="Reloads since cold start" value={String(restartCount)} />
-          <StackedRow label="Update ID" value={orDash(currentlyRunning.updateId)} mono />
+          <StackedRow label="Update ID" value={orDash(currentlyRunning.updateId)} mono copyable />
           {currentlyRunning.isEmergencyLaunch ? (
             <StackedRow
               label="Emergency launch"
@@ -236,6 +237,7 @@ export default function UpdateScreen() {
                 label="Available update ID"
                 value={availableUpdate.updateId ?? 'rollback to embedded'}
                 mono
+                copyable
               />
             </>
           ) : null}
@@ -244,6 +246,7 @@ export default function UpdateScreen() {
               label="Downloaded update ID"
               value={downloadedUpdate.updateId ?? 'rollback to embedded'}
               mono
+              copyable
             />
           ) : null}
           {checkError ? (
@@ -271,7 +274,7 @@ export default function UpdateScreen() {
             label="Serving embedded assets"
             value={Updates.isUsingEmbeddedAssets ? 'Yes' : 'No'}
           />
-          <StackedRow label="Update URL" value={orDash(Constants.expoConfig?.updates?.url)} mono />
+          <StackedRow label="Update URL" value={orDash(Constants.expoConfig?.updates?.url)} mono copyable />
         </FieldGroup.Section>
 
         <FieldGroup.Section title="Manifest">
@@ -351,17 +354,31 @@ function StackedRow({
   value,
   mono,
   color,
+  copyable,
 }: {
   label: string;
   value: string;
   mono?: boolean;
   color?: string;
+  copyable?: boolean;
 }) {
   const theme = useTheme();
+  const { copied, copy } = useCopy();
+  const canCopy = Boolean(copyable) && value !== '\u2014';
 
   return (
-    <Column alignment="start" spacing={Spacing.half} style={{ paddingVertical: Spacing.one }}>
-      <Text textStyle={{ fontSize: 15 }}>{label}</Text>
+    <Column
+      alignment="start"
+      spacing={Spacing.half}
+      style={{ paddingVertical: Spacing.one }}
+      onPress={canCopy ? () => copy(value) : undefined}>
+      <Row alignment="center">
+        <Text textStyle={{ fontSize: 15 }}>{label}</Text>
+        <Spacer flexible />
+        {canCopy ? (
+          <Text textStyle={{ fontSize: 13, color: ACCENT }}>{copied ? 'Copied' : 'Copy'}</Text>
+        ) : null}
+      </Row>
       <Text
         textStyle={{
           fontSize: 13,

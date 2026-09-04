@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useCopy } from '@/hooks/use-copy';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -186,7 +187,7 @@ function RunningCard({
         label="Source"
         value={currentlyRunning.isEmbeddedLaunch ? 'bundle in the build' : 'downloaded update'}
       />
-      <DetailRow label="Update ID" value={shortId(currentlyRunning.updateId)} />
+      <CopyableRow label="Update ID" value={currentlyRunning.updateId} />
       <DetailRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
     </ThemedView>
   );
@@ -200,6 +201,29 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       </ThemedText>
       <ThemedText type="code">{value}</ThemedText>
     </ThemedView>
+  );
+}
+
+/**
+ * An update ID is 36 characters, so it gets its own line rather than being
+ * squeezed against its label. Tapping it copies the whole thing.
+ */
+function CopyableRow({ label, value }: { label: string; value?: string }) {
+  const { copied, copy } = useCopy();
+
+  if (!value) {
+    return <DetailRow label={label} value="none" />;
+  }
+
+  return (
+    <Pressable onPress={() => copy(value)} style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedView type="backgroundElement" style={styles.copyableRow}>
+        <ThemedText type="small" themeColor="textSecondary">
+          {copied ? `${label} — copied` : `${label} — tap to copy`}
+        </ThemedText>
+        <ThemedText type="code">{value}</ThemedText>
+      </ThemedView>
+    </Pressable>
   );
 }
 
@@ -249,15 +273,12 @@ function ChannelRow({ channel, isActive, isPending, disabled, onPress }: Channel
   );
 }
 
-function shortId(updateId?: string) {
-  return updateId ? updateId.slice(0, 8) : 'none';
-}
-
 function formatDate(createdAt?: Date) {
   if (!createdAt) {
     return 'unknown';
   }
-  return createdAt.toISOString().replace('T', ' ').slice(0, 16);
+  // Device local time, to match the Update tab.
+  return createdAt.toLocaleString();
 }
 
 const styles = StyleSheet.create({
@@ -296,6 +317,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: Spacing.three,
+  },
+  copyableRow: {
+    gap: Spacing.half,
   },
   channelRow: {
     flexDirection: 'row',

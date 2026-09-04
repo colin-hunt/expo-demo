@@ -9,13 +9,11 @@ name: testflight-feedback-to-github
 #      https://expo.dev/accounts/cloin/projects/expo-demo/settings
 #   2. GH_TOKEN in the "production" EAS environment: a GitHub token with
 #      `issues: write` on the repo. This already exists.
-#   3. Optional, for the tester's comment and device details in the issue body:
-#      ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY (the full .p8 contents)
-#      as secrets in the same environment. The Apple credentials EAS already
-#      holds are used server-side by the submit and testflight job types; they
-#      are not injected into a custom job, so this job cannot reuse them.
-#      Without them the issue is still filed, with a link to App Store Connect
-#      in place of the details.
+#
+# The App Store Connect API key needs no setup here. `eas testflight:feedback`
+# resolves it from the EAS credentials service, and the job environment already
+# carries the EXPO_TOKEN that logs the CLI in. A custom job has no `eas` on
+# PATH, so the step installs the CLI with npx.
 on:
   app_store_connect:
     beta_feedback:
@@ -26,23 +24,33 @@ jobs:
   create_issue:
     name: File the feedback as a GitHub issue
     type: custom
-    # Loads GH_TOKEN and the optional ASC_* secrets into the job.
+    # Loads GH_TOKEN and EXPO_TOKEN into the job.
     environment: production
     runs_on: linux-medium
     env:
-      # The github context is empty for App Store Connect triggers, so the
-      # repository is spelled out here rather than read from github.repository.
-      GITHUB_REPO: colin-hunt/expo-demo
       FEEDBACK_ID: ${{ app_store_connect.beta_feedback.id }}
       FEEDBACK_TYPE: ${{ app_store_connect.beta_feedback.type }}
       FEEDBACK_URL: ${{ app_store_connect.beta_feedback.url }}
       ASC_APP_ID: ${{ app_store_connect.app.id }}
       WORKFLOW_URL: ${{ workflow.url }}
     steps:
+      - uses: eas/checkout
+
+      # eas-cli evaluates the app config to resolve the project, and that needs
+      # the config plugins (expo-router) on disk.
+      - uses: eas/install_node_modules
+
+      - name: Read the submission from App Store Connect
+        # The URL from the trigger encodes both the ID and the feedback type.
+        # The bundle identifier comes from the "production" submit profile.
+        run: |
+          npx --yes eas-cli@latest testflight:feedback "$FEEDBACK_URL" --json > feedback.json
+          cat feedback.json
+
       - name: Create GitHub issue
         run: |
           node <<'NODE'
-          const crypto = require('crypto');
+          const fs = require('fs');
 
           const {
             GITHUB_REPO,
@@ -52,102 +60,59 @@ jobs:
             FEEDBACK_URL,
             ASC_APP_ID,
             WORKFLOW_URL,
-            ASC_KEY_ID,
-            ASC_ISSUER_ID,
-            ASC_PRIVATE_KEY,
           } = process.env;
 
           if (!GH_TOKEN) {
             throw new Error('GH_TOKEN is not set in the "production" environment.');
           }
 
-          // --- Optional: pull the submission details from App Store Connect ---
-
-          function ascToken() {
-            const header = { alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' };
-            const now = Math.floor(Date.now() / 1000);
-            const payload = {
-              iss: ASC_ISSUER_ID,
-              iat: now,
-              exp: now + 600,
-              aud: 'appstoreconnect-v1',
-            };
-            const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-            const signingInput = `${b64(header)}.${b64(payload)}`;
-            // ieee-p1363 gives the raw r||s signature JWS wants, not DER.
-            const signature = crypto.sign('sha256', Buffer.from(signingInput), {
-              key: ASC_PRIVATE_KEY,
-              dsaEncoding: 'ieee-p1363',
-            });
-            return `${signingInput}.${signature.toString('base64url')}`;
-          }
-
-          async function fetchSubmission() {
-            if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_PRIVATE_KEY) return null;
-            const res = await fetch(
-              `https://api.appstoreconnect.apple.com/v1/betaFeedbackScreenshotSubmissions/${FEEDBACK_ID}`,
-              { headers: { Authorization: `Bearer ${ascToken()}` } }
-            );
-            if (!res.ok) {
-              console.warn(`App Store Connect returned ${res.status}: ${await res.text()}`);
-              return null;
-            }
-            const body = await res.json();
-            return body.data ? body.data.attributes || {} : null;
+          // The github context is empty for App Store Connect triggers, so the
+          // repository comes from the environment rather than github.repository.
+          if (!GITHUB_REPO) {
+            throw new Error('GITHUB_REPO is not set in the "production" environment.');
           }
 
           async function main() {
-            let attrs = null;
-            try {
-              attrs = await fetchSubmission();
-            } catch (error) {
-              // Never let enrichment stop the issue from being filed.
-              console.warn(`Could not read the submission from App Store Connect: ${error.message}`);
-            }
+            // `eas testflight:feedback <url> --json` prints { feedback: { ... } }.
+            const { feedback } = JSON.parse(fs.readFileSync('feedback.json', 'utf8'));
 
             // --- Build the issue ---
 
             const lines = [];
             let title = `TestFlight feedback: screenshot ${FEEDBACK_ID}`;
 
-            if (attrs) {
-              const comment = (attrs.comment || '').trim();
-              if (comment) {
-                lines.push('### What the tester said', '', '> ' + comment.split('\n').join('\n> '), '');
-                const firstLine = comment.split('\n')[0].trim();
-                title = `TestFlight feedback: ${firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine}`;
-              }
+            const comment = (feedback.comment || '').trim();
+            if (comment) {
+              lines.push('### What the tester said', '', '> ' + comment.split('\n').join('\n> '), '');
+              const firstLine = comment.split('\n')[0].trim();
+              title = `TestFlight feedback: ${firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine}`;
+            }
 
-              const rows = [
-                ['Tester', attrs.email],
-                ['Device', attrs.deviceModel],
-                ['OS', attrs.osVersion],
-                ['Build bundle', attrs.buildBundleId],
-                ['Platform', attrs.appPlatform],
-                ['Locale', attrs.locale],
-                ['Submitted', attrs.createdDate],
-              ].filter(([, value]) => value);
-              if (rows.length) {
-                lines.push('### Context', '', '| Field | Value |', '| --- | --- |');
-                for (const [label, value] of rows) lines.push(`| ${label} | ${value} |`);
-                lines.push('');
-              }
+            const rows = [
+              ['Tester', feedback.testerEmail || feedback.testerName],
+              ['Device', feedback.deviceModel],
+              ['OS', feedback.osVersion],
+              ['Build', feedback.buildVersion],
+              ['Locale', feedback.locale],
+              ['Submitted', feedback.createdDate],
+            ].filter(([, value]) => value);
+            if (rows.length) {
+              lines.push('### Context', '', '| Field | Value |', '| --- | --- |');
+              for (const [label, value] of rows) lines.push(`| ${label} | ${value} |`);
+              lines.push('');
+            }
 
-              const shots = Array.isArray(attrs.screenshots) ? attrs.screenshots : [];
-              if (shots.length) {
-                lines.push('### Screenshots', '');
-                lines.push('_These links are signed by Apple and expire. Open the App Store Connect link below for the permanent copy._', '');
-                shots.forEach((shot, index) => {
-                  if (shot && shot.url) lines.push(`- [Screenshot ${index + 1}](${shot.url})`);
-                });
-                lines.push('');
-              }
-            } else {
-              lines.push(
-                'The tester\'s comment and screenshot were not pulled in.',
-                'Set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` in the `production` environment to include them here.',
-                ''
-              );
+            const shots = Array.isArray(feedback.screenshots) ? feedback.screenshots : [];
+            if (shots.length) {
+              lines.push('### Screenshots', '');
+              lines.push('_These links are signed by Apple and expire. Open the App Store Connect link below for the permanent copy._', '');
+              shots.forEach((shot, index) => {
+                if (shot && shot.url) {
+                  const size = shot.width && shot.height ? ` (${shot.width}x${shot.height})` : '';
+                  lines.push(`- [Screenshot ${index + 1}](${shot.url})${size}`);
+                }
+              });
+              lines.push('');
             }
 
             lines.push(
@@ -197,3 +162,11 @@ jobs:
             process.exit(1);
           });
           NODE
+
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: feedback-json
+          path: feedback.json
+          ignore_error: true

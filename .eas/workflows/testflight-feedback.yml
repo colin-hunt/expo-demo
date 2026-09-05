@@ -10,9 +10,14 @@ name: testflight-feedback-to-github
 #   2. GH_TOKEN in the "production" EAS environment: a GitHub token with
 #      `issues: write` on the repo. This already exists.
 #
-#      Note: `gh --attach` accepts OAuth tokens and *classic* PATs. A
-#      fine-grained PAT can open the issue but cannot upload the screenshot,
-#      and the job falls back to linking Apple's expiring URLs instead.
+#      The screenshot upload is pickier than the issue creation. `gh
+#      --attach` takes OAuth (`gho_`), classic (`ghp_`) and fine-grained
+#      (`github_pat_`) tokens, and rejects GitHub App tokens (`ghs_`,
+#      `ghu_`) outright. It is also gated on the same repository permission
+#      as push, so a fine-grained PAT needs `Contents: read and write` on
+#      top of the `Issues: read and write` that filing the issue needs.
+#      If the upload is refused, the job falls back to linking Apple's
+#      expiring URLs.
 #
 # The App Store Connect API key needs no setup here. `eas testflight:feedback`
 # resolves it from the EAS credentials service, and the job environment already
@@ -233,9 +238,9 @@ jobs:
           }
 
           /**
-           * If the upload is refused — most likely a fine-grained PAT, which
-           * `--attach` does not accept — still file the feedback, falling back
-           * to Apple's expiring links.
+           * If the upload is refused — a credential gh will not upload with, or
+           * one without write access to the repo — still file the feedback,
+           * falling back to Apple's expiring links.
            */
           async function createWithApi({ title, feedback, images, hasLabel }) {
             const withLinks = images.length

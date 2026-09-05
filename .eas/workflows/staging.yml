@@ -1,15 +1,19 @@
 name: staging-deploy
 
 # Every push to staging. The fingerprint decides the route, per platform:
-#   native changed   -> new production build -> TestFlight (iOS) / Play internal (Android)
+#   native changed   -> new preview build -> TestFlight (iOS) / Play internal (Android)
 #   native unchanged -> OTA update on the "preview" channel
 #
-# The builds use the *production* profile on purpose. Testers get the exact
-# binary that ships when staging merges into main, so nothing about the native
-# layer changes at release time. The build is therefore pinned to the
-# "production" channel, and staging's JS lands on "preview" — the Channels tab
-# in the app swaps the `expo-channel-name` header at runtime so one install can
-# see both.
+# The "preview" build profile extends "production" and overrides only the
+# channel, so it produces the same bundle identifier, the same app config and
+# therefore the same fingerprint as a release build. Testers exercise the
+# binary that ships; the profile name exists so this workflow and
+# production-deploy can tell their own builds apart. Without that, main's
+# get-build matches the binary staging already sent to TestFlight, decides the
+# work is done, and the App Store never gets a submission.
+#
+# The build is pinned to the "preview" channel, and the Channels tab swaps the
+# `expo-channel-name` header at runtime so one install can see production too.
 on:
   push:
     branches: ['staging']
@@ -29,47 +33,47 @@ jobs:
   # --- Is there already a production build for this native state? ---
 
   get_ios_build:
-    name: Look for a matching iOS production build
+    name: Look for a matching iOS preview build
     type: get-build
     needs: [fingerprint]
     params:
       platform: ios
-      profile: production
-      channel: production
+      profile: preview
+      channel: preview
       distribution: store
       fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
 
   get_android_build:
-    name: Look for a matching Android production build
+    name: Look for a matching Android preview build
     type: get-build
     needs: [fingerprint]
     params:
       platform: android
-      profile: production
-      channel: production
+      profile: preview
+      channel: preview
       distribution: store
       fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
 
   # --- Native changed: build and hand the binary to testers ---
 
   build_ios:
-    name: Build iOS (production)
+    name: Build iOS (preview)
     type: build
     needs: [get_ios_build]
     if: ${{ !needs.get_ios_build.outputs.build_id }}
     params:
       platform: ios
-      profile: production
+      profile: preview
       message: 'staging ${{ github.sha }}'
 
   build_android:
-    name: Build Android (production)
+    name: Build Android (preview)
     type: build
     needs: [get_android_build]
     if: ${{ !needs.get_android_build.outputs.build_id }}
     params:
       platform: android
-      profile: production
+      profile: preview
       message: 'staging ${{ github.sha }}'
 
   testflight:

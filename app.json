@@ -52,7 +52,7 @@
     },
     "owner": "cloin",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/0579b877-aefa-4f74-a6eb-b6470f0ec12b"

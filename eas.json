@@ -21,11 +21,7 @@
     },
     "preview": {
       "extends": "production",
-      "channel": "preview",
-      "environment": "preview",
-      "env": {
-        "APP_VARIANT": "preview"
-      }
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -47,12 +43,6 @@
     }
   },
   "submit": {
-    "preview": {
-      "ios": {
-        "bundleIdentifier": "com.colinhunt.expodemo.preview",
-        "ascAppId": "6801698991"
-      }
-    },
     "production": {
       "ios": {
         "bundleIdentifier": "lol.cloin.expodemo",

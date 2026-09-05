@@ -4,12 +4,19 @@ name: production-deploy
 #   native changed  -> new store build + App Store submission
 #   native unchanged -> OTA update on the "production" channel at 100%
 #
+# get-build looks for a `production` build. staging-deploy builds the
+# `preview` profile, so its TestFlight binary is never mistaken for a release
+# — otherwise this workflow would find it, conclude the native work was done,
+# and skip both the build and the submission while still publishing an update
+# nothing in the store could run.
+#
 # Staged rollouts are deliberately NOT done here. A per-update rollout below
 # 100% locks the branch: EAS rejects any further publish for the same runtime
-# version until the rollout is set to 100% or deleted. With the appVersion
-# runtime policy every production update shares one runtime version, so a
-# rollout parked behind a manual approval blocks every later merge to main.
-# To stage a rollout, do it deliberately from a separate manual workflow.
+# version until the rollout is set to 100% or deleted. Under the fingerprint
+# runtime policy that lock is scoped to one native state rather than to every
+# update ever published, but it still blocks each later JS-only merge until
+# the rollout is resolved. To stage a rollout, do it deliberately from a
+# separate manual workflow.
 on:
   push:
     branches: ['main']

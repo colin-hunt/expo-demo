@@ -10,7 +10,6 @@ import {
   InfoRow,
   NativeContent,
   SectionNote,
-  TabBarSpacer,
   TextField,
 } from "@/components/ui/form";
 import { getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
@@ -100,9 +99,6 @@ export default function TagDetailScreen() {
 
         <FieldGroup.Section>
           <ActionRow label="Save" disabled={!displayName.trim()} onPress={save} />
-          <FieldGroup.SectionFooter>
-            <TabBarSpacer />
-          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       </Form>
     </>

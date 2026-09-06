@@ -12,7 +12,6 @@ import {
   NavRow,
   PickerRow,
   SectionNote,
-  TabBarSpacer,
 } from "@/components/ui/form";
 import { saveBackup, loadBackup, applyBackup } from "@/db/backup-io";
 import { validateBackup } from "@/db/queries/backup";
@@ -158,13 +157,10 @@ export default function SettingsScreen() {
         <NavRow label="Update" onPress={() => router.push("/developer/update")} />
         <NavRow label="Channels" onPress={() => router.push("/developer/channel")} />
 
-        {/* A section keeps only its last footer, so the copy and the tab-bar
-            clearance have to share one. */}
         <FieldGroup.SectionFooter>
           <SectionNote>
             What bundle this app is running, and which update channel it asks for.
           </SectionNote>
-          <TabBarSpacer />
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </Form>

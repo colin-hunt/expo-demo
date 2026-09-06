@@ -10,7 +10,6 @@ import {
   InfoRow,
   NativeContent,
   SectionNote,
-  TabBarSpacer,
   TextField,
 } from "@/components/ui/form";
 import { getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
@@ -102,9 +101,6 @@ export default function ItemDetailScreen() {
 
         <FieldGroup.Section>
           <ActionRow label="Save" disabled={!name.trim() || perDayInvalid} onPress={save} />
-          <FieldGroup.SectionFooter>
-            <TabBarSpacer />
-          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       </Form>
     </>

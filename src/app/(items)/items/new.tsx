@@ -9,7 +9,6 @@ import {
   Form,
   NativeContent,
   SectionNote,
-  TabBarSpacer,
   TextField,
 } from "@/components/ui/form";
 import { createItem } from "@/db/queries/items";
@@ -65,9 +64,6 @@ export default function NewItemScreen() {
           disabled={!name.trim() || perDayInvalid}
           onPress={submit}
         />
-        <FieldGroup.SectionFooter>
-          <TabBarSpacer />
-        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </Form>
   );

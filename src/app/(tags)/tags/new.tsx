@@ -8,7 +8,6 @@ import {
   Form,
   NativeContent,
   SectionNote,
-  TabBarSpacer,
   TextField,
 } from "@/components/ui/form";
 import { PALETTE_KEYS } from "@/constants/palette";
@@ -49,9 +48,6 @@ export default function NewTagScreen() {
 
       <FieldGroup.Section>
         <ActionRow label="Create tag" disabled={!name.trim()} onPress={submit} />
-        <FieldGroup.SectionFooter>
-          <TabBarSpacer />
-        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </Form>
   );

@@ -10,7 +10,6 @@ import {
   InfoRow,
   SectionNote,
   StackedRow,
-  TabBarSpacer,
 } from '@/components/ui/form';
 
 /**
@@ -132,7 +131,6 @@ export default function ChannelScreen() {
               builds, Expo Go, and web all run without expo-updates enabled, so there is nothing
               to switch.
             </SectionNote>
-            <TabBarSpacer />
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       ) : (
@@ -179,7 +177,6 @@ export default function ChannelScreen() {
               <SectionNote>
                 One production build. Two update channels to surf between.
               </SectionNote>
-              <TabBarSpacer />
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </>

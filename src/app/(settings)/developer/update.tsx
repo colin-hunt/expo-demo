@@ -11,7 +11,6 @@ import {
   InfoRow,
   SectionNote,
   StackedRow,
-  TabBarSpacer,
 } from '@/components/ui/form';
 import { Fonts, SPACING } from '@/constants/theme';
 
@@ -336,15 +335,12 @@ export default function UpdateScreen() {
             tone={colors.danger}
           />
 
-          {/* A section keeps only its last footer, so the copy and the tab-bar
-              clearance have to share one. */}
           <FieldGroup.SectionFooter>
             <Column alignment="start" spacing={SPACING.sm}>
               <SectionNote>
                 Two taps, so it cannot happen by accident. A release build terminates and Apple
                 captures a crash report; in development Metro just shows the error.
               </SectionNote>
-              <TabBarSpacer />
             </Column>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>

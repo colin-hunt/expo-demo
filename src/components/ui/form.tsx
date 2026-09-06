@@ -12,7 +12,8 @@ import {
   TextInput,
   type IconName,
 } from '@expo/ui';
-import type { KeyboardTypeOptions } from 'react-native';
+import { useState } from 'react';
+import { useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
 
 import { useTheme } from '@/components/theme-provider';
 import { BOTTOM_TAB_INSET, Fonts, SPACING } from '@/constants/theme';
@@ -29,20 +30,35 @@ import { useCopy } from '@/hooks/use-copy';
 
 /** Wraps a screen's sections. Every row below needs one of these above it. */
 export function Form({ children }: { children?: React.ReactNode }) {
+  // `useViewportSizeMeasurement` proposes the viewport as the layout size.
+  // Without it the host measures the form at its intrinsic height, the content
+  // is never taller than its container, and the form never scrolls.
+  //
+  // The trailing spacer is what lets the last row clear the floating tab bar,
+  // which sits over the form rather than beside it. It has to be a child rather
+  // than padding on the group: `paddingBottom` on a SwiftUI `Form` disturbs the
+  // hosted React Native rows enough that they stop drawing.
   return (
-    <Host style={{ flex: 1 }}>
-      <FieldGroup>{children}</FieldGroup>
+    <Host style={{ flex: 1 }} useViewportSizeMeasurement>
+      <FieldGroup>
+        {children}
+        <Spacer size={FORM_BOTTOM_CLEARANCE} />
+      </FieldGroup>
     </Host>
   );
 }
 
 /**
- * Clears the native tab bar. A section keeps only its last footer, so this goes
- * inside the final section's footer rather than after it.
+ * Height the floating tab bar covers, plus a little breathing room. `Form`
+ * appends this below the last section.
  */
-export function TabBarSpacer() {
-  return <Spacer size={BOTTOM_TAB_INSET} />;
-}
+const FORM_BOTTOM_CLEARANCE = BOTTOM_TAB_INSET + 80;
+
+/**
+ * Horizontal space a grouped-form row loses to the section card's margin and
+ * the row's own padding, on both sides together.
+ */
+const FORM_ROW_INSET = 64;
 
 /**
  * Embeds React Native content inside the native form tree.
@@ -51,9 +67,28 @@ export function TabBarSpacer() {
  * ordinary React Native views cannot be dropped straight into it. `RNHostView`
  * is the bridge for the parts that have no native equivalent — the tag chips
  * and the colour swatches.
+ *
+ * The hosted subtree is measured with an unbounded width, so a `flexWrap` row
+ * inside it lays out on one line and runs off both edges of the card. Giving it
+ * an explicit width is what makes it wrap.
  */
 export function NativeContent({ children }: { children: React.ReactElement }) {
-  return <RNHostView matchContents>{children}</RNHostView>;
+  const { width } = useWindowDimensions();
+  const [height, setHeight] = useState<number>();
+
+  return (
+    // Both dimensions have to be told to the host. Width, because the subtree is
+    // otherwise measured unbounded and a `flexWrap` row never wraps. Height,
+    // because the host reports less than the subtree draws, and the form derives
+    // its scroll extent from that — leaving whatever follows unreachable.
+    <RNHostView matchContents style={height == null ? undefined : { height }}>
+      <View
+        style={{ width: Math.max(0, width - FORM_ROW_INSET) }}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+        {children}
+      </View>
+    </RNHostView>
+  );
 }
 
 export function SectionNote({ children }: { children: string }) {

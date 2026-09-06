@@ -10,7 +10,6 @@ import {
   Form,
   NativeContent,
   SectionNote,
-  TabBarSpacer,
   TextField,
 } from "@/components/ui/form";
 import { createTrip } from "@/db/queries/trips";
@@ -97,9 +96,6 @@ export default function NewTripScreen() {
           disabled={submitting || !name.trim() || inverted}
           onPress={submit}
         />
-        <FieldGroup.SectionFooter>
-          <TabBarSpacer />
-        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </Form>
   );

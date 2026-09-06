@@ -62,8 +62,7 @@ const RUNTIME_POLICY_NOTES: Record<string, string> = {
 };
 
 function describeRuntimePolicy() {
-  const runtime = Constants.expoConfig?.runtimeVersion;
-  const policy = typeof runtime === 'string' ? runtime : (runtime?.policy ?? '');
+  const policy = Updates.runtimeVersion ?? '';
   return RUNTIME_POLICY_NOTES[policy].trim();
 }
 

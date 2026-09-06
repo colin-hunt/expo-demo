@@ -47,6 +47,25 @@ const ICON_CRASH = Icon.select({
   ios: 'exclamationmark.triangle.fill',
   android: import('@expo/material-symbols/error.xml'),
 });
+const ICON_INFO = Icon.select({
+  ios: 'info.circle',
+  android: import('@expo/material-symbols/info.xml'),
+});
+
+/** What each runtime version policy means, for the info button on that row. */
+const RUNTIME_POLICY_NOTES: Record<string, string> = {
+  fingerprint:
+    'The runtime version is a hash of the native state, so an update only reaches a binary built from the same native code. ',
+  appVersion: 'The runtime version follows the app version, so every native state shares one. ',
+  sdkVersion: 'The runtime version follows the Expo SDK major. ',
+  nativeVersion: 'The runtime version follows the native version string. ',
+};
+
+function describeRuntimePolicy() {
+  const runtime = Constants.expoConfig?.runtimeVersion;
+  const policy = typeof runtime === 'string' ? runtime : (runtime?.policy ?? '');
+  return RUNTIME_POLICY_NOTES[policy].trim();
+}
 
 /**
  * `expo-updates` refuses every API call while the JS is served by a dev server,
@@ -224,7 +243,12 @@ export default function UpdateScreen() {
         <FieldGroup.Section title="Running now">
           <InfoRow label="Source" value={describeSource(currentlyRunning)} />
           <InfoRow label="Channel" value={orDash(currentlyRunning.channel)} mono />
-          <InfoRow label="Runtime version" value={orDash(currentlyRunning.runtimeVersion)} mono />
+          <InfoRow
+            label="Runtime version"
+            value={orDash(currentlyRunning.runtimeVersion)}
+            mono
+            onInfo={() => setResult(describeRuntimePolicy())}
+          />
           <InfoRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
           <InfoRow
             label="Launch duration"
@@ -366,12 +390,24 @@ function ActionRow({ icon, label, detail, disabled, onPress, tone }: ActionRowPr
   );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function InfoRow({
+  label,
+  value,
+  mono,
+  onInfo,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  /** Renders a small info button beside the label. */
+  onInfo?: () => void;
+}) {
   const theme = useTheme();
 
   return (
-    <Row alignment="center" spacing={Spacing.three}>
+    <Row alignment="center" spacing={Spacing.two}>
       <Text textStyle={{ fontSize: 15 }}>{label}</Text>
+      {onInfo ? <Icon name={ICON_INFO} size={16} color={ACCENT} onPress={onInfo} /> : null}
       <Spacer flexible />
       <Text
         numberOfLines={1}

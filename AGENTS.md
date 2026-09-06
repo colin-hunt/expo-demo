@@ -14,6 +14,10 @@ See README.md for the layout and the EAS setup.
 - Routes go in `src/app/`, components in `src/components/`, database code in `src/db/`.
 - Kebab-case file names (`tag-picker.tsx`), `@/` imports for anything outside the current folder.
 - Read the theme through `useTheme()` from `@/components/theme-provider`. Do not hard-code colors.
+- Build settings-style screens out of `@/components/ui/form` — `Form`, `FieldGroup.Section`, and the row components. They are `@expo/ui`, so they render as a SwiftUI `Form` on iOS and a Compose list on Android.
+- Reach for `@expo/ui` before a community UI library or a hand-rolled `Pressable`: sheets, toggles, sliders, pickers, segmented controls, and date pickers all have one.
+- `@expo/ui`'s `List` is not virtualized. Any list whose length is driven by user data uses `FlatList`.
+- React Native content only enters a native form tree through `NativeContent` (`RNHostView`).
 - Add a migration step in `src/db/index.ts` and bump `SCHEMA_VERSION` in the same change.
 
 ## Before calling it done

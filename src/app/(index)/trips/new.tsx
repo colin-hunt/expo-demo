@@ -1,19 +1,23 @@
+import { FieldGroup } from "@expo/ui";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
-import { DatePicker } from "@/components/ui/date-picker";
-import { Button } from "@/components/ui/button";
+
 import { TagPicker } from "@/components/tag-picker";
-import { useTheme } from "@/components/theme-provider";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  ActionRow,
+  Form,
+  NativeContent,
+  SectionNote,
+  TabBarSpacer,
+  TextField,
+} from "@/components/ui/form";
 import { createTrip } from "@/db/queries/trips";
 import { formatDays, tripDays } from "@/domain/quantity";
 
 export default function NewTripScreen() {
   const router = useRouter();
-  const { spacing } = useTheme();
   const [name, setName] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [start, setStart] = useState<Date | null>(null);
@@ -43,34 +47,60 @@ export default function NewTripScreen() {
   };
 
   return (
-    <Screen>
-      <View style={{ gap: spacing.lg }}>
-        <Input label="Trip name" value={name} onChangeText={setName} placeholder="e.g. Iceland Weekend" autoFocus error={err ?? undefined} />
-        <View style={{ flexDirection: "row", gap: spacing.md }}>
-          <View style={{ flex: 1 }}>
-            <DatePicker label="Start date" value={start} onChange={setStart} placeholder="Select start" />
-          </View>
-          <View style={{ flex: 1 }}>
+    <Form>
+      <FieldGroup.Section title="Trip">
+        <TextField
+          label="Name"
+          onChangeText={setName}
+          autoFocus
+          placeholder="e.g. Iceland Weekend"
+          error={err ?? undefined}
+        />
+      </FieldGroup.Section>
+
+      {/* `@expo/ui` has no universal date picker, so these are the drop-in
+          SwiftUI / Material pickers, hosted inside the native form. */}
+      <FieldGroup.Section title="Dates">
+        <NativeContent>
+          <View style={{ gap: 16, paddingVertical: 8 }}>
+            <DatePicker label="Start" value={start} onChange={setStart} placeholder="Set a start date" />
             <DatePicker
-              label="End date"
+              label="End"
               value={end}
               onChange={setEnd}
-              placeholder="Select end"
+              placeholder="Set an end date"
               error={inverted ? "Before start" : undefined}
             />
           </View>
-        </View>
-        <Text variant="caption" muted>
-          {days != null
-            ? `${formatDays(days)} — per-day items scale to match.`
-            : "Add both dates so per-day items scale to the trip's length."}
-        </Text>
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted>Tags</Text>
+        </NativeContent>
+        <FieldGroup.SectionFooter>
+          <SectionNote>
+            {days != null
+              ? `${formatDays(days)} — per-day items scale to match.`
+              : "Add both dates so per-day items scale to the trip's length."}
+          </SectionNote>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section title="Tags">
+        <NativeContent>
           <TagPicker selected={tags} onChange={setTags} />
-        </View>
-        <Button title={submitting ? "Creating…" : "Create trip"} onPress={submit} disabled={submitting || !name.trim() || inverted} />
-      </View>
-    </Screen>
+        </NativeContent>
+        <FieldGroup.SectionFooter>
+          <SectionNote>The packing list is built from these.</SectionNote>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section>
+        <ActionRow
+          label={submitting ? "Creating…" : "Create trip"}
+          disabled={submitting || !name.trim() || inverted}
+          onPress={submit}
+        />
+        <FieldGroup.SectionFooter>
+          <TabBarSpacer />
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+    </Form>
   );
 }

@@ -1,19 +1,23 @@
-import { useCallback, useState } from "react";
-import { View, Pressable } from "react-native";
+import { FieldGroup, Switch } from "@expo/ui";
 import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useCallback, useState } from "react";
+
 import { TagPicker } from "@/components/tag-picker";
-import { useTheme } from "@/components/theme-provider";
-import { PALETTE_KEYS, paletteColor } from "@/constants/palette";
+import { TagSwatches } from "@/components/tag-swatches";
+import {
+  ActionRow,
+  Form,
+  InfoRow,
+  NativeContent,
+  SectionNote,
+  TabBarSpacer,
+  TextField,
+} from "@/components/ui/form";
 import { getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
 
 export default function TagDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
-  const { scheme, spacing, colors } = useTheme();
   const [displayName, setDisplayName] = useState("");
   const [desc, setDesc] = useState("");
   const [emoji, setEmoji] = useState("");
@@ -41,7 +45,9 @@ export default function TagDetailScreen() {
   // otherwise leave these fields showing what the row held on the way in.
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  if (!loaded) return <Screen><Text muted>Loading…</Text></Screen>;
+  // The text fields seed themselves from `defaultValue` on mount, so the form
+  // must not mount until the row has actually been read.
+  if (!loaded) return <Form />;
 
   const save = async () => {
     await updateTag(slug!, {
@@ -54,46 +60,51 @@ export default function TagDetailScreen() {
     router.back();
   };
 
-  const toggleArchive = async () => {
-    await updateTag(slug!, { archived: archived ? 0 : 1 });
-    setArchived(!archived);
+  const toggleArchive = async (next: boolean) => {
+    setArchived(next);
+    await updateTag(slug!, { archived: next ? 1 : 0 });
   };
 
   return (
     <>
       <Stack.Screen options={{ title: displayName || "Tag" }} />
-      <Screen>
-        <View style={{ gap: spacing.lg }}>
-          <Input label="Display name" value={displayName} onChangeText={setDisplayName} />
-          <Input label="Description" value={desc} onChangeText={setDesc} multiline numberOfLines={2} style={{ minHeight: 60 }} />
-          <Input label="Emoji" value={emoji} onChangeText={setEmoji} maxLength={4} />
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label" muted>Color</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              {PALETTE_KEYS.map((k) => {
-                const c = paletteColor(k, scheme);
-                return (
-                  <Pressable
-                    key={k}
-                    onPress={() => setColor(k)}
-                    style={{
-                      width: 40, height: 40, borderRadius: 20, backgroundColor: c,
-                      borderWidth: 3, borderColor: color === k ? colors.text : "transparent",
-                    }}
-                  />
-                );
-              })}
-            </View>
-          </View>
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label" muted>This tag implies…</Text>
+      <Form>
+        <FieldGroup.Section title="Tag">
+          <TextField label="Display name" defaultValue={displayName} onChangeText={setDisplayName} />
+          <TextField label="Description" defaultValue={desc} onChangeText={setDesc} multiline numberOfLines={2} />
+          <TextField label="Emoji" defaultValue={emoji} onChangeText={setEmoji} maxLength={4} />
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="Colour">
+          <NativeContent>
+            <TagSwatches value={color} onChange={setColor} />
+          </NativeContent>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="Implies">
+          <NativeContent>
             <TagPicker selected={implied} onChange={setImplied} placeholder="Add implied tags…" />
-          </View>
-          <Text variant="caption" muted>Used by {stats.items} item{stats.items === 1 ? "" : "s"}, {stats.trips} trip{stats.trips === 1 ? "" : "s"}</Text>
-          <Button title="Save" onPress={save} disabled={!displayName.trim()} />
-          <Button title={archived ? "Unarchive" : "Archive"} variant="ghost" onPress={toggleArchive} />
-        </View>
-      </Screen>
+          </NativeContent>
+          <FieldGroup.SectionFooter>
+            <SectionNote>
+              Tagging a trip with this tag also pulls in everything tagged with these.
+            </SectionNote>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="Status">
+          <Switch label="Archived" value={archived} onValueChange={toggleArchive} />
+          <InfoRow label="Items" value={String(stats.items)} />
+          <InfoRow label="Trips" value={String(stats.trips)} />
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ActionRow label="Save" disabled={!displayName.trim()} onPress={save} />
+          <FieldGroup.SectionFooter>
+            <TabBarSpacer />
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+      </Form>
     </>
   );
 }

@@ -1,20 +1,24 @@
-import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { FieldGroup, Switch } from "@expo/ui";
 import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useCallback, useState } from "react";
+
+import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
-import { QuantityField } from "@/components/quantity-field";
-import { useTheme } from "@/components/theme-provider";
+import {
+  ActionRow,
+  Form,
+  InfoRow,
+  NativeContent,
+  SectionNote,
+  TabBarSpacer,
+  TextField,
+} from "@/components/ui/form";
 import { getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { spacing } = useTheme();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [qty, setQty] = useState("1");
@@ -43,7 +47,9 @@ export default function ItemDetailScreen() {
   // otherwise leave these fields showing what the row held on the way in.
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  if (!loaded) return <Screen><Text muted>Loading…</Text></Screen>;
+  // The text fields seed themselves from `defaultValue` on mount, so the form
+  // must not mount until the row has actually been read.
+  if (!loaded) return <Form />;
 
   // Per-day mode with an unusable amount would otherwise save silently as a
   // fixed item, quietly discarding what the user chose.
@@ -61,28 +67,46 @@ export default function ItemDetailScreen() {
     router.back();
   };
 
-  const toggleArchive = async () => {
-    await updateItem(id!, { archived: archived ? 0 : 1 });
-    setArchived(!archived);
+  const toggleArchive = async (next: boolean) => {
+    setArchived(next);
+    await updateItem(id!, { archived: next ? 1 : 0 });
   };
 
   return (
     <>
       <Stack.Screen options={{ title: name || "Item" }} />
-      <Screen>
-        <View style={{ gap: spacing.lg }}>
-          <Input label="Name" value={name} onChangeText={setName} />
-          <Input label="Notes" value={notes} onChangeText={setNotes} multiline numberOfLines={3} style={{ minHeight: 80 }} />
-          <QuantityField quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label" muted>Tags</Text>
+      <Form>
+        <FieldGroup.Section title="Item">
+          <TextField label="Name" defaultValue={name} onChangeText={setName} />
+          <TextField label="Notes" defaultValue={notes} onChangeText={setNotes} multiline numberOfLines={3} />
+        </FieldGroup.Section>
+
+        <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
+
+        <FieldGroup.Section title="Tags">
+          <NativeContent>
             <TagPicker selected={tags} onChange={setTags} />
-          </View>
-          <Text variant="caption" muted>On {tripCount} past trip{tripCount === 1 ? "" : "s"}</Text>
-          <Button title="Save" onPress={save} disabled={!name.trim() || perDayInvalid} />
-          <Button title={archived ? "Unarchive" : "Archive"} variant="ghost" onPress={toggleArchive} />
-        </View>
-      </Screen>
+          </NativeContent>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="Status">
+          <Switch label="Archived" value={archived} onValueChange={toggleArchive} />
+          <InfoRow label="Past trips" value={String(tripCount)} />
+          <FieldGroup.SectionFooter>
+            <SectionNote>
+              An archived item stays on the trips it is already on, but stops being suggested for
+              new ones.
+            </SectionNote>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ActionRow label="Save" disabled={!name.trim() || perDayInvalid} onPress={save} />
+          <FieldGroup.SectionFooter>
+            <TabBarSpacer />
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+      </Form>
     </>
   );
 }

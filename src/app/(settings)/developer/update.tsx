@@ -1,23 +1,19 @@
-import {
-  Button,
-  Collapsible,
-  Column,
-  FieldGroup,
-  Host,
-  Icon,
-  type IconName,
-  Row,
-  Spacer,
-  Text,
-} from '@expo/ui';
+import { Collapsible, Column, FieldGroup, Icon, Text } from '@expo/ui';
 import Constants from 'expo-constants';
 import { useObserve } from 'expo-observe';
 import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useTheme } from '@/components/theme-provider';
-import { BOTTOM_TAB_INSET, Fonts, SPACING } from '@/constants/theme';
-import { useCopy } from '@/hooks/use-copy';
+import {
+  ActionRow,
+  Form,
+  InfoRow,
+  SectionNote,
+  StackedRow,
+  TabBarSpacer,
+} from '@/components/ui/form';
+import { Fonts, SPACING } from '@/constants/theme';
 
 /**
  * Everything `expo-updates` knows about the bundle this app is running, plus
@@ -181,8 +177,7 @@ export default function UpdateScreen() {
     downloadProgress == null ? null : `${Math.round(downloadProgress * 100)}%`;
 
   return (
-    <Host style={{ flex: 1 }}>
-      <FieldGroup>
+    <Form>
         <FieldGroup.Section>
           <Column alignment="start" spacing={SPACING.xs} style={{ paddingVertical: SPACING.sm }}>
             <Text textStyle={{ fontSize: 15, color: colors.textMuted }}>
@@ -227,11 +222,11 @@ export default function UpdateScreen() {
           ) : null}
 
           <FieldGroup.SectionFooter>
-            <Text textStyle={{ fontSize: 13, color: colors.textMuted }}>
+            <SectionNote>
               {CAN_RUN_UPDATE_ACTIONS
                 ? 'Reload restarts onto the newest downloaded update, or back onto the current one if nothing is pending.'
                 : 'These need a build that runs a real bundle. In a development build the JS comes from the dev server, and expo-updates rejects every call — use the dev menu to reload instead.'}
-            </Text>
+            </SectionNote>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
 
@@ -242,6 +237,7 @@ export default function UpdateScreen() {
             label="Runtime version"
             value={orDash(currentlyRunning.runtimeVersion)}
             mono
+            infoIcon={ICON_INFO}
             onInfo={() => setResult(describeRuntimePolicy())}
           />
           <InfoRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
@@ -298,9 +294,9 @@ export default function UpdateScreen() {
           ) : null}
 
           <FieldGroup.SectionFooter>
-            <Text textStyle={{ fontSize: 13, color: colors.textMuted }}>
+            <SectionNote>
               These reset on every cold start — they describe checks made since the app launched.
-            </Text>
+            </SectionNote>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
 
@@ -344,123 +340,15 @@ export default function UpdateScreen() {
               clearance have to share one. */}
           <FieldGroup.SectionFooter>
             <Column alignment="start" spacing={SPACING.sm}>
-              <Text textStyle={{ fontSize: 13, color: colors.textMuted }}>
+              <SectionNote>
                 Two taps, so it cannot happen by accident. A release build terminates and Apple
                 captures a crash report; in development Metro just shows the error.
-              </Text>
-              <Spacer size={BOTTOM_TAB_INSET} />
+              </SectionNote>
+              <TabBarSpacer />
             </Column>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
-      </FieldGroup>
-    </Host>
-  );
-}
-
-type ActionRowProps = {
-  icon: IconName;
-  label: string;
-  detail?: string;
-  disabled: boolean;
-  onPress: () => void;
-  /** Overrides the accent, for a row that does something destructive. */
-  tone?: string;
-};
-
-function ActionRow({ icon, label, detail, disabled, onPress, tone }: ActionRowProps) {
-  const { colors } = useTheme();
-  const color = disabled ? colors.textMuted : (tone ?? colors.accent);
-
-  return (
-    <Button variant="text" onPress={onPress} disabled={disabled}>
-      <Row alignment="center" spacing={SPACING.sm}>
-        <Icon name={icon} size={20} color={color} />
-        <Text textStyle={{ fontSize: 17, color }}>{label}</Text>
-        <Spacer flexible />
-        {detail ? (
-          <Text textStyle={{ fontSize: 15, color: colors.textMuted }}>{detail}</Text>
-        ) : null}
-      </Row>
-    </Button>
-  );
-}
-
-function InfoRow({
-  label,
-  value,
-  mono,
-  onInfo,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  /** Renders a small info button beside the label. */
-  onInfo?: () => void;
-}) {
-  const { colors } = useTheme();
-
-  return (
-    <Row alignment="center" spacing={SPACING.sm}>
-      <Text textStyle={{ fontSize: 15 }}>{label}</Text>
-      {onInfo ? <Icon name={ICON_INFO} size={16} color={colors.accent} onPress={onInfo} /> : null}
-      <Spacer flexible />
-      <Text
-        numberOfLines={1}
-        textStyle={{
-          fontSize: 15,
-          color: colors.textMuted,
-          fontFamily: mono ? Fonts.mono : undefined,
-          textAlign: 'right',
-        }}>
-        {value}
-      </Text>
-    </Row>
-  );
-}
-
-/**
- * A row for values too long to sit on the right of their label — update IDs,
- * URLs, error messages.
- */
-function StackedRow({
-  label,
-  value,
-  mono,
-  color,
-  copyable,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  color?: string;
-  copyable?: boolean;
-}) {
-  const { colors } = useTheme();
-  const { copied, copy } = useCopy();
-  const canCopy = Boolean(copyable) && value !== '\u2014';
-
-  return (
-    <Column
-      alignment="start"
-      spacing={SPACING.xs / 2}
-      style={{ paddingVertical: SPACING.xs }}
-      onPress={canCopy ? () => copy(value) : undefined}>
-      <Row alignment="center">
-        <Text textStyle={{ fontSize: 15 }}>{label}</Text>
-        <Spacer flexible />
-        {canCopy ? (
-          <Text textStyle={{ fontSize: 13, color: colors.accent }}>{copied ? 'Copied' : 'Copy'}</Text>
-        ) : null}
-      </Row>
-      <Text
-        textStyle={{
-          fontSize: 13,
-          color: color ?? colors.textMuted,
-          fontFamily: mono ? Fonts.mono : undefined,
-        }}>
-        {value}
-      </Text>
-    </Column>
+    </Form>
   );
 }
 

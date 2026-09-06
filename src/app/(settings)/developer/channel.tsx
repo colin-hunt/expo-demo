@@ -1,15 +1,17 @@
+import { FieldGroup, Icon, Text } from '@expo/ui';
 import { useObserve } from 'expo-observe';
-import { SymbolView } from 'expo-symbols';
 import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useTheme } from '@/components/theme-provider';
-import { Card } from '@/components/ui/card';
-import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
-import { Fonts } from '@/constants/theme';
-import { useCopy } from '@/hooks/use-copy';
+import {
+  ActionRow,
+  Form,
+  InfoRow,
+  SectionNote,
+  StackedRow,
+  TabBarSpacer,
+} from '@/components/ui/form';
 
 /**
  * The channels a tester can surf between. Both are served by the same
@@ -30,6 +32,19 @@ const CHANNEL_BLURB: Record<Channel, string> = {
   production: 'Updates published from main. What App Store users are running.',
 };
 
+const ICON_ACTIVE = Icon.select({
+  ios: 'checkmark.circle.fill',
+  android: import('@expo/material-symbols/check_circle.xml'),
+});
+const ICON_SWITCH = Icon.select({
+  ios: 'arrow.triangle.2.circlepath',
+  android: import('@expo/material-symbols/sync.xml'),
+});
+const ICON_RESET = Icon.select({
+  ios: 'arrow.uturn.backward',
+  android: import('@expo/material-symbols/history.xml'),
+});
+
 export default function ChannelScreen() {
   const { markInteractive } = useObserve();
 
@@ -37,7 +52,7 @@ export default function ChannelScreen() {
     markInteractive();
   }, [markInteractive]);
 
-  const { colors, spacing } = useTheme();
+  const { colors } = useTheme();
 
   const { currentlyRunning } = Updates.useUpdates();
   const [pending, setPending] = useState<Channel | null>(null);
@@ -77,7 +92,7 @@ export default function ChannelScreen() {
     }
   }, []);
 
-  const resetToBuildDefault = useCallback(async () => {
+  const resetToBuildDefault = useCallback(() => {
     setStatus('Clearing the override…');
     try {
       Updates.setUpdateRequestHeadersOverride(null);
@@ -91,174 +106,85 @@ export default function ChannelScreen() {
   }, []);
 
   return (
-    <Screen>
-      <View style={{ gap: spacing.md }}>
-        <Text variant="caption" muted>
-          One production build. Two update channels to surf between.
-        </Text>
+    <Form>
+      <FieldGroup.Section title="Running now">
+        <InfoRow label="Channel" value={orNone(currentlyRunning.channel)} mono />
+        <InfoRow
+          label="Runtime version"
+          value={orNone(currentlyRunning.runtimeVersion, 'unknown')}
+          mono
+        />
+        <InfoRow label="Source" value={describeSource(currentlyRunning)} />
+        <InfoRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
+        <StackedRow
+          label="Update ID"
+          value={orNone(currentlyRunning.updateId)}
+          mono
+          copyable
+        />
+      </FieldGroup.Section>
 
-        <RunningCard currentlyRunning={currentlyRunning} />
-
-        {!Updates.isEnabled ? (
-          <Card>
-            <View style={{ gap: spacing.xs }}>
-              <Text variant="label">Not available here</Text>
-              <Text variant="caption" muted>
-                Channel surfing needs a build made by EAS with a channel baked in. Development
-                builds, Expo Go, and web all run without expo-updates enabled, so there is nothing
-                to switch.
-              </Text>
-            </View>
-          </Card>
-        ) : (
-          <>
+      {!Updates.isEnabled ? (
+        <FieldGroup.Section title="Channels">
+          <FieldGroup.SectionFooter>
+            <SectionNote>
+              Channel surfing needs a build made by EAS with a channel baked in. Development
+              builds, Expo Go, and web all run without expo-updates enabled, so there is nothing
+              to switch.
+            </SectionNote>
+            <TabBarSpacer />
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+      ) : (
+        <>
+          <FieldGroup.Section title="Channels">
             {CHANNELS.map((channel) => (
-              <ChannelRow
+              <ActionRow
                 key={channel}
-                channel={channel}
-                isActive={channel === activeChannel}
-                isPending={channel === pending}
+                icon={channel === activeChannel ? ICON_ACTIVE : ICON_SWITCH}
+                label={channel}
+                detail={
+                  channel === pending
+                    ? 'Switching…'
+                    : channel === activeChannel
+                      ? 'Active'
+                      : undefined
+                }
                 disabled={pending !== null}
                 onPress={() => surfTo(channel)}
+                tone={channel === activeChannel ? colors.accent : undefined}
               />
             ))}
 
-            <Pressable
-              onPress={resetToBuildDefault}
+            <FieldGroup.SectionFooter>
+              <SectionNote>
+                {CHANNELS.map((c) => `${c} — ${CHANNEL_BLURB[c]}`).join('\n\n')}
+              </SectionNote>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+
+          <FieldGroup.Section>
+            <ActionRow
+              icon={ICON_RESET}
+              label="Reset to the build's own channel"
               disabled={pending !== null}
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, paddingVertical: spacing.xs })}>
-              <Text variant="caption" color={colors.accent} style={{ textAlign: 'center' }}>
-                Reset to the channel this build shipped with
-              </Text>
-            </Pressable>
-          </>
-        )}
+              onPress={resetToBuildDefault}
+            />
 
-        {status ? (
-          <Card>
-            <Text variant="caption" muted>
-              {status}
-            </Text>
-          </Card>
-        ) : null}
-      </View>
-    </Screen>
-  );
-}
+            {status ? (
+              <Text textStyle={{ fontSize: 14, color: colors.textMuted }}>{status}</Text>
+            ) : null}
 
-function RunningCard({ currentlyRunning }: { currentlyRunning: Updates.CurrentlyRunningInfo }) {
-  const { spacing } = useTheme();
-
-  return (
-    <Card>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="label">Now running</Text>
-        <DetailRow label="Channel" value={orNone(currentlyRunning.channel)} />
-        <DetailRow
-          label="Runtime version"
-          value={orNone(currentlyRunning.runtimeVersion, 'unknown')}
-        />
-        <DetailRow label="Source" value={describeSource(currentlyRunning)} />
-        <CopyableRow label="Update ID" value={currentlyRunning.updateId} />
-        <DetailRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
-      </View>
-    </Card>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  const { colors, spacing } = useTheme();
-
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: spacing.md,
-      }}>
-      <Text variant="caption" muted style={{ flexShrink: 0 }}>
-        {label}
-      </Text>
-      {/* A 36-character update ID does not fit beside its label, so let it wrap
-          under itself rather than squeeze the label or overflow the card. */}
-      <Text
-        variant="caption"
-        color={colors.text}
-        style={{ flexShrink: 1, textAlign: 'right', fontFamily: Fonts.mono }}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-/** Tapping an update ID copies the whole thing. */
-function CopyableRow({ label, value }: { label: string; value?: string }) {
-  const { copied, copy } = useCopy();
-
-  if (!value) {
-    return <DetailRow label={label} value="none" />;
-  }
-
-  return (
-    <Pressable onPress={() => copy(value)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <DetailRow label={copied ? `${label} — copied` : label} value={value} />
-    </Pressable>
-  );
-}
-
-type ChannelRowProps = {
-  channel: Channel;
-  isActive: boolean;
-  isPending: boolean;
-  disabled: boolean;
-  onPress: () => void;
-};
-
-function ChannelRow({ channel, isActive, isPending, disabled, onPress }: ChannelRowProps) {
-  const { colors, radius, spacing } = useTheme();
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => ({
-        opacity: pressed ? 0.7 : disabled && !isPending ? 0.4 : 1,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.md,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: isActive ? colors.accent : colors.border,
-        backgroundColor: isActive ? colors.surfaceAlt : colors.surface,
-      })}>
-      <View style={{ flexShrink: 1, gap: 2 }}>
-        <Text variant="label" style={{ fontFamily: Fonts.mono }}>
-          {channel}
-        </Text>
-        <Text variant="caption" muted>
-          {CHANNEL_BLURB[channel]}
-        </Text>
-      </View>
-
-      {isPending ? (
-        <ActivityIndicator color={colors.text} />
-      ) : isActive ? (
-        <SymbolView
-          tintColor={colors.accent}
-          name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check' }}
-          size={20}
-        />
-      ) : (
-        <SymbolView
-          tintColor={colors.textMuted}
-          name={{ ios: 'arrow.triangle.2.circlepath', android: 'sync', web: 'sync' }}
-          size={16}
-        />
+            <FieldGroup.SectionFooter>
+              <SectionNote>
+                One production build. Two update channels to surf between.
+              </SectionNote>
+              <TabBarSpacer />
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        </>
       )}
-    </Pressable>
+    </Form>
   );
 }
 

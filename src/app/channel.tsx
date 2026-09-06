@@ -181,8 +181,8 @@ function RunningCard({
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <ThemedText type="smallBold">Now running</ThemedText>
-      <DetailRow label="Channel" value={currentlyRunning.channel ?? 'none'} />
-      <DetailRow label="Runtime version" value={currentlyRunning.runtimeVersion ?? 'unknown'} />
+      <DetailRow label="Channel" value={orNone(currentlyRunning.channel)} />
+      <DetailRow label="Runtime version" value={orNone(currentlyRunning.runtimeVersion, 'unknown')} />
       <DetailRow label="Source" value={describeSource(currentlyRunning)} />
       <CopyableRow label="Update ID" value={currentlyRunning.updateId} />
       <DetailRow label="Published" value={formatDate(currentlyRunning.createdAt)} />
@@ -193,10 +193,12 @@ function RunningCard({
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <ThemedView type="backgroundElement" style={styles.detailRow}>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={styles.detailLabel}>
         {label}
       </ThemedText>
-      <ThemedText type="code">{value}</ThemedText>
+      <ThemedText type="code" style={styles.detailValue}>
+        {value}
+      </ThemedText>
     </ThemedView>
   );
 }
@@ -214,12 +216,7 @@ function CopyableRow({ label, value }: { label: string; value?: string }) {
 
   return (
     <Pressable onPress={() => copy(value)} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView type="backgroundElement" style={styles.copyableRow}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {copied ? `${label} — copied` : `${label} — tap to copy`}
-        </ThemedText>
-        <ThemedText type="code">{value}</ThemedText>
-      </ThemedView>
+      <DetailRow label={copied ? `${label} — copied` : label} value={value} />
     </Pressable>
   );
 }
@@ -268,6 +265,11 @@ function ChannelRow({ channel, isActive, isPending, disabled, onPress }: Channel
       </ThemedView>
     </Pressable>
   );
+}
+
+/** The channel comes back as an empty string, not undefined, when there is none. */
+function orNone(value?: string, fallback = 'none') {
+  return value ? value : fallback;
 }
 
 function describeSource(currentlyRunning: Updates.CurrentlyRunningInfo) {
@@ -324,8 +326,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  copyableRow: {
-    gap: Spacing.half,
+  detailLabel: {
+    flexShrink: 0,
+  },
+  // A 36-character update ID does not fit beside its label, so let it wrap
+  // under itself rather than squeeze the label or overflow the card.
+  detailValue: {
+    flexShrink: 1,
+    textAlign: 'right',
   },
   channelRow: {
     flexDirection: 'row',

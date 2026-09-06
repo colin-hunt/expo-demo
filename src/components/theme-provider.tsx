@@ -1,0 +1,75 @@
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider as RNTheme,
+} from "expo-router/react-navigation";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useColorScheme } from "react-native";
+import { THEME, SPACING, RADIUS, type ThemeColors } from "@/constants/theme";
+import { getSetting, setSetting } from "@/db/queries/settings";
+
+export type ThemeMode = "system" | "light" | "dark";
+
+type Ctx = {
+  scheme: "light" | "dark";
+  mode: ThemeMode;
+  setMode: (m: ThemeMode) => void;
+  colors: ThemeColors;
+  spacing: typeof SPACING;
+  radius: typeof RADIUS;
+};
+
+const ThemeCtx = createContext<Ctx | null>(null);
+
+export function useTheme() {
+  const v = useContext(ThemeCtx);
+  if (!v) throw new Error("useTheme must be inside ThemeProvider");
+  return v;
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const system = useColorScheme();
+  const [mode, setModeState] = useState<ThemeMode>("system");
+
+  useEffect(() => {
+    (async () => {
+      const saved = await getSetting("theme_mode");
+      if (saved === "light" || saved === "dark" || saved === "system") {
+        setModeState(saved);
+      }
+    })().catch(() => {});
+  }, []);
+
+  const setMode = (m: ThemeMode) => {
+    setModeState(m);
+    setSetting("theme_mode", m).catch(() => {});
+  };
+
+  const scheme: "light" | "dark" =
+    mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
+  const colors = THEME[scheme];
+
+  const value = useMemo(
+    () => ({ scheme, mode, setMode, colors, spacing: SPACING, radius: RADIUS }),
+    [scheme, mode, colors]
+  );
+
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.bg,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+      primary: colors.accent,
+    },
+  };
+
+  return (
+    <ThemeCtx.Provider value={value}>
+      <RNTheme value={navTheme}>{children}</RNTheme>
+    </ThemeCtx.Provider>
+  );
+}

@@ -1,0 +1,127 @@
+import { getDb } from "../index";
+import type { Tag } from "../types";
+import { PALETTE_KEYS } from "@/constants/palette";
+
+export async function listTags(includeArchived = false): Promise<Tag[]> {
+  const db = await getDb();
+  if (includeArchived) {
+    return db.getAllAsync<Tag>("SELECT * FROM tags ORDER BY display_name COLLATE NOCASE");
+  }
+  return db.getAllAsync<Tag>(
+    "SELECT * FROM tags WHERE archived = 0 ORDER BY display_name COLLATE NOCASE"
+  );
+}
+
+export async function getTag(slug: string): Promise<Tag | null> {
+  const db = await getDb();
+  return (await db.getFirstAsync<Tag>("SELECT * FROM tags WHERE slug = ?", slug)) ?? null;
+}
+
+export function makeSlug(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function titleCase(input: string): string {
+  return input
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export async function createTag(input: {
+  slug?: string;
+  display_name: string;
+  description?: string | null;
+  emoji?: string | null;
+  color?: string | null;
+}): Promise<Tag> {
+  const db = await getDb();
+  const slug = input.slug ?? makeSlug(input.display_name);
+  if (!slug) throw new Error("Invalid tag name");
+  const existing = await getTag(slug);
+  if (existing) return existing;
+  const count = (await db.getFirstAsync<{ c: number }>("SELECT COUNT(*) as c FROM tags"))?.c ?? 0;
+  const color = input.color ?? PALETTE_KEYS[count % PALETTE_KEYS.length];
+  const now = Date.now();
+  await db.runAsync(
+    `INSERT INTO tags (slug, display_name, description, emoji, color, is_system, archived, created_at, last_used_at)
+     VALUES (?, ?, ?, ?, ?, 0, 0, ?, NULL)`,
+    slug, input.display_name, input.description ?? null, input.emoji ?? null, color, now
+  );
+  return (await getTag(slug))!;
+}
+
+export async function updateTag(slug: string, patch: Partial<Pick<Tag, "display_name" | "description" | "emoji" | "color" | "archived">>): Promise<void> {
+  const db = await getDb();
+  const cur = await getTag(slug);
+  if (!cur) return;
+  await db.runAsync(
+    `UPDATE tags SET display_name = ?, description = ?, emoji = ?, color = ?, archived = ? WHERE slug = ?`,
+    patch.display_name ?? cur.display_name,
+    patch.description ?? cur.description,
+    patch.emoji ?? cur.emoji,
+    patch.color ?? cur.color,
+    patch.archived ?? cur.archived,
+    slug
+  );
+}
+
+export async function getImpliedTags(slug: string): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ implied_tag: string }>(
+    "SELECT implied_tag FROM tag_implications WHERE source_tag = ?", slug
+  );
+  return rows.map((r) => r.implied_tag);
+}
+
+export async function setImpliedTags(slug: string, implied: string[]): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM tag_implications WHERE source_tag = ?", slug);
+  for (const imp of implied) {
+    if (imp === slug) continue;
+    await db.runAsync(
+      "INSERT OR IGNORE INTO tag_implications (source_tag, implied_tag) VALUES (?, ?)",
+      slug, imp
+    );
+  }
+}
+
+export async function expandTags(initial: string[]): Promise<string[]> {
+  const db = await getDb();
+  const visited = new Set<string>();
+  const queue = [...initial];
+  while (queue.length) {
+    const t = queue.shift()!;
+    if (visited.has(t)) continue;
+    visited.add(t);
+    const rows = await db.getAllAsync<{ implied_tag: string }>(
+      "SELECT implied_tag FROM tag_implications WHERE source_tag = ?", t
+    );
+    for (const r of rows) {
+      if (!visited.has(r.implied_tag)) queue.push(r.implied_tag);
+    }
+  }
+  return Array.from(visited);
+}
+
+export async function tagUsageStats(slug: string): Promise<{ items: number; trips: number }> {
+  const db = await getDb();
+  const items = (await db.getFirstAsync<{ c: number }>("SELECT COUNT(*) as c FROM item_tags WHERE tag_slug = ?", slug))?.c ?? 0;
+  const trips = (await db.getFirstAsync<{ c: number }>("SELECT COUNT(*) as c FROM trip_tags WHERE tag_slug = ?", slug))?.c ?? 0;
+  return { items, trips };
+}
+
+export async function touchTagsLastUsed(slugs: string[]): Promise<void> {
+  if (!slugs.length) return;
+  const db = await getDb();
+  const now = Date.now();
+  const placeholders = slugs.map(() => "?").join(",");
+  await db.runAsync(`UPDATE tags SET last_used_at = ? WHERE slug IN (${placeholders})`, now, ...slugs);
+}

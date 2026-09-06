@@ -43,6 +43,10 @@ const ICON_RELOAD = Icon.select({
   ios: 'arrow.counterclockwise.circle',
   android: import('@expo/material-symbols/restart_alt.xml'),
 });
+const ICON_CRASH = Icon.select({
+  ios: 'exclamationmark.triangle.fill',
+  android: import('@expo/material-symbols/error.xml'),
+});
 
 /**
  * `expo-updates` refuses every API call while the JS is served by a dev server,
@@ -91,6 +95,7 @@ export default function UpdateScreen() {
 
   const [result, setResult] = useState<string | null>(null);
   const [isManifestOpen, setManifestOpen] = useState(false);
+  const [isCrashArmed, setCrashArmed] = useState(false);
 
   const busy = isChecking || isDownloading || isRestarting;
 
@@ -139,6 +144,23 @@ export default function UpdateScreen() {
       setResult(describeError(error));
     }
   }, []);
+
+  const crash = useCallback(() => {
+    if (!isCrashArmed) {
+      setCrashArmed(true);
+      return;
+    }
+
+    // Thrown from a timer so it escapes React's error boundary and lands on the
+    // unhandled-exception path. A release build routes that to the native fatal
+    // handler, so the process actually dies and Apple captures a crash report —
+    // which is what gives TestFlight something to offer the tester.
+    setTimeout(() => {
+      throw new Error(
+        'Deliberate crash from the Update tab, used to exercise the TestFlight feedback pipeline.'
+      );
+    }, 0);
+  }, [isCrashArmed]);
 
   const progressPercent =
     downloadProgress == null ? null : `${Math.round(downloadProgress * 100)}%`;
@@ -287,10 +309,28 @@ export default function UpdateScreen() {
               {formatManifest(currentlyRunning.manifest)}
             </Text>
           </Collapsible>
+        </FieldGroup.Section>
 
-          {/* Clears the floating tab bar so the last row is never trapped under it. */}
+        <FieldGroup.Section title="Crash test">
+          <ActionRow
+            icon={ICON_CRASH}
+            label={isCrashArmed ? 'Tap again to crash' : 'Crash the app on purpose'}
+            detail={isCrashArmed ? 'Armed' : undefined}
+            disabled={false}
+            onPress={crash}
+            tone={DANGER}
+          />
+
+          {/* A section keeps only its last footer, so the copy and the tab-bar
+              clearance have to share one. */}
           <FieldGroup.SectionFooter>
-            <Spacer size={BottomTabInset} />
+            <Column alignment="start" spacing={Spacing.two}>
+              <Text textStyle={{ fontSize: 13, color: theme.textSecondary }}>
+                Two taps, so it cannot happen by accident. A release build terminates and Apple
+                captures a crash report; in development Metro just shows the error.
+              </Text>
+              <Spacer size={BottomTabInset} />
+            </Column>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       </FieldGroup>
@@ -304,11 +344,13 @@ type ActionRowProps = {
   detail?: string;
   disabled: boolean;
   onPress: () => void;
+  /** Overrides the accent, for a row that does something destructive. */
+  tone?: string;
 };
 
-function ActionRow({ icon, label, detail, disabled, onPress }: ActionRowProps) {
+function ActionRow({ icon, label, detail, disabled, onPress, tone }: ActionRowProps) {
   const theme = useTheme();
-  const color = disabled ? theme.textSecondary : ACCENT;
+  const color = disabled ? theme.textSecondary : (tone ?? ACCENT);
 
   return (
     <Button variant="text" onPress={onPress} disabled={disabled}>

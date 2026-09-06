@@ -80,7 +80,6 @@ jobs:
             GH_BIN,
             FEEDBACK_ID,
             FEEDBACK_TYPE,
-            FEEDBACK_URL,
             ASC_APP_ID,
             WORKFLOW_URL,
           } = process.env;
@@ -176,7 +175,7 @@ jobs:
             }
 
             const links = [
-              FEEDBACK_URL ? `[Open in App Store Connect](${FEEDBACK_URL})` : null,
+              ascFeedbackPage() ? `[Open in App Store Connect](${ascFeedbackPage()})` : null,
               WORKFLOW_URL ? `[EAS workflow run](${WORKFLOW_URL})` : null,
             ].filter(Boolean);
             if (links.length) {
@@ -190,6 +189,18 @@ jobs:
             );
 
             return lines.join('\n');
+          }
+
+          /**
+           * `FEEDBACK_URL` from the trigger is the App Store Connect *API*
+           * endpoint, so opening it gets you an auth error rather than the
+           * feedback. Point at the page a person can actually read. The
+           * submission has no stable web URL of its own, so this lands on the
+           * app's screenshot feedback list, newest first.
+           */
+          function ascFeedbackPage() {
+            if (!ASC_APP_ID) return null;
+            return `https://appstoreconnect.apple.com/apps/${ASC_APP_ID}/testflight/screenshots?sort=-timestamp`;
           }
 
           function buildTitle(feedback) {

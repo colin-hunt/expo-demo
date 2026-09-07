@@ -1,13 +1,13 @@
 import { useFocusEffect, useRouter, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 
 import { TagChip } from "@/components/tag-chip";
 import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListScreen } from "@/components/ui/list-screen";
 import { Row, RowGroup } from "@/components/ui/row";
-import { Screen } from "@/components/ui/screen";
 import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
 import { Text } from "@/components/ui/text";
 import { deleteItem, itemTripCount, listItemsWithTags } from "@/db/queries/items";
@@ -15,6 +15,9 @@ import { listTags } from "@/db/queries/tags";
 import type { ItemWithTags, Tag } from "@/db/types";
 import { formatPerDay, isPerDay } from "@/domain/quantity";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+
+/** Row height LegendList assumes before it has measured one. */
+const ESTIMATED_ROW = 64;
 
 export default function ItemsIndex() {
   const router = useRouter();
@@ -47,7 +50,7 @@ export default function ItemsIndex() {
     });
   }, [items, q, filter]);
 
-  const remove = async (item: ItemWithTags) => {
+  const remove = useCallback(async (item: ItemWithTags) => {
     const trips = await itemTripCount(item.id);
     const ok = await confirmDestructive(
       `Delete "${item.name}"?`,
@@ -59,7 +62,7 @@ export default function ItemsIndex() {
     if (!ok) return;
     await deleteItem(item.id);
     reload();
-  };
+  }, [reload]);
 
   return (
     <>
@@ -80,13 +83,35 @@ export default function ItemsIndex() {
           },
         }}
       />
-      <Screen>
-        <View style={{ gap: spacing.md }}>
-          {tags.length > 0 && (
+      <ListScreen
+        data={filtered}
+        estimatedItemSize={ESTIMATED_ROW}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item, index }) => (
+          <RowGroup first={index === 0} last={index === filtered.length - 1}>
+            <SwipeToDelete onDelete={() => remove(item)}>
+              <Row
+                title={item.name}
+                subtitle={item.tags.map((t) => t.display_name).join(", ") || undefined}
+                value={
+                  isPerDay(item)
+                    ? formatPerDay(item.per_day!)
+                    : item.default_quantity > 1
+                      ? `× ${item.default_quantity}`
+                      : undefined
+                }
+                onPress={() => router.push(`/items/${item.id}`)}
+                last={index === filtered.length - 1}
+              />
+            </SwipeToDelete>
+          </RowGroup>
+        )}
+        ListHeaderComponent={
+          tags.length > 0 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.xs, paddingVertical: 4 }}
+              contentContainerStyle={{ gap: spacing.xs, paddingBottom: spacing.md }}
             >
               {tags.map((t) => (
                 <TagChip
@@ -98,9 +123,10 @@ export default function ItemsIndex() {
                 />
               ))}
             </ScrollView>
-          )}
-
-          {filtered.length === 0 ? (
+          ) : null
+        }
+        ListEmptyComponent={
+          loaded ? (
             <EmptyState
               emoji="📦"
               title={items.length === 0 ? "No items yet" : "No matches"}
@@ -108,29 +134,9 @@ export default function ItemsIndex() {
               actionLabel={items.length === 0 ? "New Item" : undefined}
               onAction={items.length === 0 ? () => router.push("/items/new") : undefined}
             />
-          ) : (
-            <RowGroup>
-              {filtered.map((it, index) => (
-                <SwipeToDelete key={it.id} onDelete={() => remove(it)}>
-                  <Row
-                    title={it.name}
-                    subtitle={it.tags.map((t) => t.display_name).join(", ") || undefined}
-                    value={
-                      isPerDay(it)
-                        ? formatPerDay(it.per_day!)
-                        : it.default_quantity > 1
-                          ? `× ${it.default_quantity}`
-                          : undefined
-                    }
-                    onPress={() => router.push(`/items/${it.id}`)}
-                    last={index === filtered.length - 1}
-                  />
-                </SwipeToDelete>
-              ))}
-            </RowGroup>
-          )}
-        </View>
-      </Screen>
+          ) : null
+        }
+      />
     </>
   );
 }

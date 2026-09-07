@@ -5,14 +5,17 @@ import { Pressable, View } from "react-native";
 import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListScreen } from "@/components/ui/list-screen";
 import { ColorDot, Row, RowGroup } from "@/components/ui/row";
-import { Screen } from "@/components/ui/screen";
 import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
 import { Text } from "@/components/ui/text";
 import { paletteColor } from "@/constants/palette";
 import { deleteTag, listTags, tagUsageStats } from "@/db/queries/tags";
 import type { Tag } from "@/db/types";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+
+/** Row height LegendList assumes before it has measured one. */
+const ESTIMATED_ROW = 53;
 
 export default function TagsIndex() {
   const router = useRouter();
@@ -31,7 +34,7 @@ export default function TagsIndex() {
 
   const visible = tags.filter((t) => showArchived || !t.archived);
 
-  const remove = async (tag: Tag) => {
+  const remove = useCallback(async (tag: Tag) => {
     const stats = await tagUsageStats(tag.slug);
     const used = stats.items > 0 || stats.trips > 0;
     const ok = await confirmDestructive(
@@ -44,7 +47,7 @@ export default function TagsIndex() {
     if (!ok) return;
     await deleteTag(tag.slug);
     reload();
-  };
+  }, [reload]);
 
   return (
     <>
@@ -57,39 +60,49 @@ export default function TagsIndex() {
           ),
         }}
       />
-      <Screen>
-        {visible.length === 0 ? (
-          <EmptyState
-            emoji="🏷️"
-            title="No tags yet"
-            body="Tags are how a packing list builds itself. Tag your items, then tag a trip the same way."
-            actionLabel="New Tag"
-            onAction={() => router.push("/tags/new")}
-          />
-        ) : (
-          <View style={{ gap: spacing.lg }}>
-            <RowGroup>
-              {visible.map((tag, index) => (
-                <SwipeToDelete key={tag.slug} onDelete={() => remove(tag)}>
-                  <Row
-                    title={tag.display_name}
-                    subtitle={tag.archived ? "Archived" : undefined}
-                    leading={<ColorDot color={paletteColor(tag.color, scheme)} emoji={tag.emoji} />}
-                    onPress={() => router.push(`/tags/${tag.slug}`)}
-                    last={index === visible.length - 1}
-                  />
-                </SwipeToDelete>
-              ))}
-            </RowGroup>
-
-            <Pressable onPress={() => setShowArchived((v) => !v)} hitSlop={8}>
-              <Text variant="caption" color={colors.accent}>
-                {showArchived ? "Hide archived" : "Show archived"}
-              </Text>
-            </Pressable>
-          </View>
+      <ListScreen
+        data={visible}
+        estimatedItemSize={ESTIMATED_ROW}
+        keyExtractor={(tag) => tag.slug}
+        // One rounded group around the whole list: the first and last rows get
+        // the corners, so the group has to be drawn by the rows themselves
+        // rather than by a container the list sits inside.
+        renderItem={({ item, index }) => (
+          <RowGroup first={index === 0} last={index === visible.length - 1}>
+            <SwipeToDelete onDelete={() => remove(item)}>
+              <Row
+                title={item.display_name}
+                subtitle={item.archived ? "Archived" : undefined}
+                leading={<ColorDot color={paletteColor(item.color, scheme)} emoji={item.emoji} />}
+                onPress={() => router.push(`/tags/${item.slug}`)}
+                last={index === visible.length - 1}
+              />
+            </SwipeToDelete>
+          </RowGroup>
         )}
-      </Screen>
+        ListEmptyComponent={
+          loaded ? (
+            <EmptyState
+              emoji="🏷️"
+              title="No tags yet"
+              body="Tags are how a packing list builds itself. Tag your items, then tag a trip the same way."
+              actionLabel="New Tag"
+              onAction={() => router.push("/tags/new")}
+            />
+          ) : null
+        }
+        ListFooterComponent={
+          visible.length > 0 ? (
+            <View style={{ paddingTop: spacing.md }}>
+              <Pressable onPress={() => setShowArchived((v) => !v)} hitSlop={8}>
+                <Text variant="caption" color={colors.accent}>
+                  {showArchived ? "Hide archived" : "Show archived"}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null
+        }
+      />
     </>
   );
 }

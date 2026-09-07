@@ -86,12 +86,28 @@ export function Row({
   );
 }
 
-/** A rounded group of rows, with the section label above it. */
-export function RowGroup({ title, children }: { title?: string; children: React.ReactNode }) {
+/**
+ * The rounded card a run of rows sits in.
+ *
+ * Wraps one row at a time rather than the whole run, because the rows are
+ * rendered by a virtualized list and never exist together. `first` and `last`
+ * say which corners to round, so a sequence of these still reads as one group.
+ */
+export function RowGroup({
+  title,
+  children,
+  first = true,
+  last = true,
+}: {
+  title?: string;
+  children: React.ReactNode;
+  first?: boolean;
+  last?: boolean;
+}) {
   const { colors, radius, spacing } = useTheme();
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={{ gap: title ? spacing.xs : 0 }}>
       {title ? (
         <Text variant="caption" muted style={{ textTransform: "uppercase", letterSpacing: 1, paddingHorizontal: spacing.xs }}>
           {title}
@@ -100,7 +116,10 @@ export function RowGroup({ title, children }: { title?: string; children: React.
       <View
         style={{
           backgroundColor: colors.surface,
-          borderRadius: radius.lg,
+          borderTopLeftRadius: first ? radius.lg : 0,
+          borderTopRightRadius: first ? radius.lg : 0,
+          borderBottomLeftRadius: last ? radius.lg : 0,
+          borderBottomRightRadius: last ? radius.lg : 0,
           overflow: "hidden",
         }}
       >

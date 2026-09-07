@@ -115,16 +115,16 @@ jobs:
     # Loads the preview environment. A custom job has no `eas` on PATH, so
     # steps use npx.
     #
-    # ONE-TIME SETUP: this job needs EAS_SIMULATOR_TOKEN in the "preview"
-    # environment — a personal access token from
-    # https://expo.dev/settings/access-tokens, added as a *secret*:
+    # The account is entitled to EAS Simulator and the project has run
+    # sessions before, but `simulator:start` from inside a workflow returned a
+    # bare "Not authorized." The step logs which identity it is acting as, so
+    # the next failure names the actor instead of guessing.
+    #
+    # If the builder's own token turns out not to carry the permission, set an
+    # explicit one and the step will prefer it:
     #
     #   eas env:create --scope project --environment preview \
     #     --name EAS_SIMULATOR_TOKEN --type secret --value <token>
-    #
-    # The EXPO_TOKEN the builder injects on its own authenticates fine but is
-    # not permitted to create simulator sessions — `simulator:start` fails with
-    # a bare "Not authorized." from GraphQL. Hence a token of your own.
     environment: preview
     runs_on: linux-medium
     # Re-exported here because the `after` context of a downstream job only
@@ -163,15 +163,17 @@ jobs:
             ROUTE='built from scratch'
           fi
 
-          if [ -z "${EAS_SIMULATOR_TOKEN:-}" ]; then
-            echo "EAS_SIMULATOR_TOKEN is not set in the preview environment." >&2
-            echo "Create a token at https://expo.dev/settings/access-tokens, then:" >&2
-            echo "  eas env:create --scope project --environment preview \\" >&2
-            echo "    --name EAS_SIMULATOR_TOKEN --type secret --value <token>" >&2
-            exit 1
+          # Prefer an explicit token when one is configured; otherwise use
+          # whatever the builder injected. Logging the identity first makes a
+          # "Not authorized." answerable without another run.
+          if [ -n "${EAS_SIMULATOR_TOKEN:-}" ]; then
+            export EXPO_TOKEN="$EAS_SIMULATOR_TOKEN"
+            echo "auth: using EAS_SIMULATOR_TOKEN"
+          else
+            echo "auth: using the builder's injected token"
           fi
-          # Overrides the builder's own token, which cannot create sessions.
-          export EXPO_TOKEN="$EAS_SIMULATOR_TOKEN"
+          echo "auth: acting as $(npx --yes eas-cli@latest whoami 2>&1 | tail -1)"
+          npx --yes eas-cli@latest simulator:availability --json || true
 
           # `web-preview-only` is the browser-drivable session type: a human
           # opens the URL and taps around. The session bills until it stops,

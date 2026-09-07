@@ -70,8 +70,8 @@ function WebTabList(props: TabListProps) {
       style={[
         styles.bar,
         {
-          backgroundColor: colors.surface,
-          borderBottomColor: colors.border,
+          backgroundColor: colors.bg,
+          borderBottomColor: colors.separator,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm,
           gap: spacing.xs,

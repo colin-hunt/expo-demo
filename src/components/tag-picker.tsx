@@ -1,11 +1,26 @@
 import { useEffect, useState } from "react";
-import { View, Pressable, TextInput } from "react-native";
-import { useTheme } from "./theme-provider";
-import { Text } from "./ui/text";
-import { TagChip } from "./tag-chip";
+import { Pressable, TextInput, View } from "react-native";
+
+import { RADIUS, SPACING } from "@/constants/theme";
 import { createTag, listTags, makeSlug, titleCase } from "@/db/queries/tags";
 import type { Tag } from "@/db/types";
+import { TagChip } from "./tag-chip";
+import { useTheme } from "./theme-provider";
+import { Text } from "./ui/text";
 
+/** How many suggestions to offer at once. */
+const MAX_SUGGESTIONS = 8;
+
+/**
+ * Picks tags, and creates one if nothing matches.
+ *
+ * The order of the three parts is load-bearing: selected chips, then
+ * suggestions, then the input **last**. When the input is focused the keyboard
+ * covers everything below it and the form scrolls the input to sit just above
+ * the keyboard — so anything rendered under the input is exactly what cannot be
+ * seen. Suggestions below the field meant typing to filter tags hid the tags
+ * being filtered. Above the field, they stay in view the entire time.
+ */
 export function TagPicker({
   selected,
   onChange,
@@ -15,22 +30,25 @@ export function TagPicker({
   onChange: (next: string[]) => void;
   placeholder?: string;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors } = useTheme();
   const [all, setAll] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
 
-  useEffect(() => { listTags().then(setAll); }, []);
+  useEffect(() => {
+    listTags().then(setAll);
+  }, []);
 
   const refresh = async () => setAll(await listTags());
 
   const selectedTags = all.filter((t) => selected.includes(t.slug));
-  const suggestions = query.trim()
-    ? all.filter((t) =>
+  const q = query.trim().toLowerCase();
+  const suggestions = all
+    .filter(
+      (t) =>
         !selected.includes(t.slug) &&
-        (t.display_name.toLowerCase().includes(query.toLowerCase()) ||
-         t.slug.includes(query.toLowerCase()))
-      ).slice(0, 8)
-    : all.filter((t) => !selected.includes(t.slug)).slice(0, 8);
+        (!q || t.display_name.toLowerCase().includes(q) || t.slug.includes(q))
+    )
+    .slice(0, MAX_SUGGESTIONS);
 
   const querySlug = makeSlug(query);
   const exactMatch = all.find((t) => t.slug === querySlug);
@@ -53,54 +71,76 @@ export function TagPicker({
     setQuery("");
   };
 
+  const canCreate = !!query.trim() && !exactMatch;
+
   return (
-    <View style={{ gap: spacing.sm }}>
-      {selectedTags.length > 0 && (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+    <View style={{ gap: SPACING.sm, paddingVertical: SPACING.xs }}>
+      {selectedTags.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs }}>
           {selectedTags.map((t) => (
             <TagChip key={t.slug} tag={t} selected onPress={() => toggle(t.slug)} />
           ))}
         </View>
-      )}
+      ) : null}
+
+      {suggestions.length > 0 || canCreate ? (
+        <View style={{ gap: SPACING.xs }}>
+          {selectedTags.length > 0 ? (
+            <Text variant="caption" faint>
+              {q ? "Matching" : "Suggestions"}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs }}>
+            {suggestions.map((t) => (
+              <TagChip key={t.slug} tag={t} onPress={() => toggle(t.slug)} />
+            ))}
+            {canCreate ? (
+              <Pressable
+                onPress={commitNew}
+                style={({ pressed }: any) => ({
+                  paddingHorizontal: SPACING.md,
+                  paddingVertical: 6,
+                  borderRadius: RADIUS.pill,
+                  backgroundColor: colors.accentSoft,
+                  opacity: pressed ? 0.65 : 1,
+                })}>
+                <Text
+                  variant="caption"
+                  color={colors.accent}
+                  style={{ fontWeight: "600", letterSpacing: -0.1 }}>
+                  Create &ldquo;{titleCase(query)}&rdquo;
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : q ? (
+        <Text variant="caption" faint>
+          No tags match &ldquo;{query.trim()}&rdquo;.
+        </Text>
+      ) : null}
+
+      {/* Filled, not outlined — an outline here would be the one border in the
+          app drawn in a hue that is not the background. */}
       <TextInput
         value={query}
         onChangeText={setQuery}
         onSubmitEditing={commitNew}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textFaint}
         autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
         style={{
-          backgroundColor: colors.surface,
+          backgroundColor: colors.fill,
           color: colors.text,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.md,
-          fontSize: 16,
-          minHeight: 44,
+          borderRadius: RADIUS.sm,
+          paddingHorizontal: SPACING.md,
+          paddingVertical: 10,
+          fontSize: 17,
+          minHeight: 40,
         }}
       />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-        {suggestions.map((t) => (
-          <TagChip key={t.slug} tag={t} onPress={() => toggle(t.slug)} />
-        ))}
-        {query.trim() && !exactMatch && (
-          <Pressable
-            onPress={commitNew}
-            style={({ pressed }: any) => ({
-              paddingHorizontal: spacing.md,
-              paddingVertical: 6,
-              borderRadius: radius.pill,
-              borderWidth: 1,
-              borderColor: colors.accent,
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <Text variant="caption" color={colors.accent}>+ Create &ldquo;{titleCase(query)}&rdquo;</Text>
-          </Pressable>
-        )}
-      </View>
     </View>
   );
 }

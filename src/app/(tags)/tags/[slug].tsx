@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form";
 import { confirmDestructive } from "@/components/ui/confirm";
+import { HeaderButton } from "@/components/ui/header-button";
 import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
 
 export default function TagDetailScreen() {
@@ -83,7 +84,14 @@ export default function TagDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: displayName || "Tag" }} />
+      <Stack.Screen
+        options={{
+          title: displayName || "Tag",
+          headerRight: () => (
+            <HeaderButton label="Save" prominent disabled={!displayName.trim()} onPress={save} />
+          ),
+        }}
+      />
       <Form>
         <FieldGroup.Section title="Tag">
           <TextField label="Display name" defaultValue={displayName} onChangeText={setDisplayName} />
@@ -112,10 +120,6 @@ export default function TagDetailScreen() {
           <Switch label="Archived" value={archived} onValueChange={toggleArchive} />
           <InfoRow label="Items" value={String(stats.items)} />
           <InfoRow label="Trips" value={String(stats.trips)} />
-        </FieldGroup.Section>
-
-        <FieldGroup.Section>
-          <ActionRow label="Save" disabled={!displayName.trim()} onPress={save} />
         </FieldGroup.Section>
 
         <FieldGroup.Section>

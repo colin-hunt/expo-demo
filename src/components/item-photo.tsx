@@ -24,7 +24,7 @@ const COMPRESS = 0.6;
 const PREVIEW_HEIGHT = 180;
 
 /** Edge of the thumbnail shown beside a row in the item list. */
-const THUMB_EDGE = 40;
+export const THUMB_EDGE = 40;
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: "images",

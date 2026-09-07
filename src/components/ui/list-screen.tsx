@@ -15,8 +15,12 @@ import { BOTTOM_TAB_INSET } from "@/constants/theme";
  */
 export function ListScreen<ItemT>({
   contentContainerStyle,
+  extraBottomInset = 0,
   ...props
-}: LegendListProps<ItemT>) {
+}: LegendListProps<ItemT> & {
+  /** Room for something floating over the list, such as the edit toolbar. */
+  extraBottomInset?: number;
+}) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -28,9 +32,11 @@ export function ListScreen<ItemT>({
         // being laid out above it, so rows pass under the bar as they scroll.
         contentContainerStyle={[
           {
-            paddingHorizontal: spacing.lg,
+            // No horizontal padding: rows run edge to edge and inset their own
+            // hairlines, the way a native table view does. Padding here would
+            // put a gutter of background on both sides of every separator.
             paddingTop: spacing.sm,
-            paddingBottom: insets.bottom + BOTTOM_TAB_INSET + spacing.xl,
+            paddingBottom: insets.bottom + BOTTOM_TAB_INSET + spacing.xl + extraBottomInset,
           },
           contentContainerStyle,
         ]}

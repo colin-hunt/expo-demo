@@ -1,15 +1,10 @@
 import { FieldGroup } from "@expo/ui";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 
 import { TagSwatches } from "@/components/tag-swatches";
-import {
-  ActionRow,
-  Form,
-  NativeContent,
-  SectionNote,
-  TextField,
-} from "@/components/ui/form";
+import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
+import { HeaderButton } from "@/components/ui/header-button";
 import { PALETTE_KEYS } from "@/constants/palette";
 import { createTag, makeSlug, titleCase } from "@/db/queries/tags";
 
@@ -31,24 +26,36 @@ export default function NewTagScreen() {
   };
 
   return (
-    <Form>
-      <FieldGroup.Section title="Tag">
-        <TextField label="Name" onChangeText={setName} autoFocus placeholder="Beach" />
-        <TextField label="Emoji" onChangeText={setEmoji} maxLength={4} placeholder="Optional" />
-        <FieldGroup.SectionFooter>
-          <SectionNote>{name.trim() ? `Saved as "${makeSlug(name)}".` : " "}</SectionNote>
-        </FieldGroup.SectionFooter>
-      </FieldGroup.Section>
+    <>
+      <Stack.Screen
+        options={{
+          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
+          headerRight: () => (
+            <HeaderButton label="Create" prominent disabled={!name.trim()} onPress={submit} />
+          ),
+        }}
+      />
+      <Form>
+        <FieldGroup.Section title="Tag">
+          <TextField
+            label="Name"
+            onChangeText={setName}
+            autoFocus
+            placeholder="Beach"
+            onSubmitEditing={submit}
+          />
+          <TextField label="Emoji" onChangeText={setEmoji} maxLength={4} placeholder="Optional" />
+          <FieldGroup.SectionFooter>
+            <SectionNote>{name.trim() ? `Saved as "${makeSlug(name)}".` : " "}</SectionNote>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
 
-      <FieldGroup.Section title="Colour">
-        <NativeContent>
-          <TagSwatches value={color} onChange={setColor} />
-        </NativeContent>
-      </FieldGroup.Section>
-
-      <FieldGroup.Section>
-        <ActionRow label="Create tag" disabled={!name.trim()} onPress={submit} />
-      </FieldGroup.Section>
-    </Form>
+        <FieldGroup.Section title="Colour">
+          <NativeContent>
+            <TagSwatches value={color} onChange={setColor} />
+          </NativeContent>
+        </FieldGroup.Section>
+      </Form>
+    </>
   );
 }

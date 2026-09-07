@@ -1,17 +1,12 @@
 import { FieldGroup } from "@expo/ui";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 
 import { PhotoSection } from "@/components/item-photo";
 import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
-import {
-  ActionRow,
-  Form,
-  NativeContent,
-  SectionNote,
-  TextField,
-} from "@/components/ui/form";
+import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
+import { HeaderButton } from "@/components/ui/header-button";
 import { createItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
 
@@ -44,32 +39,42 @@ export default function NewItemScreen() {
   };
 
   return (
-    <Form>
-      <FieldGroup.Section title="Item">
-        <TextField label="Name" onChangeText={setName} autoFocus placeholder="Toothbrush" />
-        <TextField label="Notes" onChangeText={setNotes} multiline numberOfLines={3} />
-      </FieldGroup.Section>
+    <>
+      {/* Save belongs in the modal's navigation bar. At the bottom of a scroll
+          view it moves every time a section above it grows, and the user has to
+          go looking for it. */}
+      <Stack.Screen
+        options={{
+          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
+          headerRight: () => (
+            <HeaderButton
+              label="Save"
+              prominent
+              disabled={!name.trim() || perDayInvalid}
+              onPress={submit}
+            />
+          ),
+        }}
+      />
+      <Form>
+        <FieldGroup.Section title="Item">
+          <TextField label="Name" onChangeText={setName} autoFocus placeholder="Toothbrush" />
+          <TextField label="Notes" onChangeText={setNotes} multiline numberOfLines={3} />
+        </FieldGroup.Section>
 
-      <PhotoSection photo={photo} onPhoto={setPhoto} />
+        <PhotoSection photo={photo} onPhoto={setPhoto} />
 
-      <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
+        <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
 
-      <FieldGroup.Section title="Tags">
-        <NativeContent>
-          <TagPicker selected={tags} onChange={setTags} />
-        </NativeContent>
-        <FieldGroup.SectionFooter>
-          <SectionNote>Tags decide which trips this item is suggested for.</SectionNote>
-        </FieldGroup.SectionFooter>
-      </FieldGroup.Section>
-
-      <FieldGroup.Section>
-        <ActionRow
-          label="Save item"
-          disabled={!name.trim() || perDayInvalid}
-          onPress={submit}
-        />
-      </FieldGroup.Section>
-    </Form>
+        <FieldGroup.Section title="Tags">
+          <NativeContent>
+            <TagPicker selected={tags} onChange={setTags} />
+          </NativeContent>
+          <FieldGroup.SectionFooter>
+            <SectionNote>Tags decide which trips this item is suggested for.</SectionNote>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+      </Form>
+    </>
   );
 }

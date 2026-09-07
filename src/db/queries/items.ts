@@ -142,3 +142,46 @@ export async function deleteItem(id: string): Promise<void> {
   const db = await getDb();
   await db.runAsync("DELETE FROM items WHERE id = ?", id);
 }
+
+/**
+ * Deletes several items in one transaction.
+ *
+ * One statement rather than a loop of `deleteItem`, so a failure part-way
+ * through cannot leave the selection half-deleted.
+ */
+export async function deleteItems(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const db = await getDb();
+  const placeholders = ids.map(() => "?").join(",");
+  await db.runAsync(`DELETE FROM items WHERE id IN (${placeholders})`, ...ids);
+}
+
+/**
+ * How many trips a set of items appears on.
+ *
+ * `DISTINCT trip_id` over the whole set, so the warning counts trips affected
+ * rather than the number of rows about to disappear.
+ */
+export async function itemsTripCount(ids: string[]): Promise<number> {
+  if (!ids.length) return 0;
+  const db = await getDb();
+  const placeholders = ids.map(() => "?").join(",");
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(DISTINCT trip_id) as c FROM packing_entries WHERE item_id IN (${placeholders})`,
+    ...ids
+  );
+  return r?.c ?? 0;
+}
+
+/** Archives or unarchives several items at once. */
+export async function setItemsArchived(ids: string[], archived: boolean): Promise<void> {
+  if (!ids.length) return;
+  const db = await getDb();
+  const placeholders = ids.map(() => "?").join(",");
+  await db.runAsync(
+    `UPDATE items SET archived = ?, updated_at = ? WHERE id IN (${placeholders})`,
+    archived ? 1 : 0,
+    Date.now(),
+    ...ids
+  );
+}

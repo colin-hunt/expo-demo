@@ -34,25 +34,23 @@ export function Form({ children }: { children?: React.ReactNode }) {
   // Without it the host measures the form at its intrinsic height, the content
   // is never taller than its container, and the form never scrolls.
   //
-  // The trailing spacer is what lets the last row clear the floating tab bar,
-  // which sits over the form rather than beside it. It has to be a child rather
-  // than padding on the group: `paddingBottom` on a SwiftUI `Form` disturbs the
-  // hosted React Native rows enough that they stop drawing.
+  // The padding ends the host above the floating tab bar, so the form's own
+  // scroll view stops there and the last row is reachable. It goes on the host
+  // — a plain React Native view — not on the `FieldGroup`: padding on the
+  // SwiftUI `Form` itself disturbs the hosted rows enough that they stop
+  // drawing. A trailing spacer child works too, but a bare child gets its own
+  // implicit section and draws as an empty card.
   return (
-    <Host style={{ flex: 1 }} useViewportSizeMeasurement>
-      <FieldGroup>
-        {children}
-        <Spacer size={FORM_BOTTOM_CLEARANCE} />
-      </FieldGroup>
+    <Host
+      style={{ flex: 1, paddingBottom: FORM_BOTTOM_CLEARANCE }}
+      useViewportSizeMeasurement>
+      <FieldGroup>{children}</FieldGroup>
     </Host>
   );
 }
 
-/**
- * Height the floating tab bar covers, plus a little breathing room. `Form`
- * appends this below the last section.
- */
-const FORM_BOTTOM_CLEARANCE = BOTTOM_TAB_INSET + 80;
+/** Height the floating tab bar covers, plus a little breathing room. */
+const FORM_BOTTOM_CLEARANCE = BOTTOM_TAB_INSET + 40;
 
 /**
  * Horizontal space a grouped-form row loses to the section card's margin and

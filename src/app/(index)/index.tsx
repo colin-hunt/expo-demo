@@ -3,8 +3,7 @@ import { View, Pressable } from "react-native";
 import { useFocusEffect, useRouter, Stack } from "expo-router";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
-import { Card } from "@/components/ui/card";
-import { TagChipRow } from "@/components/tag-chip";
+import { Row, RowGroup } from "@/components/ui/row";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTheme } from "@/components/theme-provider";
 import { listTrips } from "@/db/queries/trips";
@@ -41,8 +40,8 @@ export default function TripsIndex() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={() => router.push("/trips/new")} style={{ paddingHorizontal: 12 }}>
-              <Text variant="label" color={colors.accent}>+ New</Text>
+            <Pressable onPress={() => router.push("/trips/new")} hitSlop={8}>
+              <Text variant="label" color={colors.accent}>New</Text>
             </Pressable>
           ),
         }}
@@ -59,14 +58,18 @@ export default function TripsIndex() {
         ) : (
           <View style={{ gap: spacing.lg }}>
             {active.length > 0 && (
-              <Section title="Active">
-                {active.map((t) => <TripCard key={t.id} trip={t} onPress={() => router.push(`/trips/${t.id}`)} />)}
-              </Section>
+              <RowGroup title="Active">
+                {active.map((t, i) => (
+                  <TripRow key={t.id} trip={t} last={i === active.length - 1} onPress={() => router.push(`/trips/${t.id}`)} />
+                ))}
+              </RowGroup>
             )}
             {completed.length > 0 && (
-              <Section title="Completed">
-                {completed.map((t) => <TripCard key={t.id} trip={t} onPress={() => router.push(`/trips/${t.id}`)} />)}
-              </Section>
+              <RowGroup title="Completed">
+                {completed.map((t, i) => (
+                  <TripRow key={t.id} trip={t} last={i === completed.length - 1} onPress={() => router.push(`/trips/${t.id}`)} />
+                ))}
+              </RowGroup>
             )}
           </View>
         )}
@@ -75,29 +78,18 @@ export default function TripsIndex() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>{title}</Text>
-      <View style={{ gap: spacing.sm }}>{children}</View>
-    </View>
-  );
-}
-
-function TripCard({ trip, onPress }: { trip: TripWithTags; onPress: () => void }) {
-  const { spacing } = useTheme();
+function TripRow({ trip, onPress, last }: { trip: TripWithTags; onPress: () => void; last: boolean }) {
   const range = fmtDateRange(trip.start_date, trip.end_date);
+  const tags = trip.tags.map((t) => t.display_name).join(", ");
+  const subtitle = [range, tags].filter(Boolean).join(" · ");
+
   return (
-    <Card onPress={onPress}>
-      <View style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text variant="heading" style={{ flex: 1 }}>{trip.name}</Text>
-          <Text variant="caption" muted>{trip.packed}/{trip.total} packed</Text>
-        </View>
-        {range && <Text variant="caption" muted>{range}</Text>}
-        {trip.tags.length > 0 && <TagChipRow tags={trip.tags} max={4} small />}
-      </View>
-    </Card>
+    <Row
+      title={trip.name}
+      subtitle={subtitle || undefined}
+      value={trip.total > 0 ? `${trip.packed}/${trip.total}` : undefined}
+      onPress={onPress}
+      last={last}
+    />
   );
 }

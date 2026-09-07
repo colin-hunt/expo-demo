@@ -2,6 +2,7 @@ import { FieldGroup, Switch } from "@expo/ui";
 import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { useTheme } from "@/components/theme-provider";
 import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
 import {
@@ -12,12 +13,14 @@ import {
   SectionNote,
   TextField,
 } from "@/components/ui/form";
-import { getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
+import { confirmDestructive } from "@/components/ui/confirm";
+import { deleteItem, getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { colors } = useTheme();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [qty, setQty] = useState("1");
@@ -66,6 +69,19 @@ export default function ItemDetailScreen() {
     router.back();
   };
 
+  const remove = async () => {
+    const ok = await confirmDestructive(
+      `Delete "${name}"?`,
+      tripCount > 0
+        ? `It is on ${tripCount} trip${tripCount === 1 ? "" : "s"} and will be removed from all of them, past ones included. Archive it instead to keep it where it already is.`
+        : "This cannot be undone.",
+      "Delete"
+    );
+    if (!ok) return;
+    await deleteItem(id!);
+    router.back();
+  };
+
   const toggleArchive = async (next: boolean) => {
     setArchived(next);
     await updateItem(id!, { archived: next ? 1 : 0 });
@@ -101,6 +117,15 @@ export default function ItemDetailScreen() {
 
         <FieldGroup.Section>
           <ActionRow label="Save" disabled={!name.trim() || perDayInvalid} onPress={save} />
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ActionRow label="Delete item" onPress={remove} tone={colors.danger} />
+          <FieldGroup.SectionFooter>
+            <SectionNote>
+              Deleting also removes it from every trip it has been on. Archiving does not.
+            </SectionNote>
+          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       </Form>
     </>

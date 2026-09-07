@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-rou
 import { useCallback, useState } from "react";
 
 import { TagPicker } from "@/components/tag-picker";
+import { useTheme } from "@/components/theme-provider";
 import { TagSwatches } from "@/components/tag-swatches";
 import {
   ActionRow,
@@ -12,11 +13,13 @@ import {
   SectionNote,
   TextField,
 } from "@/components/ui/form";
-import { getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
+import { confirmDestructive } from "@/components/ui/confirm";
+import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
 
 export default function TagDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  const { colors } = useTheme();
   const [displayName, setDisplayName] = useState("");
   const [desc, setDesc] = useState("");
   const [emoji, setEmoji] = useState("");
@@ -56,6 +59,20 @@ export default function TagDetailScreen() {
       color,
     });
     await setImpliedTags(slug!, implied.filter((s) => s !== slug));
+    router.back();
+  };
+
+  const remove = async () => {
+    const used = stats.items > 0 || stats.trips > 0;
+    const ok = await confirmDestructive(
+      `Delete "${displayName}"?`,
+      used
+        ? `It is on ${stats.items} item${stats.items === 1 ? "" : "s"} and ${stats.trips} trip${stats.trips === 1 ? "" : "s"}, and will be removed from all of them. Archive it instead to keep it where it already is.`
+        : "This cannot be undone.",
+      "Delete"
+    );
+    if (!ok) return;
+    await deleteTag(slug!);
     router.back();
   };
 
@@ -99,6 +116,15 @@ export default function TagDetailScreen() {
 
         <FieldGroup.Section>
           <ActionRow label="Save" disabled={!displayName.trim()} onPress={save} />
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ActionRow label="Delete tag" onPress={remove} tone={colors.danger} />
+          <FieldGroup.SectionFooter>
+            <SectionNote>
+              Deleting also removes it from every item and trip that uses it. Archiving does not.
+            </SectionNote>
+          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       </Form>
     </>

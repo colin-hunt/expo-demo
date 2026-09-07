@@ -115,16 +115,22 @@ jobs:
     # Loads the preview environment. A custom job has no `eas` on PATH, so
     # steps use npx.
     #
-    # The account is entitled to EAS Simulator and the project has run
-    # sessions before, but `simulator:start` from inside a workflow returned a
-    # bare "Not authorized." The step logs which identity it is acting as, so
-    # the next failure names the actor instead of guessing.
-    #
-    # If the builder's own token turns out not to carry the permission, set an
-    # explicit one and the step will prefer it:
+    # REQUIRES an EXPO_TOKEN in the "preview" environment:
     #
     #   eas env:create --scope project --environment preview \
-    #     --name EAS_SIMULATOR_TOKEN --type secret --value <token>
+    #     --name EXPO_TOKEN --type secret --value <token>
+    #
+    # Not optional, and not about permissions. EAS injects its own EXPO_TOKEN
+    # into every job, but that one is *scoped* to the job, and the mutation
+    # behind `simulator:start` rejects scoped callers outright — it accepts
+    # user, SSO, robot, and partner actors only, and answers anything else
+    # with a bare "Not authorized." A real access token authenticates as the
+    # robot itself rather than as the job, which is a caller it accepts.
+    # The same robot and the same role fail with the scoped token and succeed
+    # with a real one, so this is about the credential, not the identity.
+    #
+    # Setting EXPO_TOKEN yourself also suppresses the injected one: EAS adds
+    # its token only when the environment does not already define it.
     environment: preview
     runs_on: linux-medium
     # Re-exported here because the `after` context of a downstream job only
@@ -135,12 +141,16 @@ jobs:
       session_id: ${{ steps.session.outputs.session_id }}
       build_id: ${{ steps.session.outputs.build_id }}
       route: ${{ steps.session.outputs.route }}
+      commit: ${{ steps.session.outputs.commit }}
     env:
       # Job status, not the build id. A skipped job has no outputs, and an
       # `env` value that resolves to nothing fails job validation outright
       # ("[env.REPACK_BUILD_ID]: Invalid input"). `status` is always a string.
       REPACK_STATUS: ${{ after.repack.status }}
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      # From the build, not from github.event.pull_request.head.sha — that is
+      # not populated on a pull_request_comment event and renders "undefined".
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash }}
       SESSION_NAME: 'PR #${{ github.event.pull_request.number }} preview'
     steps:
       - uses: eas/checkout
@@ -161,47 +171,6 @@ jobs:
             ROUTE='repacked an existing build'
           else
             ROUTE='built from scratch'
-          fi
-
-          # Prefer an explicit token when one is configured; otherwise use
-          # whatever the builder injected. Logging the identity first makes a
-          # "Not authorized." answerable without another run.
-          if [ -n "${EAS_SIMULATOR_TOKEN:-}" ]; then
-            export EXPO_TOKEN="$EAS_SIMULATOR_TOKEN"
-            echo "auth: using EAS_SIMULATOR_TOKEN"
-          else
-            echo "auth: using the builder's injected token"
-          fi
-          # Names only, never values — some of these are secrets.
-          echo "auth: token-ish vars in this job: $(env | cut -d= -f1 | grep -iE 'token|expo_|auth' | sort | tr '\n' ' ')"
-          if [ -n "${EXPO_TOKEN:-}" ]; then
-            echo "auth: EXPO_TOKEN is present (${#EXPO_TOKEN} chars)"
-          else
-            echo "auth: EXPO_TOKEN is NOT set — the CLI is authenticated some other way"
-          fi
-          # Full output, not `tail -1`. whoami prints username, email, then
-          # every account membership, so tailing it reports whichever account
-          # happens to sort last rather than the identity.
-          echo "auth: whoami >>>"
-          npx --yes eas-cli@latest whoami 2>&1 | sed 's/^/auth:   /'
-          echo "auth: <<<"
-          npx --yes eas-cli@latest simulator:availability --json || true
-
-          # The failing call differs from a known-good local run in TWO ways:
-          # the actor (robot vs. user) and `--build-id`. Isolate them by first
-          # creating a bare session with no build. If this succeeds, the actor
-          # is fine and the refusal is about the build; if it fails the same
-          # way, session creation itself is closed to this actor.
-          echo "probe: bare session, no --build-id"
-          if npx --yes eas-cli@latest simulator:start \
-               --platform ios --type web-preview-only \
-               --name "auth probe" --max-duration-minutes 1 \
-               --non-interactive --json > probe.json 2>probe.err; then
-            echo "probe: RESULT bare session created -> the actor may create sessions"
-            node -e 'const p=require("./probe.json");if(p.id)console.log("probe: stopping "+p.id)' || true
-            npx --yes eas-cli@latest simulator:stop --id "$(node -p 'require("./probe.json").id')" || true
-          else
-            echo "probe: RESULT bare session refused -> $(tail -3 probe.err | tr '\n' ' ')"
           fi
 
           # `web-preview-only` is the browser-drivable session type: a human
@@ -258,6 +227,7 @@ jobs:
           set-output session_id "$SESSION_ID"
           set-output build_id "$BUILD_ID"
           set-output route "$ROUTE"
+          set-output commit "$GIT_COMMIT"
 
   # --- Report back. ---
   #
@@ -274,7 +244,7 @@ jobs:
         **[Open the simulator](${{ after.simulator.outputs.preview_url }})**
 
         Running build `${{ after.simulator.outputs.build_id }}`
-        from `${{ github.event.pull_request.head.sha }}`
+        from `${{ after.simulator.outputs.commit }}`
         (${{ after.simulator.outputs.route }}).
 
         The session stops automatically after **15 minutes**. Comment `/preview` again for a fresh one.

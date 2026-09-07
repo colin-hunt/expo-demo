@@ -179,7 +179,12 @@ jobs:
           else
             echo "auth: EXPO_TOKEN is NOT set — the CLI is authenticated some other way"
           fi
-          echo "auth: acting as $(npx --yes eas-cli@latest whoami 2>&1 | tail -1)"
+          # Full output, not `tail -1`. whoami prints username, email, then
+          # every account membership, so tailing it reports whichever account
+          # happens to sort last rather than the identity.
+          echo "auth: whoami >>>"
+          npx --yes eas-cli@latest whoami 2>&1 | sed 's/^/auth:   /'
+          echo "auth: <<<"
           npx --yes eas-cli@latest simulator:availability --json || true
 
           # `web-preview-only` is the browser-drivable session type: a human

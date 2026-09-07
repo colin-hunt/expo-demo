@@ -112,8 +112,19 @@ jobs:
     type: custom
     after: [repack, build]
     if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    # Loads the preview environment, including the EXPO_TOKEN that logs the
-    # CLI in. A custom job has no `eas` on PATH, so steps use npx.
+    # Loads the preview environment. A custom job has no `eas` on PATH, so
+    # steps use npx.
+    #
+    # ONE-TIME SETUP: this job needs EAS_SIMULATOR_TOKEN in the "preview"
+    # environment — a personal access token from
+    # https://expo.dev/settings/access-tokens, added as a *secret*:
+    #
+    #   eas env:create --scope project --environment preview \
+    #     --name EAS_SIMULATOR_TOKEN --type secret --value <token>
+    #
+    # The EXPO_TOKEN the builder injects on its own authenticates fine but is
+    # not permitted to create simulator sessions — `simulator:start` fails with
+    # a bare "Not authorized." from GraphQL. Hence a token of your own.
     environment: preview
     runs_on: linux-medium
     # Re-exported here because the `after` context of a downstream job only
@@ -151,6 +162,16 @@ jobs:
           else
             ROUTE='built from scratch'
           fi
+
+          if [ -z "${EAS_SIMULATOR_TOKEN:-}" ]; then
+            echo "EAS_SIMULATOR_TOKEN is not set in the preview environment." >&2
+            echo "Create a token at https://expo.dev/settings/access-tokens, then:" >&2
+            echo "  eas env:create --scope project --environment preview \\" >&2
+            echo "    --name EAS_SIMULATOR_TOKEN --type secret --value <token>" >&2
+            exit 1
+          fi
+          # Overrides the builder's own token, which cannot create sessions.
+          export EXPO_TOKEN="$EAS_SIMULATOR_TOKEN"
 
           # `web-preview-only` is the browser-drivable session type: a human
           # opens the URL and taps around. The session bills until it stops,

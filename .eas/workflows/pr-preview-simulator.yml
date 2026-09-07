@@ -187,6 +187,23 @@ jobs:
           echo "auth: <<<"
           npx --yes eas-cli@latest simulator:availability --json || true
 
+          # The failing call differs from a known-good local run in TWO ways:
+          # the actor (robot vs. user) and `--build-id`. Isolate them by first
+          # creating a bare session with no build. If this succeeds, the actor
+          # is fine and the refusal is about the build; if it fails the same
+          # way, session creation itself is closed to this actor.
+          echo "probe: bare session, no --build-id"
+          if npx --yes eas-cli@latest simulator:start \
+               --platform ios --type web-preview-only \
+               --name "auth probe" --max-duration-minutes 1 \
+               --non-interactive --json > probe.json 2>probe.err; then
+            echo "probe: RESULT bare session created -> the actor may create sessions"
+            node -e 'const p=require("./probe.json");if(p.id)console.log("probe: stopping "+p.id)' || true
+            npx --yes eas-cli@latest simulator:stop --id "$(node -p 'require("./probe.json").id')" || true
+          else
+            echo "probe: RESULT bare session refused -> $(tail -3 probe.err | tr '\n' ' ')"
+          fi
+
           # `web-preview-only` is the browser-drivable session type: a human
           # opens the URL and taps around. The session bills until it stops,
           # so it is capped rather than left running.

@@ -1,15 +1,36 @@
-import { useState } from "react";
-import { View, Alert, Platform, Pressable } from "react-native";
-import { router } from "expo-router";
+import { FieldGroup, Icon, Text } from "@expo/ui";
 import Constants from "expo-constants";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Alert, Platform } from "react-native";
+
 import { useTheme, type ThemeMode } from "@/components/theme-provider";
+import {
+  ActionRow,
+  Form,
+  InfoRow,
+  NavRow,
+  PickerRow,
+  SectionNote,
+} from "@/components/ui/form";
 import { saveBackup, loadBackup, applyBackup } from "@/db/backup-io";
 import { validateBackup } from "@/db/queries/backup";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+
+const ICON_EXPORT = Icon.select({
+  ios: "square.and.arrow.up",
+  android: import("@expo/material-symbols/upload.xml"),
+});
+const ICON_IMPORT = Icon.select({
+  ios: "square.and.arrow.down",
+  android: import("@expo/material-symbols/download.xml"),
+});
+
+const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
+  { label: "System", value: "system" },
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+];
 
 type Status =
   | { kind: "idle" }
@@ -30,17 +51,11 @@ function confirmAsync(title: string, message: string, confirmLabel: string): Pro
 }
 
 export default function SettingsScreen() {
-  const { mode, setMode, colors, spacing, radius } = useTheme();
+  const { mode, setMode, colors } = useTheme();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   // Nothing here is loaded asynchronously — the screen is usable on mount.
   useMarkInteractive();
-
-  const options: { label: string; value: ThemeMode }[] = [
-    { label: "System", value: "system" },
-    { label: "Light", value: "light" },
-    { label: "Dark", value: "dark" },
-  ];
 
   const busy = status.kind === "busy";
 
@@ -90,104 +105,64 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen>
-      <View style={{ gap: spacing.lg }}>
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>Theme</Text>
-          <View style={{ flexDirection: "row", backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 4 }}>
-            {options.map((opt) => {
-              const selected = mode === opt.value;
-              return (
-                <Pressable
-                  key={opt.value}
-                  onPress={() => setMode(opt.value)}
-                  style={{
-                    flex: 1, paddingVertical: spacing.sm, alignItems: "center",
-                    borderRadius: radius.md - 2,
-                    backgroundColor: selected ? colors.surface : "transparent",
-                  }}
-                >
-                  <Text variant="label" color={selected ? colors.text : colors.textMuted}>{opt.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+    <Form>
+      <FieldGroup.Section title="Appearance">
+        <PickerRow label="Theme" value={mode} onChange={setMode} options={THEME_OPTIONS} />
+      </FieldGroup.Section>
 
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>Data</Text>
-          <Card>
-            <View style={{ gap: spacing.md }}>
-              <View style={{ gap: 4 }}>
-                <Text variant="label">Export</Text>
-                <Text variant="caption" muted>
-                  Download all your tags, items, trips, and settings as a JSON file you can keep as a backup.
-                </Text>
-              </View>
-              <Button title="Export data" variant="secondary" onPress={onExport} disabled={busy} />
-            </View>
-          </Card>
-          <Card>
-            <View style={{ gap: spacing.md }}>
-              <View style={{ gap: 4 }}>
-                <Text variant="label">Import</Text>
-                <Text variant="caption" muted>
-                  Restore from a Baggins backup file. This replaces all current data.
-                </Text>
-              </View>
-              <Button title="Import data" variant="danger" onPress={onImport} disabled={busy} />
-            </View>
-          </Card>
-          {status.kind !== "idle" && (
-            <Card
-              style={{
-                borderColor:
-                  status.kind === "error" ? colors.danger :
-                  status.kind === "success" ? colors.accent :
-                  colors.border,
-              }}
-            >
-              <Text variant="caption" color={status.kind === "error" ? colors.danger : colors.text}>
-                {status.message}
-              </Text>
-            </Card>
-          )}
-        </View>
+      <FieldGroup.Section title="Data">
+        <ActionRow
+          icon={ICON_EXPORT}
+          label="Export data"
+          detail={busy ? "Working…" : undefined}
+          disabled={busy}
+          onPress={onExport}
+        />
+        <ActionRow
+          icon={ICON_IMPORT}
+          label="Import data"
+          disabled={busy}
+          onPress={onImport}
+          tone={colors.danger}
+        />
 
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>About</Text>
-          <Card>
-            <View style={{ gap: 4 }}>
-              <Text variant="label">Baggins</Text>
-              <Text variant="caption" muted>Version {Constants.expoConfig?.version ?? "1.0.0"}</Text>
-            </View>
-          </Card>
-        </View>
+        {status.kind !== "idle" ? (
+          <Text
+            textStyle={{
+              fontSize: 14,
+              color: status.kind === "error" ? colors.danger : colors.textMuted,
+            }}
+          >
+            {status.message}
+          </Text>
+        ) : null}
 
-        {/* Neither screen is part of packing. They demonstrate how this build
-            gets its JS — which channel it asks for, and what expo-updates has
-            found — so they live at the bottom of Settings rather than in the
-            tab bar. */}
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>Developer</Text>
-          <Card onPress={() => router.push("/developer/update")}>
-            <View style={{ gap: 4 }}>
-              <Text variant="label">Update</Text>
-              <Text variant="caption" muted>
-                What bundle this app is running, and the buttons to check, download, and reload.
-              </Text>
-            </View>
-          </Card>
-          <Card onPress={() => router.push("/developer/channel")}>
-            <View style={{ gap: 4 }}>
-              <Text variant="label">Channels</Text>
-              <Text variant="caption" muted>
-                Point this build at the preview or production update channel.
-              </Text>
-            </View>
-          </Card>
-        </View>
-      </View>
-    </Screen>
+        <FieldGroup.SectionFooter>
+          <SectionNote>
+            Export writes every tag, item, trip, and setting to one JSON file. Importing replaces
+            all current data with the contents of that file.
+          </SectionNote>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section title="About">
+        <InfoRow label="App" value="Baggins" />
+        <InfoRow label="Version" value={Constants.expoConfig?.version ?? "1.0.0"} />
+      </FieldGroup.Section>
+
+      {/* Neither screen is part of packing. They demonstrate how this build gets
+          its JS — which channel it asks for, and what expo-updates has found —
+          so they live at the bottom of Settings rather than in the tab bar. */}
+      <FieldGroup.Section title="Developer">
+        <NavRow label="Update" onPress={() => router.push("/developer/update")} />
+        <NavRow label="Channels" onPress={() => router.push("/developer/channel")} />
+
+        <FieldGroup.SectionFooter>
+          <SectionNote>
+            What bundle this app is running, and which update channel it asks for.
+          </SectionNote>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+    </Form>
   );
 }

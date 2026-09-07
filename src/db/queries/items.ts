@@ -124,3 +124,15 @@ export async function itemTripCount(id: string): Promise<number> {
   );
   return r?.c ?? 0;
 }
+
+/**
+ * Deletes an item outright.
+ *
+ * Its tags and its packing entries cascade, so the item also disappears from
+ * the packing list of every trip it was ever on, past ones included. Archiving
+ * is the non-destructive option.
+ */
+export async function deleteItem(id: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM items WHERE id = ?", id);
+}

@@ -125,3 +125,16 @@ export async function touchTagsLastUsed(slugs: string[]): Promise<void> {
   const placeholders = slugs.map(() => "?").join(",");
   await db.runAsync(`UPDATE tags SET last_used_at = ? WHERE slug IN (${placeholders})`, now, ...slugs);
 }
+
+/**
+ * Deletes a tag outright.
+ *
+ * Every reference cascades: implications, the tag's place on items and trips,
+ * and therefore the grouping of any packing entry that came from it. Archiving
+ * is the non-destructive option — an archived tag stops being suggested but
+ * stays on everything it is already attached to.
+ */
+export async function deleteTag(slug: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM tags WHERE slug = ?", slug);
+}

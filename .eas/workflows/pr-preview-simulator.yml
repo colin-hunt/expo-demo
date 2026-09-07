@@ -125,7 +125,10 @@ jobs:
       build_id: ${{ steps.session.outputs.build_id }}
       route: ${{ steps.session.outputs.route }}
     env:
-      REPACK_BUILD_ID: ${{ after.repack.outputs.build_id }}
+      # Job status, not the build id. A skipped job has no outputs, and an
+      # `env` value that resolves to nothing fails job validation outright
+      # ("[env.REPACK_BUILD_ID]: Invalid input"). `status` is always a string.
+      REPACK_STATUS: ${{ after.repack.status }}
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       SESSION_NAME: 'PR #${{ github.event.pull_request.number }} preview'
     steps:
@@ -143,7 +146,7 @@ jobs:
           # Which route got us here. Decided in shell rather than in an `if`
           # expression so the comment does not depend on `&&` returning its
           # right operand, which the expression syntax does not promise.
-          if [ -n "${REPACK_BUILD_ID:-}" ]; then
+          if [ "${REPACK_STATUS:-}" = "success" ]; then
             ROUTE='repacked an existing build'
           else
             ROUTE='built from scratch'

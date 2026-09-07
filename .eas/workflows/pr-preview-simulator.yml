@@ -172,6 +172,13 @@ jobs:
           else
             echo "auth: using the builder's injected token"
           fi
+          # Names only, never values — some of these are secrets.
+          echo "auth: token-ish vars in this job: $(env | cut -d= -f1 | grep -iE 'token|expo_|auth' | sort | tr '\n' ' ')"
+          if [ -n "${EXPO_TOKEN:-}" ]; then
+            echo "auth: EXPO_TOKEN is present (${#EXPO_TOKEN} chars)"
+          else
+            echo "auth: EXPO_TOKEN is NOT set — the CLI is authenticated some other way"
+          fi
           echo "auth: acting as $(npx --yes eas-cli@latest whoami 2>&1 | tail -1)"
           npx --yes eas-cli@latest simulator:availability --json || true
 

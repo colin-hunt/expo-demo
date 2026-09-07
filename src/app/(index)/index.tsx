@@ -1,15 +1,18 @@
-import { useCallback, useState } from "react";
-import { View, Pressable } from "react-native";
 import { useFocusEffect, useRouter, Stack } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Card } from "@/components/ui/card";
-import { TagChipRow } from "@/components/tag-chip";
-import { EmptyState } from "@/components/ui/empty-state";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+
 import { useTheme } from "@/components/theme-provider";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListScreen } from "@/components/ui/list-screen";
+import { Row, RowGroup } from "@/components/ui/row";
+import { Text } from "@/components/ui/text";
 import { listTrips } from "@/db/queries/trips";
 import type { TripWithTags } from "@/db/types";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+
+/** Row height LegendList assumes before it has measured one. */
+const ESTIMATED_ROW = 64;
 
 function fmtDateRange(start: number | null, end: number | null) {
   if (!start && !end) return "";
@@ -20,11 +23,18 @@ function fmtDateRange(start: number | null, end: number | null) {
   return "";
 }
 
+/**
+ * Active and completed trips are one list with headings in it rather than two
+ * lists, so the whole screen scrolls as a single virtualized run.
+ */
+type ListEntry =
+  | { kind: "header"; key: string; title: string }
+  | { kind: "trip"; key: string; trip: TripWithTags; first: boolean; last: boolean };
+
 export default function TripsIndex() {
   const router = useRouter();
-  const { spacing, colors } = useTheme();
+  const { colors } = useTheme();
   const [trips, setTrips] = useState<TripWithTags[]>([]);
-
   const [loaded, setLoaded] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -33,71 +43,90 @@ export default function TripsIndex() {
 
   useMarkInteractive(loaded);
 
-  const active = trips.filter((t) => !t.completed_at);
-  const completed = trips.filter((t) => t.completed_at).sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0));
+  const entries = useMemo<ListEntry[]>(() => {
+    const active = trips.filter((t) => !t.completed_at);
+    const completed = trips
+      .filter((t) => t.completed_at)
+      .sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0));
+
+    const out: ListEntry[] = [];
+    for (const [title, group] of [["Active", active], ["Completed", completed]] as const) {
+      if (group.length === 0) continue;
+      out.push({ kind: "header", key: `h-${title}`, title });
+      group.forEach((trip, i) => {
+        out.push({ kind: "trip", key: trip.id, trip, first: i === 0, last: i === group.length - 1 });
+      });
+    }
+    return out;
+  }, [trips]);
 
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={() => router.push("/trips/new")} style={{ paddingHorizontal: 12 }}>
-              <Text variant="label" color={colors.accent}>+ New</Text>
+            <Pressable onPress={() => router.push("/trips/new")} hitSlop={8}>
+              <Text variant="label" color={colors.accent}>New</Text>
             </Pressable>
           ),
         }}
       />
-      <Screen>
-        {trips.length === 0 ? (
-          <EmptyState
-            emoji="🧳"
-            title="No trips yet"
-            body="Create your first trip — pick a few tags and we'll suggest what to pack."
-            actionLabel="New Trip"
-            onAction={() => router.push("/trips/new")}
-          />
-        ) : (
-          <View style={{ gap: spacing.lg }}>
-            {active.length > 0 && (
-              <Section title="Active">
-                {active.map((t) => <TripCard key={t.id} trip={t} onPress={() => router.push(`/trips/${t.id}`)} />)}
-              </Section>
-            )}
-            {completed.length > 0 && (
-              <Section title="Completed">
-                {completed.map((t) => <TripCard key={t.id} trip={t} onPress={() => router.push(`/trips/${t.id}`)} />)}
-              </Section>
-            )}
-          </View>
-        )}
-      </Screen>
+      <ListScreen
+        data={entries}
+        estimatedItemSize={ESTIMATED_ROW}
+        keyExtractor={(entry) => entry.key}
+        renderItem={({ item }) =>
+          item.kind === "header" ? (
+            <SectionHeading title={item.title} />
+          ) : (
+            <RowGroup first={item.first} last={item.last}>
+              <TripRow
+                trip={item.trip}
+                last={item.last}
+                onPress={() => router.push(`/trips/${item.trip.id}`)}
+              />
+            </RowGroup>
+          )
+        }
+        ListEmptyComponent={
+          loaded ? (
+            <EmptyState
+              emoji="🧳"
+              title="No trips yet"
+              body="Create your first trip — pick a few tags and we'll suggest what to pack."
+              actionLabel="New Trip"
+              onAction={() => router.push("/trips/new")}
+            />
+          ) : null
+        }
+      />
     </>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function SectionHeading({ title }: { title: string }) {
   const { spacing } = useTheme();
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text variant="label" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>{title}</Text>
-      <View style={{ gap: spacing.sm }}>{children}</View>
+    <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.xs, paddingHorizontal: spacing.xs }}>
+      <Text variant="caption" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>
+        {title}
+      </Text>
     </View>
   );
 }
 
-function TripCard({ trip, onPress }: { trip: TripWithTags; onPress: () => void }) {
-  const { spacing } = useTheme();
+function TripRow({ trip, onPress, last }: { trip: TripWithTags; onPress: () => void; last: boolean }) {
   const range = fmtDateRange(trip.start_date, trip.end_date);
+  const tags = trip.tags.map((t) => t.display_name).join(", ");
+  const subtitle = [range, tags].filter(Boolean).join(" · ");
+
   return (
-    <Card onPress={onPress}>
-      <View style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text variant="heading" style={{ flex: 1 }}>{trip.name}</Text>
-          <Text variant="caption" muted>{trip.packed}/{trip.total} packed</Text>
-        </View>
-        {range && <Text variant="caption" muted>{range}</Text>}
-        {trip.tags.length > 0 && <TagChipRow tags={trip.tags} max={4} small />}
-      </View>
-    </Card>
+    <Row
+      title={trip.name}
+      subtitle={subtitle || undefined}
+      value={trip.total > 0 ? `${trip.packed}/${trip.total}` : undefined}
+      onPress={onPress}
+      last={last}
+    />
   );
 }

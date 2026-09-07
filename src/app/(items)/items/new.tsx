@@ -1,19 +1,21 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { FieldGroup } from "@expo/ui";
 import { useRouter } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+
+import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
-import { QuantityField } from "@/components/quantity-field";
-import { useTheme } from "@/components/theme-provider";
+import {
+  ActionRow,
+  Form,
+  NativeContent,
+  SectionNote,
+  TextField,
+} from "@/components/ui/form";
 import { createItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
 
 export default function NewItemScreen() {
   const router = useRouter();
-  const { spacing } = useTheme();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [qty, setQty] = useState("1");
@@ -39,17 +41,30 @@ export default function NewItemScreen() {
   };
 
   return (
-    <Screen>
-      <View style={{ gap: spacing.lg }}>
-        <Input label="Name" value={name} onChangeText={setName} autoFocus />
-        <Input label="Notes" value={notes} onChangeText={setNotes} multiline numberOfLines={3} style={{ minHeight: 80 }} />
-        <QuantityField quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="label" muted>Tags</Text>
+    <Form>
+      <FieldGroup.Section title="Item">
+        <TextField label="Name" onChangeText={setName} autoFocus placeholder="Toothbrush" />
+        <TextField label="Notes" onChangeText={setNotes} multiline numberOfLines={3} />
+      </FieldGroup.Section>
+
+      <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
+
+      <FieldGroup.Section title="Tags">
+        <NativeContent>
           <TagPicker selected={tags} onChange={setTags} />
-        </View>
-        <Button title="Save item" onPress={submit} disabled={!name.trim() || perDayInvalid} />
-      </View>
-    </Screen>
+        </NativeContent>
+        <FieldGroup.SectionFooter>
+          <SectionNote>Tags decide which trips this item is suggested for.</SectionNote>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section>
+        <ActionRow
+          label="Save item"
+          disabled={!name.trim() || perDayInvalid}
+          onPress={submit}
+        />
+      </FieldGroup.Section>
+    </Form>
   );
 }

@@ -1,34 +1,41 @@
-import { useCallback, useMemo, useState } from "react";
-import { View, Pressable, TextInput, ScrollView } from "react-native";
 import { useFocusEffect, useRouter, Stack } from "expo-router";
-import { Screen } from "@/components/ui/screen";
-import { Text } from "@/components/ui/text";
-import { Card } from "@/components/ui/card";
-import { TagChip, TagChipRow } from "@/components/tag-chip";
-import { EmptyState } from "@/components/ui/empty-state";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, ScrollView } from "react-native";
+
+import { TagChip } from "@/components/tag-chip";
 import { useTheme } from "@/components/theme-provider";
-import { listItemsWithTags } from "@/db/queries/items";
-import { formatPerDay, isPerDay } from "@/domain/quantity";
+import { confirmDestructive } from "@/components/ui/confirm";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListScreen } from "@/components/ui/list-screen";
+import { Row, RowGroup } from "@/components/ui/row";
+import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
+import { Text } from "@/components/ui/text";
+import { deleteItem, itemTripCount, listItemsWithTags } from "@/db/queries/items";
 import { listTags } from "@/db/queries/tags";
 import type { ItemWithTags, Tag } from "@/db/types";
+import { formatPerDay, isPerDay } from "@/domain/quantity";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+
+/** Row height LegendList assumes before it has measured one. */
+const ESTIMATED_ROW = 64;
 
 export default function ItemsIndex() {
   const router = useRouter();
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing } = useTheme();
   const [items, setItems] = useState<ItemWithTags[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string[]>([]);
-
   const [loaded, setLoaded] = useState(false);
 
-  useFocusEffect(useCallback(() => {
+  const reload = useCallback(() => {
     Promise.all([
       listItemsWithTags().then(setItems),
       listTags().then(setTags),
     ]).finally(() => setLoaded(true));
-  }, []));
+  }, []);
+
+  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   useMarkInteractive(loaded);
 
@@ -43,43 +50,83 @@ export default function ItemsIndex() {
     });
   }, [items, q, filter]);
 
+  const remove = useCallback(async (item: ItemWithTags) => {
+    const trips = await itemTripCount(item.id);
+    const ok = await confirmDestructive(
+      `Delete "${item.name}"?`,
+      trips > 0
+        ? `It is on ${trips} trip${trips === 1 ? "" : "s"} and will be removed from all of them, past ones included. Archive it instead to keep it where it already is.`
+        : "This cannot be undone.",
+      "Delete"
+    );
+    if (!ok) return;
+    await deleteItem(item.id);
+    reload();
+  }, [reload]);
+
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={() => router.push("/items/new")} style={{ paddingHorizontal: 12 }}>
-              <Text variant="label" color={colors.accent}>+ New</Text>
+            <Pressable onPress={() => router.push("/items/new")} hitSlop={8}>
+              <Text variant="label" color={colors.accent}>New</Text>
             </Pressable>
           ),
+          // The native search bar, rather than a text field drawn into the
+          // content. It tucks under the large title and pins itself while
+          // scrolling, the way Mail and Settings do.
+          headerSearchBarOptions: {
+            placeholder: "Search items and tags",
+            onChangeText: (event) => setQ(event.nativeEvent.text),
+            hideWhenScrolling: false,
+          },
         }}
       />
-      <Screen>
-        <View style={{ gap: spacing.md }}>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search items and tags…"
-            placeholderTextColor={colors.textMuted}
-            style={{
-              backgroundColor: colors.surface, color: colors.text,
-              borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-              paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: 16, minHeight: 44,
-            }}
-          />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingVertical: 4 }}>
-            {tags.map((t) => (
-              <TagChip
-                key={t.slug}
-                tag={t}
-                small
-                selected={filter.includes(t.slug)}
-                onPress={() => setFilter((cur) => cur.includes(t.slug) ? cur.filter((s) => s !== t.slug) : [...cur, t.slug])}
+      <ListScreen
+        data={filtered}
+        estimatedItemSize={ESTIMATED_ROW}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item, index }) => (
+          <RowGroup first={index === 0} last={index === filtered.length - 1}>
+            <SwipeToDelete onDelete={() => remove(item)}>
+              <Row
+                title={item.name}
+                subtitle={item.tags.map((t) => t.display_name).join(", ") || undefined}
+                value={
+                  isPerDay(item)
+                    ? formatPerDay(item.per_day!)
+                    : item.default_quantity > 1
+                      ? `× ${item.default_quantity}`
+                      : undefined
+                }
+                onPress={() => router.push(`/items/${item.id}`)}
+                last={index === filtered.length - 1}
               />
-            ))}
-          </ScrollView>
-
-          {filtered.length === 0 ? (
+            </SwipeToDelete>
+          </RowGroup>
+        )}
+        ListHeaderComponent={
+          tags.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.xs, paddingBottom: spacing.md }}
+            >
+              {tags.map((t) => (
+                <TagChip
+                  key={t.slug}
+                  tag={t}
+                  small
+                  selected={filter.includes(t.slug)}
+                  onPress={() => setFilter((cur) => cur.includes(t.slug) ? cur.filter((s) => s !== t.slug) : [...cur, t.slug])}
+                />
+              ))}
+            </ScrollView>
+          ) : null
+        }
+        ListEmptyComponent={
+          loaded ? (
             <EmptyState
               emoji="📦"
               title={items.length === 0 ? "No items yet" : "No matches"}
@@ -87,32 +134,9 @@ export default function ItemsIndex() {
               actionLabel={items.length === 0 ? "New Item" : undefined}
               onAction={items.length === 0 ? () => router.push("/items/new") : undefined}
             />
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              {filtered.map((it) => (
-                <Card key={it.id} onPress={() => router.push(`/items/${it.id}`)}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.md }}>
-                    <View style={{ flex: 1, gap: 6 }}>
-                      <Text variant="label">{it.name}</Text>
-                      {it.tags.length > 0 && <TagChipRow tags={it.tags} max={4} small />}
-                    </View>
-                    {(isPerDay(it) || it.default_quantity > 1) && (
-                      <View style={{
-                        backgroundColor: colors.surfaceAlt, borderRadius: 999,
-                        paddingHorizontal: 8, paddingVertical: 2,
-                      }}>
-                        <Text variant="caption" muted>
-                          {isPerDay(it) ? formatPerDay(it.per_day!) : `× ${it.default_quantity}`}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                </Card>
-              ))}
-            </View>
-          )}
-        </View>
-      </Screen>
+          ) : null
+        }
+      />
     </>
   );
 }

@@ -23,15 +23,7 @@
       "extends": "production",
       "channel": "preview"
     },
-    "production": {
-      "autoIncrement": true,
-      "channel": "production",
-      "environment": "production",
-      "env": {
-        "APP_VARIANT": "production"
-      }
-    },
-    "sim": {
+    "preview-simulator": {
       "ios": {
         "simulator": true
       },
@@ -39,6 +31,14 @@
       "environment": "preview",
       "env": {
         "APP_VARIANT": "preview"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production",
+      "environment": "production",
+      "env": {
+        "APP_VARIANT": "production"
       }
     }
   },

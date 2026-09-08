@@ -1,0 +1,261 @@
+name: PR Preview Simulator
+
+# On-demand cloud simulator for a pull request. A reviewer comments `/preview`
+# on an open PR and gets back a browser URL running this PR's code on a real
+# iOS simulator hosted by EAS.
+#
+# The route is decided by the fingerprint:
+#   a matching simulator build exists -> repack it with this PR's JS (minutes)
+#   no matching build                 -> full simulator build (~15-20 minutes)
+# Either way the resulting build is installed on a fresh EAS Simulator session
+# and the preview URL is posted back to the PR.
+#
+# This is the on-demand counterpart to pr-previews.yml. That one runs on every
+# push and hands out dev-client install links; this one runs only when asked
+# and hands out a simulator you can drive from a browser.
+on:
+  pull_request_comment:
+    types:
+      - created
+    # The trigger `if` reads the comment body, so no run is created (and no
+    # minutes are spent) for ordinary review comments. Only open, unmerged,
+    # non-fork PRs reach this trigger at all.
+    if: ${{ startsWith(github.event.comment.body, '/preview') }}
+
+# One live preview per PR. A second `/preview` supersedes the first, including
+# a build still in progress for the older comment.
+concurrency:
+  group: pr-preview-simulator-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  # --- Acknowledge the command. ---
+  #
+  # A full build takes ~15-20 minutes, so say something immediately rather than
+  # leaving the commenter wondering whether `/preview` was picked up.
+  ack:
+    name: Acknowledge the command
+    type: github-comment
+    params:
+      payload: |
+        🛠️ Building an iOS simulator preview for this PR — [follow along](${{ workflow.url }}).
+
+        A link to a live cloud simulator will be posted here when it is ready.
+
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the `environment` *and* the inline `env` of the
+    # preview-simulator build profile in eas.json, otherwise the hashes won't
+    # line up with existing builds.
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  # --- Can we reuse a build? ---
+  #
+  # `profile` + `simulator` keep this from matching the device builds that
+  # share the same iOS fingerprint. `wait_for_in_progress` makes a run that
+  # arrives while an equivalent build is already running wait for it instead
+  # of starting a duplicate.
+  get_build:
+    name: Check for an existing iOS simulator build
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  # --- Native unchanged: swap this PR's JS into the existing binary. ---
+  #
+  # Repack reuses the compiled app and replaces its metadata and JS bundle, so
+  # it finishes in a couple of minutes instead of a full native build. The
+  # fingerprint match is what makes this safe: the native side is identical.
+  repack:
+    name: Repack the existing build with this PR's JS
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} /preview'
+
+  # --- Native changed: no build matches this fingerprint, so make one. ---
+  build:
+    name: Build iOS simulator app (if necessary)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} /preview'
+
+  # --- Boot a cloud simulator with whichever build we ended up with. ---
+  #
+  # There is no pre-packaged job for EAS Simulator, so this is a custom job
+  # driving the CLI. `simulator:start --build-id` boots the device, installs
+  # the app, and launches it in one call, and prints a web preview URL that
+  # anyone with the link can drive from a browser.
+  #
+  # `after` (not `needs`) because exactly one of repack/build runs and the
+  # other is skipped; the `if` is what requires one of them to have succeeded.
+  simulator:
+    name: Start a cloud simulator
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    # Loads the preview environment. A custom job has no `eas` on PATH, so
+    # steps use npx.
+    #
+    # REQUIRES an EXPO_TOKEN in the "preview" environment:
+    #
+    #   eas env:create --scope project --environment preview \
+    #     --name EXPO_TOKEN --type secret --value <token>
+    #
+    # Not optional, and not about permissions. EAS injects its own EXPO_TOKEN
+    # into every job, but that one is *scoped* to the job, and the mutation
+    # behind `simulator:start` rejects scoped callers outright — it accepts
+    # user, SSO, robot, and partner actors only, and answers anything else
+    # with a bare "Not authorized." A real access token authenticates as the
+    # robot itself rather than as the job, which is a caller it accepts.
+    # The same robot and the same role fail with the scoped token and succeed
+    # with a real one, so this is about the credential, not the identity.
+    #
+    # Setting EXPO_TOKEN yourself also suppresses the injected one: EAS adds
+    # its token only when the environment does not already define it.
+    environment: preview
+    runs_on: linux-medium
+    # Re-exported here because the `after` context of a downstream job only
+    # carries the jobs in that job's own `after` list. The comment jobs wait on
+    # this job, not on repack/build, so they read these instead.
+    outputs:
+      preview_url: ${{ steps.session.outputs.preview_url }}
+      session_id: ${{ steps.session.outputs.session_id }}
+      build_id: ${{ steps.session.outputs.build_id }}
+      route: ${{ steps.session.outputs.route }}
+      commit: ${{ steps.session.outputs.commit }}
+    env:
+      # Job status, not the build id. A skipped job has no outputs, and an
+      # `env` value that resolves to nothing fails job validation outright
+      # ("[env.REPACK_BUILD_ID]: Invalid input"). `status` is always a string.
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      # From the build, not from github.event.pull_request.head.sha — that is
+      # not populated on a pull_request_comment event and renders "undefined".
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash }}
+      SESSION_NAME: 'PR #${{ github.event.pull_request.number }} preview'
+    steps:
+      - uses: eas/checkout
+
+      # eas-cli evaluates the app config to resolve the project, and that needs
+      # the config plugins (expo-router, expo-dev-client) on disk.
+      - uses: eas/install_node_modules
+
+      - name: Start the session
+        id: session
+        run: |
+          set -eo pipefail
+
+          # Which route got us here. Decided in shell rather than in an `if`
+          # expression so the comment does not depend on `&&` returning its
+          # right operand, which the expression syntax does not promise.
+          if [ "${REPACK_STATUS:-}" = "success" ]; then
+            ROUTE='repacked an existing build'
+          else
+            ROUTE='built from scratch'
+          fi
+
+          # `web-preview-only` is the browser-drivable session type: a human
+          # opens the URL and taps around. The session bills until it stops,
+          # so it is capped rather than left running.
+          npx --yes eas-cli@latest simulator:start \
+            --platform ios \
+            --build-id "$BUILD_ID" \
+            --type web-preview-only \
+            --name "$SESSION_NAME" \
+            --max-duration-minutes 15 \
+            --non-interactive \
+            --json > session.json
+
+          # As of eas-cli 22.x the response is:
+          #   { "id": "...", "deviceRunSessionUrl": "...",
+          #     "remoteConfig": { "previewUrl": "https://….eas-simulator.ngrok.dev" } }
+          # `simulator:*` is experimental, so the exact path is tried first and
+          # a shape-based search is the fallback if the response is reshaped.
+          # The search matches on the key *path* so `deviceRunSessionUrl` (the
+          # dashboard page) can't be mistaken for the preview URL.
+          node <<'NODE' > session.txt
+          const session = JSON.parse(require('fs').readFileSync('session.json', 'utf8'));
+          const urls = [];
+          const ids = [];
+          const walk = (node, path) => {
+            if (!node || typeof node !== 'object') return;
+            for (const [key, value] of Object.entries(node)) {
+              const here = path + '.' + key;
+              if (typeof value !== 'string') {
+                walk(value, here);
+              } else if (/^https?:\/\//.test(value) && /preview/i.test(here)) {
+                urls.push(value);
+              } else if (/^(id|sessionId)$/i.test(key)) {
+                ids.push(value);
+              }
+            }
+          };
+          walk(session, '');
+          console.log(session.remoteConfig?.previewUrl ?? urls[0] ?? '');
+          console.log(session.id ?? ids[0] ?? '');
+          NODE
+
+          PREVIEW_URL="$(sed -n '1p' session.txt)"
+          SESSION_ID="$(sed -n '2p' session.txt)"
+
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "No web preview URL in the simulator:start response:" >&2
+            cat session.json >&2
+            exit 1
+          fi
+
+          set-output preview_url "$PREVIEW_URL"
+          set-output session_id "$SESSION_ID"
+          set-output build_id "$BUILD_ID"
+          set-output route "$ROUTE"
+          set-output commit "$GIT_COMMIT"
+
+  # --- Report back. ---
+  #
+  # `after` so a failed or skipped leg still gets a comment instead of silence.
+  comment_ready:
+    name: Post the preview link to the PR
+    type: github-comment
+    after: [simulator]
+    if: ${{ after.simulator.status == 'success' }}
+    params:
+      payload: |
+        ### 📱 iOS simulator preview is live
+
+        **[Open the simulator](${{ after.simulator.outputs.preview_url }})**
+
+        Running build `${{ after.simulator.outputs.build_id }}`
+        from `${{ after.simulator.outputs.commit }}`
+        (${{ after.simulator.outputs.route }}).
+
+        The session stops automatically after **15 minutes**. Comment `/preview` again for a fresh one.
+
+  comment_failed:
+    name: Report a failed preview
+    type: github-comment
+    after: [simulator]
+    if: ${{ after.simulator.status != 'success' }}
+    params:
+      payload: |
+        ❌ Could not start a simulator preview for this PR.
+
+        Check the [workflow run](${{ workflow.url }}) for details, then comment `/preview` to retry.

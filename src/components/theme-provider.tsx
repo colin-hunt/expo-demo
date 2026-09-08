@@ -4,7 +4,7 @@ import {
   ThemeProvider as RNTheme,
 } from "expo-router/react-navigation";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { useColorScheme } from "react-native";
+import { Appearance, Platform, useColorScheme } from "react-native";
 import { THEME, SPACING, RADIUS, type ThemeColors } from "@/constants/theme";
 import { getSetting, setSetting } from "@/db/queries/settings";
 
@@ -44,6 +44,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setModeState(m);
     setSetting("theme_mode", m).catch(() => {});
   };
+
+  // Natively drawn views resolve their own colours from the window's trait
+  // collection, not from this context. Without this, a JS-only scheme leaves
+  // the NativeTabs glass, the stack header, and the @expo/ui forms on the
+  // *system* appearance while every JS colour follows `mode` — so with the
+  // system dark and the app light, the tinted glass and the Settings form draw
+  // dark under near-black light-palette text. `setColorScheme` sets the
+  // window's overrideUserInterfaceStyle, which is what puts the two in step;
+  // "unspecified" hands control back to the system for `mode === "system"`.
+  // Guarded off web: react-native-web's Appearance has no `setColorScheme`.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    Appearance.setColorScheme(mode === "system" ? "unspecified" : mode);
+  }, [mode]);
 
   const scheme: "light" | "dark" =
     mode === "system" ? (system === "dark" ? "dark" : "light") : mode;

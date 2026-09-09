@@ -53,9 +53,25 @@ const RUNTIME_POLICY_NOTES: Record<string, string> = {
   nativeVersion: 'The runtime version follows the native version string. ',
 };
 
+/** Shown when the runtime version is a literal, or its policy has no note above. */
+const RUNTIME_POLICY_UNKNOWN =
+  'This build sets its runtime version directly rather than through a policy. ';
+
+/**
+ * The policy name from the app config, when the runtime version comes from one.
+ *
+ * `Updates.runtimeVersion` is the *resolved* version — under the `fingerprint`
+ * policy a 40-character hash — so it never matches a key of
+ * `RUNTIME_POLICY_NOTES`. Only the config carries the policy name.
+ */
+function runtimePolicyName() {
+  const configured = Constants.expoConfig?.runtimeVersion;
+  return typeof configured === 'object' && configured !== null ? configured.policy : undefined;
+}
+
 function describeRuntimePolicy() {
-  const policy = Updates.runtimeVersion ?? '';
-  return RUNTIME_POLICY_NOTES[policy].trim();
+  const note = RUNTIME_POLICY_NOTES[runtimePolicyName() ?? ''];
+  return (note ?? RUNTIME_POLICY_UNKNOWN).trim();
 }
 
 /**

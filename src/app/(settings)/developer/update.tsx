@@ -45,7 +45,7 @@ const ICON_INFO = Icon.select({
 });
 
 /** What each runtime version policy means, for the info button on that row. */
-const RUNTIME_POLICY_NOTES: Record<string, string> = {
+const RUNTIME_POLICY_NOTES: Record<string, string | undefined> = {
   fingerprint:
     'The runtime version is a hash of the native state, so an update only reaches a binary built from the same native code. ',
   appVersion: 'The runtime version follows the app version, so every native state shares one. ',
@@ -54,8 +54,17 @@ const RUNTIME_POLICY_NOTES: Record<string, string> = {
 };
 
 function describeRuntimePolicy() {
-  const policy = Updates.runtimeVersion ?? '';
-  return RUNTIME_POLICY_NOTES[policy].trim();
+  // `Updates.runtimeVersion` is the *resolved* runtime version, which under the
+  // fingerprint policy is a hash — never a key of the notes above. The policy
+  // name only survives in the authored config.
+  const runtime = Constants.expoConfig?.runtimeVersion;
+  const note = typeof runtime === 'string' ? undefined : RUNTIME_POLICY_NOTES[runtime?.policy ?? ''];
+  if (note) {
+    return note.trim();
+  }
+  return typeof runtime === 'string'
+    ? `The runtime version is pinned to ${runtime}, so an update only reaches a binary declaring the same one.`
+    : 'This build does not declare a runtime version policy.';
 }
 
 /**

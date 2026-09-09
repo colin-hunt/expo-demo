@@ -106,7 +106,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 
 ## Workflows
 
-`.eas/workflows/` holds five:
+`.eas/workflows/` holds seven:
 
 | File | Trigger | What it does |
 | --- | --- | --- |
@@ -115,9 +115,30 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `production.yml` | Push to `main` | Store build and App Store submission, or an OTA update on `production` at 100% |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
+| `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
+| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code, and logs every session in a doc job |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
+
+### Persona swarm
+
+```bash
+eas workflow:run .eas/workflows/persona-swarm.yml
+```
+
+Five personas (`personas/*.yaml`, schema in `personas/_SCHEMA.md`) each get a
+fresh cloud simulator with the same build installed. In every session Claude
+Code follows `prompts/persona-test.md`: it briefs a driver subagent with only
+what that persona is allowed to know, the driver taps through the app from a
+directory holding no source, and the lead writes `report.md`, `handoff.yaml`,
+and the step screenshots to the job's artifact. The final doc job lists every
+session with its outcome and a link to its page on expo.dev, which keeps the
+screen recording.
+
+It needs `EXPO_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` in the `preview` EAS
+environment. Cost per run: one repack or build, five billed simulator sessions
+capped at `max_minutes` each (default 40), and five Claude Code runs on Opus.
 
 ## Data
 

@@ -54,8 +54,12 @@ const RUNTIME_POLICY_NOTES: Record<string, string> = {
 };
 
 function describeRuntimePolicy() {
-  const policy = Updates.runtimeVersion ?? '';
-  return RUNTIME_POLICY_NOTES[policy].trim();
+  const configured = Constants.expoConfig?.runtimeVersion;
+  const policy = typeof configured === 'string' ? configured : (configured?.policy ?? '');
+  return (
+    RUNTIME_POLICY_NOTES[policy]?.trim() ??
+    'This build resolves its runtime version directly, so no policy note applies.'
+  );
 }
 
 /**

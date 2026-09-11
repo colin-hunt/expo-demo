@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-rou
 import { useCallback, useState } from "react";
 
 import { useTheme } from "@/components/theme-provider";
+import { PhotoSection } from "@/components/item-photo";
 import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
 import {
@@ -23,6 +24,7 @@ export default function ItemDetailScreen() {
   const { colors } = useTheme();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
   const [qty, setQty] = useState("1");
   // null = fixed quantity; a string = an amount per trip day.
   const [perDay, setPerDay] = useState<string | null>(null);
@@ -37,6 +39,7 @@ export default function ItemDetailScreen() {
     if (!item) return;
     setName(item.name);
     setNotes(item.notes ?? "");
+    setPhoto(item.photo_uri);
     setQty(String(item.default_quantity));
     setPerDay(item.per_day == null ? null : String(item.per_day));
     setTags(item.tags.map((t) => t.slug));
@@ -62,6 +65,7 @@ export default function ItemDetailScreen() {
     await updateItem(id!, {
       name: name.trim(),
       notes: notes.trim() || null,
+      photo_uri: photo,
       default_quantity: Math.max(1, parseInt(qty, 10) || 1),
       per_day: perDay === null ? null : parsePerDay(perDay),
       tag_slugs: tags,
@@ -95,6 +99,8 @@ export default function ItemDetailScreen() {
           <TextField label="Name" defaultValue={name} onChangeText={setName} />
           <TextField label="Notes" defaultValue={notes} onChangeText={setNotes} multiline numberOfLines={3} />
         </FieldGroup.Section>
+
+        <PhotoSection photo={photo} onPhoto={setPhoto} />
 
         <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
 

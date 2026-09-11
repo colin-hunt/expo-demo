@@ -26,7 +26,7 @@ Four tabs, each its own stack:
 | Tab | What it does |
 | --- | --- |
 | Trips | Trip list, then the packing list for one trip: build, review, lock, pack |
-| Items | Everything you own that could be packed, with its tags and default quantity |
+| Items | Everything you own that could be packed, with its tags, default quantity, and an optional photo |
 | Tags | The tags that drive the suggestions, including implied tags |
 | Settings | Theme, JSON export and import, and the developer screens |
 
@@ -145,6 +145,13 @@ capped at `max_minutes` each (default 40), and five Claude Code runs on Opus.
 The database is created and migrated on first launch by `src/db/index.ts`, which
 seeds a starter set of tags and items. Migrations are numbered with
 `PRAGMA user_version`; add a step and bump `SCHEMA_VERSION` together.
+
+An item photo is held in the row as a `data:` URI, downscaled to 512px and
+re-encoded as JPEG before it is stored. It is not a path to a file: the picker
+returns a cache URI the system may sweep, `expo-file-system` has no web build,
+and a `blob:` URL does not survive a reload. Keeping the bytes in the row costs
+database size and buys one code path on all three platforms, plus photos that
+ride along in the JSON backup with everything else.
 
 Settings has JSON export and import for the whole database. The backup format
 key is `packlist-backup`, kept from before the app was renamed so existing

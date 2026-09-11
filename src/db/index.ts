@@ -3,7 +3,7 @@ import { SCHEMA_V1 } from "./schema";
 import { seedDefaults } from "./seeds";
 
 /** Bump whenever a migration step is added below. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 let _db: SQLite.SQLiteDatabase | null = null;
 let _initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -63,5 +63,13 @@ async function migrate(db: SQLite.SQLiteDatabase) {
       `);
     }
     await db.execAsync("PRAGMA user_version = 3;");
+  }
+
+  if (v < 4) {
+    // Item photos.
+    if (!(await hasColumn(db, "items", "photo_uri"))) {
+      await db.execAsync("ALTER TABLE items ADD COLUMN photo_uri TEXT;");
+    }
+    await db.execAsync("PRAGMA user_version = 4;");
   }
 }

@@ -22,3 +22,16 @@ export function confirmDestructive(
     ]);
   });
 }
+
+/**
+ * Tells the user something went wrong, with nothing to decide.
+ *
+ * Same platform split as `confirmDestructive`: web has no `Alert`.
+ */
+export function notify(title: string, message: string): void {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+}

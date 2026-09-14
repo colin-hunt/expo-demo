@@ -1,0 +1,263 @@
+name: Persona swarm
+
+# Manual. Runs five personas through the app at once, each on its own EAS
+# Simulator session, driven by Claude Code, and writes one summary listing
+# every session so the recordings can be reviewed.
+#
+# The route to a build is the same as pr-preview-simulator.yml:
+#   a matching simulator build exists -> repack it with this commit's JS
+#   no matching build                 -> full simulator build (~15-20 minutes)
+# All five sessions install that one build.
+#
+# Each persona job: boots a session with the build installed, runs Claude Code
+# (Opus, medium effort, --dangerously-skip-permissions) on
+# prompts/persona-test.md, which briefs a driver subagent as the persona and
+# then writes a friction report; then stops the session. The persona files are
+# in personas/, and the per-persona steps live in .eas/functions/persona-test.
+#
+# REQUIRES, in the "preview" EAS environment:
+#   EXPO_TOKEN              a real access token (simulator:start rejects the
+#                           job-scoped token EAS injects; see the note in
+#                           pr-preview-simulator.yml)
+#   CLAUDE_CODE_OAUTH_TOKEN for headless Claude Code, as claude.yml uses in
+#                           production:
+#     eas env:create --scope project --environment preview \
+#       --name CLAUDE_CODE_OAUTH_TOKEN --type secret --value <token>
+#
+# Run it:
+#   eas workflow:run .eas/workflows/persona-swarm.yml
+on:
+  workflow_dispatch:
+    inputs:
+      max_minutes:
+        type: string
+        description: Cap on each simulator session, in minutes
+        default: '40'
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the `environment` and inline `env` of the preview-simulator
+    # build profile, or the hashes will not line up with existing builds.
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Check for an existing iOS simulator build
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack the existing build with this commit's JS
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'persona swarm'
+
+  build:
+    name: Build iOS simulator app (if necessary)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'persona swarm'
+
+  # --- Five sessions, five personas, in parallel. ---
+  #
+  # `after` (not `needs`) because exactly one of repack/build runs; the `if`
+  # requires one of them to have succeeded. `env` values must never resolve to
+  # empty, hence the status (always a string) and the `||` fallbacks.
+
+  persona_first_timer:
+    name: Persona first-timer
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      APP_VARIANT: preview
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      APP_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'resolve' }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+    outputs:
+      outcome: ${{ steps.test.outputs.outcome }}
+      headline: ${{ steps.test.outputs.headline }}
+      actions: ${{ steps.test.outputs.actions }}
+      session_id: ${{ steps.test.outputs.session_id }}
+      session_url: ${{ steps.test.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: test
+        uses: ./.eas/functions/persona-test
+        with:
+          persona: first-timer
+          max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_skeptic:
+    name: Persona skeptic
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      APP_VARIANT: preview
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      APP_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'resolve' }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+    outputs:
+      outcome: ${{ steps.test.outputs.outcome }}
+      headline: ${{ steps.test.outputs.headline }}
+      actions: ${{ steps.test.outputs.actions }}
+      session_id: ${{ steps.test.outputs.session_id }}
+      session_url: ${{ steps.test.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: test
+        uses: ./.eas/functions/persona-test
+        with:
+          persona: skeptic
+          max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_returning_lapsed:
+    name: Persona returning-lapsed
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      APP_VARIANT: preview
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      APP_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'resolve' }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+    outputs:
+      outcome: ${{ steps.test.outputs.outcome }}
+      headline: ${{ steps.test.outputs.headline }}
+      actions: ${{ steps.test.outputs.actions }}
+      session_id: ${{ steps.test.outputs.session_id }}
+      session_url: ${{ steps.test.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: test
+        uses: ./.eas/functions/persona-test
+        with:
+          persona: returning-lapsed
+          max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_power_user:
+    name: Persona power-user
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      APP_VARIANT: preview
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      APP_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'resolve' }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+    outputs:
+      outcome: ${{ steps.test.outputs.outcome }}
+      headline: ${{ steps.test.outputs.headline }}
+      actions: ${{ steps.test.outputs.actions }}
+      session_id: ${{ steps.test.outputs.session_id }}
+      session_url: ${{ steps.test.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: test
+        uses: ./.eas/functions/persona-test
+        with:
+          persona: power-user
+          max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_low_vision:
+    name: Persona low-vision
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      APP_VARIANT: preview
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      APP_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'resolve' }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+    outputs:
+      outcome: ${{ steps.test.outputs.outcome }}
+      headline: ${{ steps.test.outputs.headline }}
+      actions: ${{ steps.test.outputs.actions }}
+      session_id: ${{ steps.test.outputs.session_id }}
+      session_url: ${{ steps.test.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: test
+        uses: ./.eas/functions/persona-test
+        with:
+          persona: low-vision
+          max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  # --- The review log. ---
+  #
+  # `after` all five so a failed or skipped persona still gets a row. Each
+  # session link opens the session page on expo.dev, which keeps the full
+  # screen recording; each job's artifact holds the report, handoff YAML, and
+  # step screenshots.
+  sessions:
+    name: Simulator sessions
+    type: doc
+    after:
+      - repack
+      - build
+      - persona_first_timer
+      - persona_skeptic
+      - persona_returning_lapsed
+      - persona_power_user
+      - persona_low_vision
+    params:
+      md: |
+        # Persona swarm
+
+        Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}`
+        at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`
+        (${{ after.repack.status == 'success' && 'repacked from an existing build' || 'built from scratch' }}).
+
+        | Persona | Outcome | Actions | Where it went | Simulator session |
+        |---|---|---|---|---|
+        | first-timer | `${{ after.persona_first_timer.outputs.outcome || after.persona_first_timer.status }}` | ${{ after.persona_first_timer.outputs.actions || '—' }} | ${{ after.persona_first_timer.outputs.headline || '—' }} | [${{ after.persona_first_timer.outputs.session_id || 'no session' }}](${{ after.persona_first_timer.outputs.session_url || workflow.url }}) |
+        | skeptic | `${{ after.persona_skeptic.outputs.outcome || after.persona_skeptic.status }}` | ${{ after.persona_skeptic.outputs.actions || '—' }} | ${{ after.persona_skeptic.outputs.headline || '—' }} | [${{ after.persona_skeptic.outputs.session_id || 'no session' }}](${{ after.persona_skeptic.outputs.session_url || workflow.url }}) |
+        | returning-lapsed | `${{ after.persona_returning_lapsed.outputs.outcome || after.persona_returning_lapsed.status }}` | ${{ after.persona_returning_lapsed.outputs.actions || '—' }} | ${{ after.persona_returning_lapsed.outputs.headline || '—' }} | [${{ after.persona_returning_lapsed.outputs.session_id || 'no session' }}](${{ after.persona_returning_lapsed.outputs.session_url || workflow.url }}) |
+        | power-user | `${{ after.persona_power_user.outputs.outcome || after.persona_power_user.status }}` | ${{ after.persona_power_user.outputs.actions || '—' }} | ${{ after.persona_power_user.outputs.headline || '—' }} | [${{ after.persona_power_user.outputs.session_id || 'no session' }}](${{ after.persona_power_user.outputs.session_url || workflow.url }}) |
+        | low-vision | `${{ after.persona_low_vision.outputs.outcome || after.persona_low_vision.status }}` | ${{ after.persona_low_vision.outputs.actions || '—' }} | ${{ after.persona_low_vision.outputs.headline || '—' }} | [${{ after.persona_low_vision.outputs.session_id || 'no session' }}](${{ after.persona_low_vision.outputs.session_url || workflow.url }}) |
+
+        Every session is tagged `persona-swarm` on the
+        [simulator sessions page](https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions).
+        Each persona job's artifact (`persona-<id>`) holds `report.md`, `handoff.yaml`,
+        `agent.log`, and `screens/`.

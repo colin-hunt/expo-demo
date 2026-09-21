@@ -1,3 +1,7 @@
+// First import in the app: it installs the globals the static web render needs
+// before any other module can reach for them.
+import '@/polyfills';
+
 import { Observe, ObserveRoot } from 'expo-observe';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';

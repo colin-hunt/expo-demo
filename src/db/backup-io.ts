@@ -25,7 +25,9 @@ export async function saveBackup(): Promise<{ uri?: string; downloaded?: boolean
   const file = new File(Paths.cache, filename);
   if (file.exists) file.delete();
   file.create();
-  file.write(json);
+  // SDK 58 made `write` async. The share below hands out `file.uri`, so the
+  // bytes have to be on disk before it runs.
+  await file.write(json);
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, {

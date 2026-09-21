@@ -5,7 +5,7 @@ A tag-driven packing list app for iOS, Android, and web. Tag your items once
 itself. Everything lives in a local `expo-sqlite` database — no account, no
 server, no network call.
 
-Built on Expo SDK 57 with Expo Router, and wired into EAS for builds, updates,
+Built on the Expo SDK 58 beta with Expo Router, and wired into EAS for builds, updates,
 and store delivery.
 
 ## Get started

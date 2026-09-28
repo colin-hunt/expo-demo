@@ -1,5 +1,6 @@
-import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 
+import { Art } from './art';
 import { layoutForWidth, useEasTheme } from './design';
 import { EasText, Pill, Surface, Terminal } from './primitives';
 import { findEasProduct, type EasProductSlug } from '@/constants/eas-products';
@@ -54,14 +55,10 @@ export function ProductPage({
 
       <Terminal command={product.command} />
 
-      {product.image ? (
+      {product.art ? (
         <Surface style={{ padding: space[8], alignItems: 'center' }}>
-          <View style={{ width: '100%', maxWidth: 420, aspectRatio: product.image.aspectRatio }}>
-            <Image
-              source={product.image.source}
-              resizeMode="contain"
-              style={{ width: '100%', height: '100%' }}
-            />
+          <View style={{ width: '100%', maxWidth: product.art.kind === 'image' ? 420 : 720, height: 360 }}>
+            <Art art={product.art} />
           </View>
         </Surface>
       ) : null}

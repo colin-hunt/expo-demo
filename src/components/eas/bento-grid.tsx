@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
+import { Art } from './art';
 import { layoutForWidth, useEasTheme, type EasLayout } from './design';
 import { EasText, GlyphBadge, asViewStyle } from './primitives';
 import { EAS_GRID, EAS_PRODUCTS, type Cell, type EasProduct } from '@/constants/eas-products';
@@ -78,7 +79,11 @@ function Tile({
   const dense = tileHeight < 130;
   const pad = layout === 'small' ? space[4] : space[6];
 
-  const showImage = !!product.image && tileHeight >= (shape === 'wide' ? 150 : 220) && shape !== 'cell';
+  const showArt =
+    !!product.art &&
+    (product.art.kind === 'drawn' ? tileHeight >= 130 : tileHeight >= (shape === 'wide' ? 150 : 220) && shape !== 'cell');
+  // In a single cell the art takes the badge's place; it carries the glyph itself.
+  const showBadge = !(showArt && shape === 'cell');
   const showTagline =
     layout !== 'small' && shape !== 'cell' && tileHeight >= (shape === 'tall' ? 320 : 200);
   const nameVariant =
@@ -91,7 +96,7 @@ function Tile({
           : 'heading';
   // Only a wide tile splits left text from right illustration; every other
   // shape stacks the illustration above the text.
-  const textWidth = showImage && shape === 'wide' ? '50%' : '100%';
+  const textWidth = showArt && shape === 'wide' ? '50%' : '100%';
 
   return (
     <Link href={`/eas/${product.slug}`} asChild>
@@ -111,8 +116,8 @@ function Tile({
           transitionDuration: motion.duration,
           transitionTimingFunction: motion.ease,
         })}>
-        {showImage ? <Illustration product={product} shape={shape} /> : null}
-        <GlyphBadge name={product.slug} size={dense ? 32 : 40} />
+        {showArt ? <Illustration product={product} shape={shape} /> : null}
+        {showBadge ? <GlyphBadge name={product.slug} size={dense ? 32 : 40} /> : <View />}
         <View style={{ gap: space[1], maxWidth: textWidth }}>
           <EasText variant={nameVariant}>{product.name}</EasText>
           {showTagline ? (
@@ -127,22 +132,24 @@ function Tile({
 }
 
 /**
- * A region of the tile the illustration is contained in. The illustrations
- * have transparent backgrounds, so letterboxing inside the region is invisible
- * and no aspect-ratio math is needed. react-native-web would otherwise size the
- * Image from its intrinsic pixels, so both dimensions come from the region.
+ * A region of the tile the art is contained in. Illustrations have transparent
+ * backgrounds and drawings scale to fit, so letterboxing inside the region is
+ * invisible and no aspect-ratio math is needed. react-native-web would
+ * otherwise size an Image from its intrinsic pixels, so both dimensions come
+ * from the region.
  */
 function Illustration({ product, shape }: { product: EasProduct; shape: Shape }) {
-  const region =
-    shape === 'hero'
-      ? { top: '8%', left: '6%', right: '6%', height: '54%' }
-      : shape === 'wide'
-        ? { top: '8%', bottom: '8%', right: '4%', width: '46%' }
-        : { top: '16%', left: '8%', right: '8%', height: '34%' };
+  const region = {
+    hero: { top: '8%', left: '6%', right: '6%', height: '54%' },
+    block: { top: '8%', left: '42%', right: '6%', height: '58%' },
+    wide: { top: '10%', bottom: '10%', right: '5%', width: '44%' },
+    tall: { top: '16%', left: '8%', right: '8%', height: '34%' },
+    cell: { top: '10%', left: '10%', right: '10%', height: '42%' },
+  }[shape];
 
   return (
     <View style={[{ position: 'absolute' }, region as object]}>
-      <Image source={product.image!.source} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+      <Art art={product.art!} />
     </View>
   );
 }

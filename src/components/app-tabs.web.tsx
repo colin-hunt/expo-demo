@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import {
   Tabs,
   TabList,
@@ -67,12 +68,16 @@ function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
 
 function WebTabList(props: TabListProps) {
   const { colors, spacing } = useTheme();
+  // The EAS pages are a demo surface with their own chrome. The bar stays
+  // mounted so its triggers keep the routes registered; it just does not draw.
+  const onEasPages = usePathname().startsWith('/eas');
 
   return (
     <View
       {...props}
       style={[
         styles.bar,
+        onEasPages && styles.hidden,
         {
           backgroundColor: colors.surface,
           borderBottomColor: colors.border,
@@ -106,5 +111,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  hidden: {
+    display: 'none',
   },
 });

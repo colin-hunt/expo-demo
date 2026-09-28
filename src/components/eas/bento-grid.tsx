@@ -1,102 +1,148 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Image, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
-import { useTheme } from '@/components/theme-provider';
-import { Text } from '@/components/ui/text';
-import { EAS_PRODUCTS, GRID_COLUMNS, GRID_ROWS, type EasProduct } from '@/constants/eas-products';
+import { layoutForWidth, useEasTheme, type EasLayout } from './design';
+import { EasText, GlyphBadge, asViewStyle } from './primitives';
+import { EAS_GRID, EAS_PRODUCTS, type Cell, type EasProduct } from '@/constants/eas-products';
 
-const WIDE_BREAKPOINT = 1024;
-const TWO_COLUMN_BREAKPOINT = 640;
-const ROW_HEIGHT = 200;
-
-// react-native-web forwards grid properties to the DOM, but the RN style types
-// do not know them. Web-only file, so the cast is the whole story.
-type WebStyle = Record<string, unknown>;
-
+/**
+ * Fills whatever height its parent gives it. Rows are equal fractions, so the
+ * grid fits the viewport at every width instead of scrolling; tiles get denser
+ * as the layout gets smaller.
+ */
 export function BentoGrid() {
-  const { spacing } = useTheme();
+  const { color, space } = useEasTheme();
   const { width } = useWindowDimensions();
-  const layout = width >= WIDE_BREAKPOINT ? 'wide' : width >= TWO_COLUMN_BREAKPOINT ? 'two' : 'one';
-
-  const gridStyle: WebStyle =
-    layout === 'wide'
-      ? {
-          display: 'grid',
-          gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${GRID_ROWS}, ${ROW_HEIGHT}px)`,
-          gap: spacing.md,
-        }
-      : {
-          display: 'grid',
-          gridTemplateColumns: layout === 'two' ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-          gridAutoRows: `${ROW_HEIGHT}px`,
-          gap: spacing.md,
-        };
+  const [gridHeight, setGridHeight] = useState(0);
+  const layout = layoutForWidth(width);
+  const { columns, rows } = EAS_GRID[layout];
+  const gap = layout === 'small' ? space[2] : space[3];
+  const padding = layout === 'small' ? space[3] : space[4];
+  const rowHeight = Math.max(0, (gridHeight - gap * (rows - 1)) / rows);
 
   return (
-    <View style={gridStyle as ViewStyle}>
-      {EAS_PRODUCTS.map((product, index) => (
-        <Tile key={product.slug} product={product} hero={index === 0} layout={layout} />
-      ))}
+    <View style={{ flex: 1, minHeight: 0, backgroundColor: color.page, padding }}>
+      <View
+        onLayout={(e: LayoutChangeEvent) => setGridHeight(e.nativeEvent.layout.height)}
+        style={asViewStyle({
+          flex: 1,
+          minHeight: 0,
+          display: 'grid',
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+          gap,
+        })}>
+        {gridHeight > 0
+          ? EAS_PRODUCTS.map((product, index) => (
+              <Tile
+                key={product.slug}
+                product={product}
+                hero={index === 0}
+                layout={layout}
+                rowHeight={rowHeight}
+              />
+            ))
+          : null}
+      </View>
     </View>
   );
+}
+
+type Shape = 'hero' | 'wide' | 'tall' | 'block' | 'cell';
+
+function shapeOf(cell: Cell, hero: boolean): Shape {
+  if (hero) return 'hero';
+  if (cell.columnSpan >= 2 && cell.rowSpan >= 2) return 'block';
+  if (cell.columnSpan >= 2) return 'wide';
+  if (cell.rowSpan >= 2) return 'tall';
+  return 'cell';
 }
 
 function Tile({
   product,
   hero,
   layout,
+  rowHeight,
 }: {
   product: EasProduct;
   hero: boolean;
-  layout: 'wide' | 'two' | 'one';
+  layout: EasLayout;
+  rowHeight: number;
 }) {
-  const { colors, radius, spacing } = useTheme();
-  const { tile } = product;
+  const { color, radius, space, motion } = useEasTheme();
   const [hovered, setHovered] = useState(false);
+  const cell = product.tile[layout];
+  const shape = shapeOf(cell, hero);
+  const tileHeight = rowHeight * cell.rowSpan;
+  const dense = tileHeight < 130;
+  const pad = layout === 'small' ? space[4] : space[6];
 
-  const placement: WebStyle =
-    layout === 'wide'
-      ? {
-          gridColumn: `${tile.column} / span ${tile.columnSpan}`,
-          gridRow: `${tile.row} / span ${tile.rowSpan}`,
-        }
-      : hero
-        ? { gridColumn: '1 / -1', gridRow: 'span 2' }
-        : {};
-
-  // `Link asChild` merges the child's style with an object spread, so a style
-  // function becomes `{}`. Hover is tracked by hand and the style stays an object.
-  const style: WebStyle = {
-    ...placement,
-    backgroundColor: hovered ? colors.surfaceAlt : colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    justifyContent: 'space-between',
-    transitionProperty: 'background-color, transform',
-    transitionDuration: '150ms',
-    transform: [{ scale: hovered ? 1.01 : 1 }],
-  };
+  const showImage = !!product.image && tileHeight >= (shape === 'wide' ? 150 : 220) && shape !== 'cell';
+  const showTagline =
+    layout !== 'small' && shape !== 'cell' && tileHeight >= (shape === 'tall' ? 320 : 200);
+  const nameVariant =
+    shape === 'hero' && layout === 'large'
+      ? 'display'
+      : shape === 'hero' || shape === 'block'
+        ? 'title'
+        : dense
+          ? 'subheading'
+          : 'heading';
+  // Only a wide tile splits left text from right illustration; every other
+  // shape stacks the illustration above the text.
+  const textWidth = showImage && shape === 'wide' ? '50%' : '100%';
 
   return (
     <Link href={`/eas/${product.slug}`} asChild>
       <Pressable
-        style={style as ViewStyle}
         onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}>
-        <Text variant="caption" muted>
-          EAS
-        </Text>
-        <Text
-          variant={hero ? 'title' : 'heading'}
-          color={hero ? colors.accent : colors.text}
-          style={hero ? { fontSize: 40, lineHeight: 44 } : undefined}>
-          {product.name}
-        </Text>
+        onHoverOut={() => setHovered(false)}
+        style={asViewStyle({
+          gridColumn: `${cell.column} / span ${cell.columnSpan}`,
+          gridRow: `${cell.row} / span ${cell.rowSpan}`,
+          minHeight: 0,
+          overflow: 'hidden',
+          padding: pad,
+          justifyContent: 'space-between',
+          borderRadius: hero ? radius.hero : radius.card,
+          backgroundColor: hovered ? color.surfaceHover : color.surface,
+          transitionProperty: 'background-color',
+          transitionDuration: motion.duration,
+          transitionTimingFunction: motion.ease,
+        })}>
+        {showImage ? <Illustration product={product} shape={shape} /> : null}
+        <GlyphBadge name={product.slug} size={dense ? 32 : 40} />
+        <View style={{ gap: space[1], maxWidth: textWidth }}>
+          <EasText variant={nameVariant}>{product.name}</EasText>
+          {showTagline ? (
+            <EasText variant="body" tone="secondary" numberOfLines={3}>
+              {product.tagline}
+            </EasText>
+          ) : null}
+        </View>
       </Pressable>
     </Link>
+  );
+}
+
+/**
+ * A region of the tile the illustration is contained in. The illustrations
+ * have transparent backgrounds, so letterboxing inside the region is invisible
+ * and no aspect-ratio math is needed. react-native-web would otherwise size the
+ * Image from its intrinsic pixels, so both dimensions come from the region.
+ */
+function Illustration({ product, shape }: { product: EasProduct; shape: Shape }) {
+  const region =
+    shape === 'hero'
+      ? { top: '8%', left: '6%', right: '6%', height: '54%' }
+      : shape === 'wide'
+        ? { top: '8%', bottom: '8%', right: '4%', width: '46%' }
+        : { top: '16%', left: '8%', right: '8%', height: '34%' };
+
+  return (
+    <View style={[{ position: 'absolute' }, region as object]}>
+      <Image source={product.image!.source} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    </View>
   );
 }

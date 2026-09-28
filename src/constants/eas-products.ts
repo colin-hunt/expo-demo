@@ -1,3 +1,5 @@
+import type { EasLayout } from '@/components/eas/design';
+
 export type EasProductSlug =
   | 'updates'
   | 'simulators'
@@ -10,31 +12,116 @@ export type EasProductSlug =
   | 'insights'
   | 'push-notifications';
 
+/** A grid cell: 1-based column and row, then how many of each it spans. */
+export type Cell = { column: number; row: number; columnSpan: number; rowSpan: number };
+
 export type EasProduct = {
   /** Also the route file name under `src/app/(eas)/eas/`. */
   slug: EasProductSlug;
   name: string;
-  /** Cell on the 6x4 wide-layout grid. Narrow layouts ignore it and auto-flow. */
-  tile: { column: number; row: number; columnSpan: number; rowSpan: number };
+  tagline: string;
+  command: string;
+  /** Official illustration from expo.dev, with its intrinsic aspect ratio. */
+  image?: { source: number; aspectRatio: number };
+  tile: Record<EasLayout, Cell>;
+};
+
+const cell = (column: number, row: number, columnSpan = 1, rowSpan = 1): Cell => ({
+  column,
+  row,
+  columnSpan,
+  rowSpan,
+});
+
+/** Columns and rows per layout. Every layout is filled exactly, so the grid never scrolls. */
+export const EAS_GRID: Record<EasLayout, { columns: number; rows: number }> = {
+  large: { columns: 6, rows: 4 },
+  medium: { columns: 4, rows: 5 },
+  small: { columns: 2, rows: 7 },
 };
 
 /** Ordered by importance. The first entry is the hero tile. */
 export const EAS_PRODUCTS: EasProduct[] = [
-  { slug: 'updates', name: 'Updates', tile: { column: 3, row: 1, columnSpan: 2, rowSpan: 4 } },
-  { slug: 'simulators', name: 'Simulators', tile: { column: 1, row: 1, columnSpan: 2, rowSpan: 2 } },
-  { slug: 'workflows', name: 'Workflows', tile: { column: 5, row: 1, columnSpan: 2, rowSpan: 1 } },
-  { slug: 'observe', name: 'Observe', tile: { column: 5, row: 2, columnSpan: 1, rowSpan: 2 } },
-  { slug: 'build', name: 'Build', tile: { column: 6, row: 2, columnSpan: 1, rowSpan: 1 } },
-  { slug: 'submit', name: 'Submit', tile: { column: 6, row: 3, columnSpan: 1, rowSpan: 1 } },
-  { slug: 'hosting', name: 'Hosting', tile: { column: 5, row: 4, columnSpan: 2, rowSpan: 1 } },
-  { slug: 'metadata', name: 'Metadata', tile: { column: 1, row: 3, columnSpan: 1, rowSpan: 2 } },
-  { slug: 'insights', name: 'Insights', tile: { column: 2, row: 3, columnSpan: 1, rowSpan: 1 } },
+  {
+    slug: 'updates',
+    name: 'Updates',
+    tagline: 'Instantly deliver live updates, bug fixes, and content changes.',
+    command: 'eas update',
+    image: { source: require('@/assets/images/eas/update.webp'), aspectRatio: 1896 / 2241 },
+    tile: { large: cell(3, 1, 2, 4), medium: cell(1, 1, 2, 3), small: cell(1, 1, 2, 2) },
+  },
+  {
+    slug: 'simulators',
+    name: 'Simulators',
+    tagline: 'Run and drive your app on iOS and Android simulators hosted on EAS.',
+    command: 'eas simulator:start',
+    tile: { large: cell(1, 1, 2, 2), medium: cell(3, 1, 2, 1), small: cell(1, 3) },
+  },
+  {
+    slug: 'workflows',
+    name: 'Workflows',
+    tagline: 'Automate development and release processes with CI/CD for React Native.',
+    command: 'eas workflow:run',
+    image: { source: require('@/assets/images/eas/workflows.webp'), aspectRatio: 2760 / 1734 },
+    tile: { large: cell(5, 1, 2, 1), medium: cell(3, 2, 1, 2), small: cell(2, 3) },
+  },
+  {
+    slug: 'observe',
+    name: 'Observe',
+    tagline: 'Monitor app performance with build pipeline awareness.',
+    command: 'eas observe:metrics-summary',
+    image: { source: require('@/assets/images/eas/observe.webp'), aspectRatio: 2760 / 1735 },
+    tile: { large: cell(5, 2, 1, 2), medium: cell(4, 2), small: cell(1, 4) },
+  },
+  {
+    slug: 'build',
+    name: 'Build',
+    tagline: 'Compile and sign Android/iOS apps with custom native code in the cloud.',
+    command: 'eas build',
+    image: { source: require('@/assets/images/eas/build.webp'), aspectRatio: 1896 / 2241 },
+    tile: { large: cell(6, 2), medium: cell(4, 3), small: cell(2, 4) },
+  },
+  {
+    slug: 'submit',
+    name: 'Submit',
+    tagline: 'Upload your app to the Play Store or App Store from the cloud with a single command.',
+    command: 'eas submit',
+    image: { source: require('@/assets/images/eas/submit.webp'), aspectRatio: 1896 / 2241 },
+    tile: { large: cell(6, 3), medium: cell(1, 4), small: cell(1, 5) },
+  },
+  {
+    slug: 'hosting',
+    name: 'Hosting',
+    tagline: 'Deploy your app to the web and host API routes in one command.',
+    command: 'eas deploy',
+    image: { source: require('@/assets/images/eas/hosting.webp'), aspectRatio: 1264 / 1306 },
+    tile: { large: cell(5, 4, 2, 1), medium: cell(2, 4, 2, 1), small: cell(2, 5) },
+  },
+  {
+    slug: 'metadata',
+    name: 'Metadata',
+    tagline: 'Upload all app store information required to publish your app.',
+    command: 'eas metadata:push',
+    tile: { large: cell(1, 3, 1, 2), medium: cell(4, 4), small: cell(1, 6) },
+  },
+  {
+    slug: 'insights',
+    name: 'Insights',
+    tagline: "View analytics about a project's performance, usage, and reach.",
+    command: 'npx expo install expo-insights',
+    tile: { large: cell(2, 3), medium: cell(1, 5, 2, 1), small: cell(2, 6) },
+  },
   {
     slug: 'push-notifications',
     name: 'Push Notifications',
-    tile: { column: 2, row: 4, columnSpan: 1, rowSpan: 1 },
+    tagline: 'Send notifications to iOS and Android through one push service.',
+    command: 'npx expo install expo-notifications',
+    tile: { large: cell(2, 4), medium: cell(3, 5, 2, 1), small: cell(1, 7, 2, 1) },
   },
 ];
 
-export const GRID_COLUMNS = 6;
-export const GRID_ROWS = 4;
+export function findEasProduct(slug: EasProductSlug) {
+  const product = EAS_PRODUCTS.find((p) => p.slug === slug);
+  if (!product) throw new Error(`Unknown EAS product: ${slug}`);
+  return product;
+}

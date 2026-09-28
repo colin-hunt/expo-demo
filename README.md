@@ -61,11 +61,18 @@ packing.
 
 ### EAS bento (web only)
 
-`/eas` is a bento grid of EAS products, one tile per product, each linking to a
-stub page at `/eas/<product>`. It is reached from the **EAS** entry in the web
-tab bar. The route group redirects to `/` on iOS and Android and is never in the
-native tab bar. The product list and tile placement live in
-`src/constants/eas-products.ts`.
+`/eas` is a bento grid of EAS products that fills the viewport at every width,
+one tile per product, each linking to a page at `/eas/<product>`. It is reached
+from the **EAS** entry in the web tab bar. The route group redirects to `/` on
+iOS and Android and is never in the native tab bar.
+
+These pages do not use the app theme. They follow expo.dev instead, through a
+small design system in `src/components/eas/`: `design.ts` holds the tokens
+(Radix slate palette, Inter and JetBrains Mono, radii, spacing, breakpoints),
+`primitives.tsx` the pieces built from them, `icons.tsx` the product glyphs.
+The product list, copy, commands, illustrations, and tile placement per layout
+live in `src/constants/eas-products.ts`. A product page is one line:
+`<ProductPage slug="build" />` with the demo as children.
 
 ## App variants
 

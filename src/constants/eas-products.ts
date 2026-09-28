@@ -84,7 +84,7 @@ export const EAS_PRODUCTS: EasProduct[] = [
     name: 'Observe',
     tagline: 'Monitor app performance with build pipeline awareness.',
     command: 'eas observe:metrics-summary',
-    art: { kind: 'image', source: require('@/assets/images/eas/observe.webp'), aspectRatio: 2760 / 1735 },
+    art: { kind: 'drawn', name: 'observe-metrics' },
     tile: { large: cell(5, 2, 1, 2), medium: cell(4, 2), small: cell(1, 4) },
   },
   {
@@ -108,7 +108,7 @@ export const EAS_PRODUCTS: EasProduct[] = [
     name: 'Hosting',
     tagline: 'Deploy your app to the web and host API routes in one command.',
     command: 'eas deploy',
-    art: { kind: 'image', source: require('@/assets/images/eas/hosting.webp'), aspectRatio: 1264 / 1306 },
+    art: { kind: 'drawn', name: 'hosting-browser' },
     tile: { large: cell(5, 4, 2, 1), medium: cell(2, 4, 2, 1), small: cell(2, 5) },
   },
   {

@@ -70,8 +70,8 @@ These pages do not use the app theme. They follow expo.dev instead, through a
 small design system in `src/components/eas/`: `design.ts` holds the tokens
 (Radix slate palette, Inter and JetBrains Mono, radii, spacing, breakpoints),
 `primitives.tsx` the pieces built from them, `icons.tsx` the product glyphs,
-`art.tsx` the illustrations drawn from the tokens for products expo.dev has
-no transparent artwork for. Store and IDE marks under `assets/images/eas/logos`
+`art.tsx` the illustrations drawn from the tokens where expo.dev has no
+transparent artwork that fits a tile. Store and IDE marks under `assets/images/eas/logos`
 are Apple's and Google's; the App Store and Google Play SVGs are public domain
 on Wikimedia Commons, the Android Studio icon is CC BY 2.5, and the Xcode icon
 is Apple's app icon.

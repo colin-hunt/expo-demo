@@ -16,7 +16,9 @@ export type DrawnArtName =
   | 'app-stores'
   | 'store-listing'
   | 'insights-chart'
-  | 'push-banner';
+  | 'push-banner'
+  | 'observe-metrics'
+  | 'hosting-browser';
 
 export function DrawnArt({ name }: { name: DrawnArtName }) {
   switch (name) {
@@ -42,6 +44,10 @@ export function DrawnArt({ name }: { name: DrawnArtName }) {
       return <InsightsChart />;
     case 'push-banner':
       return <PushBanner />;
+    case 'observe-metrics':
+      return <ObserveMetrics />;
+    case 'hosting-browser':
+      return <HostingBrowser />;
   }
 }
 
@@ -194,20 +200,22 @@ function Edge({ from, to, ink }: { from: [number, number]; to: [number, number];
 function WorkflowGraph() {
   const ink = useInk();
   const y = [8, 86, 164];
+  const right = 194;
   const bottom = (row: number) => y[row] + NODE_H;
+  const mid = (row: number) => y[row] + NODE_H / 2;
   return (
-    <Svg viewBox="0 0 302 212">
-      <Edge from={[150, y[0] + NODE_H / 2]} to={[176, y[0] + NODE_H / 2]} ink={ink} />
-      <Edge from={[238, bottom(0)]} to={[70, y[1]]} ink={ink} />
-      <Edge from={[140, y[1] + NODE_H / 2]} to={[176, y[1] + NODE_H / 2]} ink={ink} />
-      <Edge from={[70, bottom(1)]} to={[70, y[2]]} ink={ink} />
-      <Edge from={[232, bottom(1)]} to={[232, y[2]]} ink={ink} />
-      <Node x={0} y={y[0]} w={150} glyph="trigger" label="Trigger: On push" ink={ink} />
-      <Node x={176} y={y[0]} w={124} glyph="fingerprint" label="Fingerprint" ink={ink} />
-      <Node x={0} y={y[1]} w={140} glyph="build" label="Get iOS build" ink={ink} />
-      <Node x={176} y={y[1]} w={112} glyph="build" label="Build iOS" ink={ink} />
-      <Node x={0} y={y[2]} w={160} glyph="updates" label="Publish iOS update" ink={ink} />
-      <Node x={176} y={y[2]} w={112} glyph="submit" label="Submit iOS" ink={ink} />
+    <Svg viewBox="0 0 332 212">
+      <Edge from={[168, mid(0)]} to={[right, mid(0)]} ink={ink} />
+      <Edge from={[right + 68, bottom(0)]} to={[75, y[1]]} ink={ink} />
+      <Edge from={[150, mid(1)]} to={[right, mid(1)]} ink={ink} />
+      <Edge from={[75, bottom(1)]} to={[75, y[2]]} ink={ink} />
+      <Edge from={[right + 62, bottom(1)]} to={[right + 62, y[2]]} ink={ink} />
+      <Node x={0} y={y[0]} w={168} glyph="trigger" label="Trigger: On push" ink={ink} />
+      <Node x={right} y={y[0]} w={136} glyph="fingerprint" label="Fingerprint" ink={ink} />
+      <Node x={0} y={y[1]} w={150} glyph="build" label="Get iOS build" ink={ink} />
+      <Node x={right} y={y[1]} w={122} glyph="build" label="Build iOS" ink={ink} />
+      <Node x={0} y={y[2]} w={186} glyph="updates" label="Publish iOS update" ink={ink} />
+      <Node x={right} y={y[2]} w={128} glyph="submit" label="Submit iOS" ink={ink} />
     </Svg>
   );
 }
@@ -281,6 +289,87 @@ function PushBanner() {
       </text>
       <text x={342} y={38} textAnchor="end" fontFamily={easFont.sans.regular} fontSize={13} fill={ink.muted}>
         now
+      </text>
+    </Svg>
+  );
+}
+
+/** A metric card from the Observe overview: headline, sparkline, and three rows below. */
+function ObserveMetrics() {
+  const ink = useInk();
+  const points = [22, 26, 24, 30, 27, 25, 33, 29, 36, 31, 34, 40, 37, 44, 41, 47];
+  const x0 = 20;
+  const x1 = 240;
+  const step = (x1 - x0) / (points.length - 1);
+  const base = 176;
+  const coords = points.map((v, i) => [x0 + i * step, base - v * 1.4] as const);
+  const line = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
+  const area = `${line} L${x1} ${base} L${x0} ${base} Z`;
+  const rows: [string, string][] = [
+    ['Time to interactive', '0.24s'],
+    ['Time to first render', '0.27s'],
+    ['Errors', '486'],
+  ];
+  return (
+    <Svg viewBox="0 0 260 320">
+      <rect x={0.5} y={0.5} width={259} height={319} rx={20} fill={ink.node} stroke={ink.stroke} />
+      <text x={20} y={32} fontFamily={easFont.sans.medium} fontSize={13} fill={ink.muted}>
+        Crash-free sessions
+      </text>
+      <text x={20} y={66} fontFamily={easFont.sans.semibold} fontSize={28} fill={ink.text} letterSpacing={-0.9}>
+        99.2%
+      </text>
+      <rect x={110} y={46} width={56} height={22} rx={11} fill={ink.successSoft} />
+      <text x={138} y={61} textAnchor="middle" fontFamily={easFont.sans.medium} fontSize={12} fill={ink.success}>
+        +0.4%
+      </text>
+      <path d={area} fill={ink.accentSoft} />
+      <path d={line} fill="none" stroke={ink.accent} strokeWidth={2} strokeLinejoin="round" />
+      {rows.map(([label, value], i) => {
+        const y = 214 + i * 34;
+        return (
+          <g key={label}>
+            <line x1={20} y1={y - 18} x2={240} y2={y - 18} stroke={ink.stroke} />
+            <text x={20} y={y + 4} fontFamily={easFont.sans.regular} fontSize={13} fill={ink.muted}>
+              {label}
+            </text>
+            <text x={240} y={y + 4} textAnchor="end" fontFamily={easFont.sans.medium} fontSize={13} fill={ink.text}>
+              {value}
+            </text>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/** A browser window on the deployed site, with the address EAS Hosting hands out. */
+function HostingBrowser() {
+  const ink = useInk();
+  const lines = [200, 150, 176];
+  return (
+    <Svg viewBox="0 0 360 232">
+      <rect x={0.5} y={0.5} width={359} height={231} rx={20} fill={ink.node} stroke={ink.stroke} />
+      {[20, 36, 52].map((cx) => (
+        <circle key={cx} cx={cx} cy={22} r={5} fill={ink.stroke} />
+      ))}
+      <rect x={72} y={10} width={216} height={24} rx={12} fill={ink.accentSoft} />
+      <text x={180} y={26} textAnchor="middle" fontFamily={easFont.mono.regular} fontSize={12} fill={ink.accent}>
+        https://my-app.expo.app
+      </text>
+      <line x1={0.5} y1={44} x2={359.5} y2={44} stroke={ink.stroke} />
+      <rect x={20} y={64} width={140} height={90} rx={12} fill={ink.accentSoft} />
+      <GlyphPath name="hosting" x={72} y={91} size={36} color={ink.accent} />
+      {lines.map((w, i) => (
+        <rect key={i} x={180} y={70 + i * 22} width={w * 0.8} height={10} rx={5} fill={ink.stroke} />
+      ))}
+      <rect x={20} y={174} width={320} height={38} rx={12} fill={ink.successSoft} />
+      <GlyphPath name="check" x={34} y={184} size={18} color={ink.success} />
+      <text x={60} y={197} fontFamily={easFont.sans.medium} fontSize={13} fill={ink.success}>
+        Deployed in 4s
+      </text>
+      <text x={328} y={197} textAnchor="end" fontFamily={easFont.mono.regular} fontSize={12} fill={ink.success}>
+        eas deploy
       </text>
     </Svg>
   );

@@ -7,7 +7,9 @@ name: PR Previews
 #   no matching dev build        -> build a new dev client first, then publish
 # Either way, a GitHub comment lands on the PR with install links and QR codes.
 #
-# Covers three targets: Android device, iOS device, and iOS simulator.
+# Covers three native targets: Android device, iOS device, and iOS simulator.
+# Web skips the fingerprint entirely and goes straight to an EAS Hosting
+# preview deployment, aliased to the PR number so the URL survives new pushes.
 on:
   pull_request:
     branches: ['*']
@@ -26,6 +28,8 @@ on:
       - package.json
       - package-lock.json
       - eas.json
+      - app.config.ts
+      - metro.config.js
       - .eas/workflows/pr-previews.yml
       - '!**/*.md'
 
@@ -175,6 +179,22 @@ jobs:
       branch: ${{ github.event.pull_request.head.ref }}
       message: 'PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}'
 
+  # --- Web: export and deploy a preview to EAS Hosting. ---
+  #
+  # No fingerprint gate: a web bundle has no native runtime to match, so every
+  # push redeploys. Not `prod`, so production keeps whatever main last shipped.
+  # The alias pins one URL per PR; a new push repoints it rather than minting a
+  # fresh hostname a reviewer has to go find in the comment again.
+  deploy_web:
+    name: Deploy web preview
+    type: deploy
+    environment: development
+    env:
+      APP_VARIANT: development
+    params:
+      prod: false
+      alias: pr-${{ github.event.pull_request.number }}
+
   # --- Report back. ---
   #
   # `after` (not `needs`) so the comment still posts when a leg failed or was
@@ -189,5 +209,6 @@ jobs:
       - ios_simulator_development_build
       - publish_android_update
       - publish_ios_update
+      - deploy_web
     params:
-      message: 'Dev client previews for this PR. Scan a QR code to install, or open the update on branch `${{ github.event.pull_request.head.ref }}` from your dev client launcher.'
+      message: 'Previews for this PR. Scan a QR code to install a dev client, open the update on branch `${{ github.event.pull_request.head.ref }}` from your dev client launcher, or open the web deployment below.'

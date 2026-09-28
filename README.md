@@ -118,7 +118,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 
 | File | Trigger | What it does |
 | --- | --- | --- |
-| `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
+| `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, deploys a web preview to EAS Hosting aliased `pr-<number>`, comments install links and the web URL on the PR |
 | `staging.yml` | Push to `staging` | Preview build to TestFlight and Play internal, or an OTA update on `preview` |
 | `production.yml` | Push to `main` | Store build and App Store submission, or an OTA update on `production` at 100% |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |

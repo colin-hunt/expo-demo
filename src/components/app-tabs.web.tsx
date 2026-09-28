@@ -13,7 +13,8 @@ import { Text } from '@/components/ui/text';
 
 /**
  * The web tab bar. `NativeTabs` has no web renderer, so the same four tabs are
- * drawn here as a bar of links pinned to the top of the page.
+ * drawn here as a bar of links pinned to the top of the page, plus the web-only
+ * EAS bento page. A route with no trigger here is not rendered at all.
  */
 export default function AppTabs() {
   return (
@@ -33,6 +34,9 @@ export default function AppTabs() {
           </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
             <TabButton>Settings</TabButton>
+          </TabTrigger>
+          <TabTrigger name="eas" href="/eas" asChild>
+            <TabButton>EAS</TabButton>
           </TabTrigger>
         </WebTabList>
       </TabList>

@@ -59,6 +59,14 @@ packing.
 - **Channels** — swaps the `expo-channel-name` request header at runtime, so one
   production install can pull staging's updates off `preview` and go back again.
 
+### EAS bento (web only)
+
+`/eas` is a bento grid of EAS products, one tile per product, each linking to a
+stub page at `/eas/<product>`. It is reached from the **EAS** entry in the web
+tab bar. The route group redirects to `/` on iOS and Android and is never in the
+native tab bar. The product list and tile placement live in
+`src/constants/eas-products.ts`.
+
 ## App variants
 
 Three builds install side by side on one device. Each has its own bundle

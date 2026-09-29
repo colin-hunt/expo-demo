@@ -82,8 +82,9 @@ function Tile({
   const showArt =
     !!product.art &&
     (product.art.kind === 'drawn' ? tileHeight >= 130 : tileHeight >= (shape === 'wide' ? 150 : 220) && shape !== 'cell');
-  // In a single cell the art takes the badge's place; it carries the glyph itself.
-  const showBadge = !(showArt && shape === 'cell');
+  // Where the art sits above the name, it takes the badge's place; the drawn
+  // cards carry their own glyph and the badge would only crowd them.
+  const showBadge = !(showArt && (shape === 'cell' || shape === 'tall'));
   const nameVariant =
     shape === 'hero' && layout === 'large'
       ? 'display'
@@ -136,7 +137,7 @@ function Illustration({ product, shape }: { product: EasProduct; shape: Shape })
     hero: { top: '8%', left: '6%', right: '6%', height: '54%' },
     block: { top: '8%', left: '42%', right: '6%', height: '58%' },
     wide: { top: '10%', bottom: '10%', right: '5%', width: '44%' },
-    tall: { top: '14%', left: '8%', right: '8%', height: '40%' },
+    tall: { top: '9%', left: '8%', right: '8%', height: '50%' },
     cell: { top: '10%', left: '10%', right: '10%', height: '42%' },
   }[shape];
 

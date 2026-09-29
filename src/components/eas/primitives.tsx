@@ -142,3 +142,52 @@ export function GlyphBadge({ name, size = 40 }: { name: EasGlyph; size?: number 
     </View>
   );
 }
+
+/** A pull quote: hairline rule on the left, one paragraph per line. */
+export function Quote({ lines }: { lines: string[] }) {
+  const { color, space } = useEasTheme();
+  return (
+    <View
+      style={{
+        borderLeftWidth: 2,
+        borderLeftColor: color.hairline,
+        paddingLeft: space[5],
+        gap: space[3],
+      }}>
+      {lines.map((line, i) => (
+        <EasText key={i} variant="body" tone="secondary">
+          {line}
+        </EasText>
+      ))}
+    </View>
+  );
+}
+
+/** A row that opens a route or an external URL. Used for lists of items. */
+export function LinkRow({ label, href }: { label: string; href: Href }) {
+  const { color, space, motion } = useEasTheme();
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        style={asViewStyle({
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingVertical: space[4],
+          paddingHorizontal: space[5],
+          backgroundColor: hovered ? color.surfaceHover : 'transparent',
+          transitionProperty: 'background-color',
+          transitionDuration: motion.duration,
+          transitionTimingFunction: motion.ease,
+        })}>
+        <EasText variant="subheading">{label}</EasText>
+        <View style={{ transform: [{ rotate: '180deg' }] }}>
+          <Glyph name="chevron-left" size={18} color={color.textTertiary} />
+        </View>
+      </Pressable>
+    </Link>
+  );
+}

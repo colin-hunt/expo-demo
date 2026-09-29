@@ -3,39 +3,12 @@ import type { TextStyle } from 'react-native';
 import { useTheme } from '@/components/theme-provider';
 
 /**
- * The visual system for the web-only EAS pages. Mirrors expo.dev: the
- * `@expo/styleguide-base` themes over the Radix slate scale, Inter with tight
- * tracking, JetBrains Mono eyebrows, large radii, no borders, no shadows.
+ * The visual system for the web-only EAS pages. Type, spacing, and radii
+ * follow expo.dev; the palette is the clean neutral one Apple's product pages
+ * use: white cards on light grey, near-black cards on pure black, one blue.
  * Everything under `src/components/eas/` and `src/app/(eas)/` reads from here
  * and nowhere else.
  */
-
-const slate = {
-  light: {
-    1: '#fcfcfd',
-    2: '#f9f9fb',
-    3: '#f0f0f3',
-    4: '#e8e8ec',
-    5: '#e0e1e6',
-    6: '#d9d9e0',
-    9: '#8b8d98',
-    10: '#80838d',
-    11: '#60646c',
-    12: '#1c2024',
-  },
-  dark: {
-    1: '#111113',
-    2: '#18191b',
-    3: '#212225',
-    4: '#272a2d',
-    5: '#2e3135',
-    6: '#363a3f',
-    9: '#696e77',
-    10: '#777b84',
-    11: '#b0b4ba',
-    12: '#edeef0',
-  },
-} as const;
 
 export type EasColors = {
   page: string;
@@ -54,32 +27,32 @@ export type EasColors = {
 
 export const easColor: Record<'light' | 'dark', EasColors> = {
   light: {
-    page: '#ffffff',
-    surface: slate.light[2],
-    surfaceRaised: slate.light[3],
-    surfaceHover: slate.light[4],
-    text: slate.light[12],
-    textSecondary: slate.light[11],
-    textTertiary: slate.light[10],
-    hairline: slate.light[6],
-    accent: '#0d74ce',
-    accentSoft: '#e6f4fe',
+    page: '#f5f5f7',
+    surface: '#ffffff',
+    surfaceRaised: '#f5f5f7',
+    surfaceHover: '#fbfbfd',
+    text: '#1d1d1f',
+    textSecondary: '#6e6e73',
+    textTertiary: '#86868b',
+    hairline: '#d2d2d7',
+    accent: '#0066cc',
+    accentSoft: '#e8f2ff',
     ink: '#000000',
     onInk: '#ffffff',
   },
   dark: {
-    page: '#0c0d0e',
-    surface: slate.dark[2],
-    surfaceRaised: slate.dark[3],
-    surfaceHover: slate.dark[4],
-    text: slate.dark[12],
-    textSecondary: slate.dark[11],
-    textTertiary: slate.dark[10],
-    hairline: slate.dark[6],
-    accent: '#70b8ff',
-    accentSoft: '#0d2847',
-    ink: '#ffffff',
-    onInk: '#0c0d0e',
+    page: '#000000',
+    surface: '#1d1d1f',
+    surfaceRaised: '#2d2d30',
+    surfaceHover: '#232326',
+    text: '#f5f5f7',
+    textSecondary: '#a1a1a6',
+    textTertiary: '#6e6e73',
+    hairline: '#424245',
+    accent: '#2997ff',
+    accentSoft: '#0b2a4a',
+    ink: '#f5f5f7',
+    onInk: '#000000',
   },
 };
 

@@ -68,7 +68,8 @@ iOS and Android and is never in the native tab bar.
 
 These pages do not use the app theme. They follow expo.dev instead, through a
 small design system in `src/components/eas/`: `design.ts` holds the tokens
-(Radix slate palette, Inter and JetBrains Mono, radii, spacing, breakpoints),
+(neutral black-and-white palette, Inter and JetBrains Mono, radii, spacing,
+breakpoints),
 `primitives.tsx` the pieces built from them, `icons.tsx` the product glyphs,
 `art.tsx` the illustrations drawn from the tokens where expo.dev has no
 transparent artwork that fits a tile. Store and IDE marks under `assets/images/eas/logos`

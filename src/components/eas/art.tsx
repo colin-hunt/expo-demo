@@ -114,7 +114,7 @@ function AppIcon({ source, bleed, size }: AppIconSource & { size: number }) {
         height: size,
         borderRadius: radius,
         overflow: 'hidden',
-        backgroundColor: bleed ? 'transparent' : scheme === 'dark' ? color.surfaceRaised : color.page,
+        backgroundColor: bleed ? 'transparent' : scheme === 'dark' ? color.surfaceRaised : color.surface,
         borderWidth: bleed ? 0 : 1,
         borderColor: color.hairline,
         alignItems: 'center',
@@ -134,14 +134,14 @@ function AppIcon({ source, bleed, size }: AppIconSource & { size: number }) {
 function useInk() {
   const { color, scheme } = useEasTheme();
   return {
-    node: scheme === 'dark' ? color.surfaceRaised : color.page,
+    node: scheme === 'dark' ? color.surfaceRaised : color.surface,
     stroke: color.hairline,
     text: color.text,
     muted: color.textTertiary,
     accent: color.accent,
     accentSoft: color.accentSoft,
-    success: scheme === 'dark' ? '#3dd68c' : '#218358',
-    successSoft: scheme === 'dark' ? '#132d21' : '#e6f6eb',
+    success: scheme === 'dark' ? '#30d158' : '#1f8a3b',
+    successSoft: scheme === 'dark' ? '#0f2d19' : '#e8f7ec',
   };
 }
 

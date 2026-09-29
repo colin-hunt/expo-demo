@@ -75,7 +75,7 @@ transparent artwork that fits a tile. Store and IDE marks under `assets/images/e
 are Apple's and Google's; the App Store and Google Play SVGs are public domain
 on Wikimedia Commons, the Android Studio icon is CC BY 2.5, and the Xcode icon
 is Apple's app icon.
-The product list, copy, commands, illustrations, and tile placement per layout
+The product list, illustrations, and tile placement per layout
 live in `src/constants/eas-products.ts`. A product page is one line:
 `<ProductPage slug="build" />` with the demo as children.
 

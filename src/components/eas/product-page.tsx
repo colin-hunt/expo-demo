@@ -2,13 +2,13 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { Art } from './art';
 import { layoutForWidth, useEasTheme } from './design';
-import { EasText, Pill, Surface, Terminal } from './primitives';
+import { EasText, Pill, Surface } from './primitives';
 import { findEasProduct, type EasProductSlug } from '@/constants/eas-products';
 import { useMarkInteractive } from '@/hooks/use-mark-interactive';
 
 /**
- * The leaf page shell. Header, command, and illustration come from the product
- * record; the demo itself goes in `children`.
+ * The leaf page shell. Header and illustration come from the product record;
+ * the demo itself goes in `children`.
  */
 export function ProductPage({
   slug,
@@ -48,12 +48,7 @@ export function ProductPage({
           </EasText>
         </View>
         <EasText variant={layout === 'small' ? 'title' : 'display'}>{product.name}</EasText>
-        <EasText variant="body" tone="secondary" style={{ fontSize: 18, lineHeight: 28 }}>
-          {product.tagline}
-        </EasText>
       </View>
-
-      <Terminal command={product.command} />
 
       {product.art ? (
         <Surface style={{ padding: space[8], alignItems: 'center' }}>

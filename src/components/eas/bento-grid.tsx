@@ -84,10 +84,6 @@ function Tile({
     (product.art.kind === 'drawn' ? tileHeight >= 130 : tileHeight >= (shape === 'wide' ? 150 : 220) && shape !== 'cell');
   // In a single cell the art takes the badge's place; it carries the glyph itself.
   const showBadge = !(showArt && shape === 'cell');
-  // A one-column tile wraps the tagline onto four lines or so; below this
-  // height it would only fit clipped, so it is dropped rather than truncated.
-  const showTagline =
-    layout !== 'small' && shape !== 'cell' && tileHeight >= (shape === 'tall' ? 400 : 200);
   const nameVariant =
     shape === 'hero' && layout === 'large'
       ? 'display'
@@ -120,14 +116,9 @@ function Tile({
         })}>
         {showArt ? <Illustration product={product} shape={shape} /> : null}
         {showBadge ? <GlyphBadge name={product.slug} size={dense ? 32 : 40} /> : <View />}
-        <View style={{ gap: space[1], maxWidth: textWidth }}>
-          <EasText variant={nameVariant}>{product.name}</EasText>
-          {showTagline ? (
-            <EasText variant="body" tone="secondary" numberOfLines={shape === 'tall' ? 4 : 3}>
-              {product.tagline}
-            </EasText>
-          ) : null}
-        </View>
+        <EasText variant={nameVariant} style={{ maxWidth: textWidth }}>
+          {product.name}
+        </EasText>
       </Pressable>
     </Link>
   );

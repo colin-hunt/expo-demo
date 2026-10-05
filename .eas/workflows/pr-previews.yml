@@ -115,15 +115,13 @@ jobs:
     params:
       platform: ios
       profile: development
-      # Regenerates the ad hoc profile so devices registered since the last
-      # build can install it. Needs an App Store Connect API key attached to
-      # the development bundle id (lol.cloin.expodemo.dev), or the job dies in
-      # "Resolve build configuration". Only runs when a new build is made: a
-      # reused build keeps its old profile, so after registering a device with
-      # no native change pending, build once by hand with
-      # `eas build -p ios --profile development --refresh-ad-hoc-provisioning-profile`.
+      # NOTE: `refresh_ad_hoc_provisioning_profile: true` belongs here, but it
+      # needs an App Store Connect API key for builds, and the development
+      # bundle id (lol.cloin.expodemo.dev) has neither a build key nor a submit
+      # key attached. Without one the job dies in "Resolve build
+      # configuration". Attach an ASC key to that bundle id, then turn it back
+      # on so newly registered devices get picked up automatically.
       # https://docs.expo.dev/build/internal-distribution/#automation-on-ci-optional
-      refresh_ad_hoc_provisioning_profile: true
       message: 'PR #${{ github.event.pull_request.number }}'
 
   ios_simulator_development_build:

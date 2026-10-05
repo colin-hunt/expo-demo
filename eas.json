@@ -48,6 +48,12 @@
         "bundleIdentifier": "lol.cloin.expodemo",
         "ascAppId": "6806141811"
       }
+    },
+    "preview": {
+      "extends": "production",
+      "android": {
+        "track": "internal"
+      }
     }
   }
 }

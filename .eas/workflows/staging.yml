@@ -84,7 +84,9 @@ jobs:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       # Submit profile, not a build profile — it only supplies the ascAppId.
       profile: production
-      changelog: 'staging ${{ github.sha }}'
+      # Every build in App Store Connect shows up in the review picker; this marks
+      # preview-channel builds so one is never submitted for release.
+      changelog: 'PREVIEW, do not submit for review. staging ${{ github.sha }}'
 
   play_internal:
     name: Distribute Android to Play internal testing

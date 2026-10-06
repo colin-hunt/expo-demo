@@ -4,16 +4,10 @@ name: production-deploy
 #   native changed   -> new production build -> App Store Connect (iOS) /
 #                       Play production track (Android)
 #   native unchanged -> OTA update on the "production" channel at 100%
-# The web build is deployed to production EAS Hosting on every merge.
-#
-# iOS lands in App Store Connect (and so TestFlight); submitting it for App
-# Store review is still a manual step there. Android goes to the production
-# track per `submit.production` in eas.json and goes live once Google approves
-# it, unless Managed publishing is turned on in Play Console.
 #
 # get-build looks for a `production` build. staging-deploy builds the
-# `preview` profile, so its store binaries are never mistaken for a release
-# — otherwise this workflow would find one, conclude the native work was done,
+# `preview` profile, so its TestFlight binary is never mistaken for a release
+# — otherwise this workflow would find it, conclude the native work was done,
 # and skip both the build and the submission while still publishing an update
 # nothing in the store could run.
 #
@@ -102,12 +96,6 @@ jobs:
       profile: production
 
   # --- Native unchanged: ship JS over the air ---
-  #
-  # Decided per platform, so a native change on one side doesn't hold back the
-  # other side's update.
-  #
-  # rollout_percentage omitted on purpose: it defaults to 100, and leaving it
-  # out publishes a plain update with no rollout record to unwind.
 
   publish_ios_update:
     name: Publish iOS update to all users
@@ -116,21 +104,10 @@ jobs:
     if: ${{ needs.get_ios_build.outputs.build_id }}
     environment: production
     params:
+      # rollout_percentage omitted on purpose: it defaults to 100, and leaving
+      # it out publishes a plain update with no rollout record to unwind.
       platform: ios
       channel: production
-
-  # --- Web: every merge, no fingerprint needed ---
-  #
-  # Production EAS Hosting deployment. Also serves the privacy policy at
-  # /privacy, which is the URL given to the App Store and Google Play.
-  deploy_web:
-    name: Deploy the web build to production
-    type: deploy
-    environment: production
-    env:
-      APP_VARIANT: production
-    params:
-      prod: true
 
   publish_android_update:
     name: Publish Android update to all users
@@ -141,3 +118,12 @@ jobs:
     params:
       platform: android
       channel: production
+
+  deploy_web:
+    name: Deploy the web build to production
+    type: deploy
+    environment: production
+    env:
+      APP_VARIANT: production
+    params:
+      prod: true

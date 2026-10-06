@@ -5,7 +5,6 @@ export default function Layout() {
     <TabStack
       screens={[
         rootScreen("settings", "Settings"),
-        // Also the public privacy policy URL on the web build: /privacy.
         { name: "privacy", title: "Privacy Policy", modal: false },
         // Pushed from the Developer section at the bottom of Settings. These
         // two drive the expo-updates demo — channel surfing and the update

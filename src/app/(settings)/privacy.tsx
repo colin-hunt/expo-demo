@@ -5,8 +5,6 @@ import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
-// Served at /privacy on the web build, which is the URL given to the App Store
-// and Google Play. Keep it in step with what the app actually collects.
 const LAST_UPDATED = "October 5, 2026";
 const CONTACT = "colin@cloin.lol";
 
@@ -102,7 +100,6 @@ const SECTIONS: { heading: string; body: Block[] }[] = [
 export default function PrivacyScreen() {
   const { colors, spacing } = useTheme();
 
-  // Static text, usable on mount.
   useMarkInteractive();
 
   return (

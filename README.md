@@ -59,6 +59,11 @@ packing.
 - **Channels** — swaps the `expo-channel-name` request header at runtime, so one
   production install can pull staging's updates off `preview` and go back again.
 
+Both screens come from
+[`react-native-ota-debug-screens`](https://github.com/colin-hunt/react-native-ota-debug-screens).
+The route files only theme them and pass in the channels testers may switch
+to — change that list in `src/app/(settings)/developer/channel.tsx`.
+
 ## App variants
 
 Three builds install side by side on one device. Each has its own bundle

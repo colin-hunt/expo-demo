@@ -5,6 +5,7 @@ export default function Layout() {
     <TabStack
       screens={[
         rootScreen("settings", "Settings"),
+        { name: "privacy", title: "Privacy Policy", modal: false },
         // Pushed from the Developer section at the bottom of Settings. These
         // two drive the expo-updates demo — channel surfing and the update
         // lifecycle — and are deliberately kept out of the tab bar.

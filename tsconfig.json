@@ -2,6 +2,17 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // React Native 0.87 made the Strict TypeScript API the default. Expo's own
+    // web type augmentation (expo/types/react-native-web.d.ts) widens the
+    // exported `ViewStyle` interface with CSS-only values such as
+    // `position: "fixed"` and `cursor`, but the strict component props are
+    // built from an internal style type the augmentation cannot reach — so
+    // every `style?: ViewStyle` prop in this app stops type-checking, and
+    // `TabTriggerSlotProps` from expo-router/ui no longer matches `Pressable`'s
+    // ref. Both are upstream, and this is the opt-out React Native ships for
+    // the transition. It is removed after 0.88, so drop this line once the
+    // SDK 58 releases fix their types.
+    "customConditions": ["react-native", "react-native-legacy-deep-imports"],
     "paths": {
       "@/*": [
         "./src/*"

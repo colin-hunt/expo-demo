@@ -148,6 +148,7 @@ export default function SettingsScreen() {
       <FieldGroup.Section title="About">
         <InfoRow label="App" value="Baggins" />
         <InfoRow label="Version" value={Constants.expoConfig?.version ?? "1.0.0"} />
+        <NavRow label="Privacy Policy" onPress={() => router.push("/privacy")} />
       </FieldGroup.Section>
 
       {/* Neither screen is part of packing. They demonstrate how this build gets

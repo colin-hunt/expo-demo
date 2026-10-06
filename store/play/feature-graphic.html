@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@500;600&display=block" rel="stylesheet">
+<style>
+  :root {
+    --forest: #3d6e4a;
+    --forest-deep: #2f5739;
+    --paper: #f7f5f1;
+    --ink: #1c1b18;
+    --muted: #6a6660;
+    --border: #dcd7cc;
+    --ocean: #2c6e91;
+    --sky: #4a90b8;
+    --marigold: #b8842a;
+    --slate: #5c6b7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    background: radial-gradient(120% 140% at 0% 0%, #4a7f57 0%, var(--forest) 45%, var(--forest-deep) 100%);
+    font-family: 'Inter', sans-serif;
+    color: var(--paper);
+    position: relative;
+  }
+  .copy { position: absolute; left: 88px; top: 0; bottom: 0; width: 420px; display: flex; flex-direction: column; justify-content: center; }
+  .word { font-family: 'Fraunces', serif; font-weight: 600; font-size: 92px; letter-spacing: -2px; line-height: 1; }
+  .tag-line { margin-top: 22px; font-size: 30px; font-weight: 500; line-height: 1.25; color: rgba(247,245,241,0.92); }
+
+  .card {
+    position: absolute; right: 88px; top: 70px; width: 380px; height: 360px;
+    background: var(--paper); border-radius: 28px; padding: 26px 28px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.28), 0 6px 14px rgba(0,0,0,0.12);
+    transform: rotate(2.5deg);
+    color: var(--ink);
+  }
+  .trip { font-family: 'Fraunces', serif; font-weight: 600; font-size: 28px; }
+  .chips { display: flex; gap: 8px; margin-top: 14px; }
+  .chip { font-size: 15px; font-weight: 600; color: #fff; padding: 6px 14px; border-radius: 999px; }
+  .rows { margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; align-items: center; gap: 14px; font-size: 19px; font-weight: 500; }
+  .box { width: 26px; height: 26px; border-radius: 8px; border: 2.5px solid var(--border); flex: none; }
+  .box.done { background: var(--forest); border-color: var(--forest); position: relative; }
+  .box.done::after {
+    content: ''; position: absolute; left: 7px; top: 2px; width: 7px; height: 13px;
+    border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg);
+  }
+  .row.done span { color: var(--muted); text-decoration: line-through; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; margin-left: auto; flex: none; }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="word">Baggins</div>
+    <div class="tag-line">Tag your things once.<br>Every trip packs itself.</div>
+  </div>
+
+  <div class="card">
+    <div class="trip">Lisbon, May</div>
+    <div class="chips">
+      <span class="chip" style="background: var(--ocean)">Beach</span>
+      <span class="chip" style="background: var(--slate)">Work</span>
+      <span class="chip" style="background: var(--sky)">Air Travel</span>
+    </div>
+    <div class="rows">
+      <div class="row done"><div class="box done"></div><span>Swimsuit</span><div class="dot" style="background: var(--ocean)"></div></div>
+      <div class="row done"><div class="box done"></div><span>Sunscreen</span><div class="dot" style="background: var(--ocean)"></div></div>
+      <div class="row"><div class="box"></div><span>Laptop</span><div class="dot" style="background: var(--slate)"></div></div>
+      <div class="row"><div class="box"></div><span>Travel pillow</span><div class="dot" style="background: var(--sky)"></div></div>
+      <div class="row"><div class="box"></div><span>Passport</span><div class="dot" style="background: var(--sky)"></div></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -41,6 +41,14 @@
         }
       ],
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class io.github.expo.** { *; }\n-keep class expo.modules.v2.** { *; }\n-keep class expo.modules.ExpoModulesV2ModuleList { *; }\n-keep class * extends io.github.expo.modules.v2.Module { *; }\n-keepclassmembers class * { @io.github.expo.kolibri.CalledFromNative *; }\n-keep @io.github.expo.modules.v2.Record class * { *; }\n-keep enum expo.modules.** { *; }"
+          }
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#3d6e4a",

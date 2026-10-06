@@ -1,6 +1,6 @@
 import { getDb } from "../index";
 
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 type Row = Record<string, unknown>;
 
@@ -48,7 +48,7 @@ const COLUMN_DEFAULTS: Record<string, Record<string, unknown>> = {
 const TABLE_COLUMNS: Record<keyof BackupFile["tables"], string[]> = {
   tags: ["slug", "display_name", "description", "emoji", "color", "is_system", "archived", "created_at", "last_used_at"],
   tag_implications: ["source_tag", "implied_tag"],
-  items: ["id", "name", "notes", "default_quantity", "per_day", "archived", "created_at", "updated_at"],
+  items: ["id", "name", "notes", "photo_uri", "default_quantity", "per_day", "archived", "created_at", "updated_at"],
   item_tags: ["item_id", "tag_slug"],
   trips: ["id", "name", "start_date", "end_date", "completed_at", "locked_at", "created_at", "updated_at"],
   trip_tags: ["trip_id", "tag_slug"],

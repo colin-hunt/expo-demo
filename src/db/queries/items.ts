@@ -59,6 +59,8 @@ export async function getItemTags(id: string): Promise<Tag[]> {
 export async function createItem(input: {
   name: string;
   notes?: string | null;
+  /** A downscaled JPEG as a `data:` URI; null or omitted means no photo. */
+  photo_uri?: string | null;
   default_quantity?: number;
   /** Amount per trip day; null or omitted means a fixed quantity. */
   per_day?: number | null;
@@ -68,9 +70,10 @@ export async function createItem(input: {
   const id = Crypto.randomUUID();
   const now = Date.now();
   await db.runAsync(
-    `INSERT INTO items (id, name, notes, default_quantity, per_day, archived, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
-    id, input.name, input.notes ?? null, input.default_quantity ?? 1, input.per_day ?? null, now, now
+    `INSERT INTO items (id, name, notes, photo_uri, default_quantity, per_day, archived, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    id, input.name, input.notes ?? null, input.photo_uri ?? null,
+    input.default_quantity ?? 1, input.per_day ?? null, now, now
   );
   for (const slug of input.tag_slugs ?? []) {
     await db.runAsync("INSERT OR IGNORE INTO item_tags (item_id, tag_slug) VALUES (?, ?)", id, slug);
@@ -81,6 +84,8 @@ export async function createItem(input: {
 export async function updateItem(id: string, patch: {
   name?: string;
   notes?: string | null;
+  /** Pass null to clear the photo; omit to leave it unchanged. */
+  photo_uri?: string | null;
   default_quantity?: number;
   /** Pass null to clear per-day scaling; omit to leave it unchanged. */
   per_day?: number | null;
@@ -94,9 +99,10 @@ export async function updateItem(id: string, patch: {
   const nextPerDay = patch.per_day === undefined ? cur.per_day : patch.per_day;
   const nextQuantity = patch.default_quantity ?? cur.default_quantity;
   await db.runAsync(
-    `UPDATE items SET name = ?, notes = ?, default_quantity = ?, per_day = ?, archived = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE items SET name = ?, notes = ?, photo_uri = ?, default_quantity = ?, per_day = ?, archived = ?, updated_at = ? WHERE id = ?`,
     patch.name ?? cur.name,
     patch.notes === undefined ? cur.notes : patch.notes,
+    patch.photo_uri === undefined ? cur.photo_uri : patch.photo_uri,
     nextQuantity,
     nextPerDay,
     patch.archived ?? cur.archived,

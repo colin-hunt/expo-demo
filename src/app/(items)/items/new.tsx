@@ -2,6 +2,7 @@ import { FieldGroup } from "@expo/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
+import { PhotoSection } from "@/components/item-photo";
 import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
 import {
@@ -18,6 +19,7 @@ export default function NewItemScreen() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
   const [qty, setQty] = useState("1");
   // null = fixed quantity; a string = an amount per trip day.
   const [perDay, setPerDay] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export default function NewItemScreen() {
     await createItem({
       name: name.trim(),
       notes: notes.trim() || null,
+      photo_uri: photo,
       default_quantity: parsedQty,
       per_day: perDay === null ? null : parsePerDay(perDay),
       tag_slugs: tags,
@@ -46,6 +49,8 @@ export default function NewItemScreen() {
         <TextField label="Name" onChangeText={setName} autoFocus placeholder="Toothbrush" />
         <TextField label="Notes" onChangeText={setNotes} multiline numberOfLines={3} />
       </FieldGroup.Section>
+
+      <PhotoSection photo={photo} onPhoto={setPhoto} />
 
       <QuantitySection quantity={qty} onQuantity={setQty} perDay={perDay} onPerDay={setPerDay} />
 

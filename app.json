@@ -33,6 +33,14 @@
       "expo-sqlite",
       "expo-sharing",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Baggins uses your photo library so an item can carry a picture of the real thing.",
+          "cameraPermission": "Baggins uses the camera so you can photograph an item as you add it.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#3d6e4a",

@@ -21,6 +21,11 @@ CREATE TABLE items (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   notes TEXT,
+  -- A downscaled JPEG held inline as a data: URI, not a path to a file. The
+  -- picker hands back a cache URI the system is free to sweep, expo-file-system
+  -- has no web build, and a blob: URL dies on reload — so the bytes live in the
+  -- row, where they also ride along in the JSON backup for free.
+  photo_uri TEXT,
   default_quantity INTEGER NOT NULL DEFAULT 1,
   -- Amount to pack per trip day. NULL means a fixed quantity that does not
   -- scale with trip length; see src/domain/quantity.ts.

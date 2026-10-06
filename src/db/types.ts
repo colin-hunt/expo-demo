@@ -14,6 +14,8 @@ export type Item = {
   id: string;
   name: string;
   notes: string | null;
+  /** A downscaled JPEG as a `data:` URI, or null when the item has no photo. */
+  photo_uri: string | null;
   /** Fixed quantity, and the fallback when per_day cannot be applied. */
   default_quantity: number;
   /** Amount per trip day; null means this item does not scale with trip length. */

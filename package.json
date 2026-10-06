@@ -15,6 +15,8 @@
     "expo-file-system": "~58.0.0",
     "expo-font": "~58.0.2",
     "expo-haptics": "~58.0.5",
+    "expo-image-manipulator": "~58.0.13",
+    "expo-image-picker": "~58.0.10",
     "expo-insights": "~58.0.11",
     "expo-linking": "~58.0.11",
     "expo-observe": "~58.0.13",

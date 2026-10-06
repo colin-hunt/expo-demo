@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView } from "react-native";
 
+import { ItemThumb } from "@/components/item-photo";
 import { TagChip } from "@/components/tag-chip";
 import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
@@ -92,6 +93,7 @@ export default function ItemsIndex() {
             <SwipeToDelete onDelete={() => remove(item)}>
               <Row
                 title={item.name}
+                leading={item.photo_uri ? <ItemThumb photo={item.photo_uri} /> : undefined}
                 subtitle={item.tags.map((t) => t.display_name).join(", ") || undefined}
                 value={
                   isPerDay(item)

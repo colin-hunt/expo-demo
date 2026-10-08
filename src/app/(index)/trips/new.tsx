@@ -1,5 +1,6 @@
 import { FieldGroup } from "@expo/ui";
 import { useRouter } from "expo-router";
+import { Observe } from "expo-observe";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { createTrip } from "@/db/queries/trips";
 import { formatDays, tripDays } from "@/domain/quantity";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function NewTripScreen() {
   const router = useRouter();
@@ -23,6 +25,9 @@ export default function NewTripScreen() {
   const [end, setEnd] = useState<Date | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // A form with nothing to load — usable on mount.
+  useMarkInteractive();
 
   const inverted = !!start && !!end && end.getTime() < start.getTime();
   const days = inverted ? null : tripDays(start?.getTime() ?? null, end?.getTime() ?? null);
@@ -38,8 +43,12 @@ export default function NewTripScreen() {
         end_date: end?.getTime() ?? null,
         tag_slugs: tags,
       });
+      Observe.logEvent("trip.created", {
+        attributes: { tagCount: tags.length, hasDates: !!start && !!end },
+      });
       router.replace(`/trips/${id}`);
     } catch (e: any) {
+      Observe.reportError(e);
       setErr(e.message ?? "Failed");
       setSubmitting(false);
     }

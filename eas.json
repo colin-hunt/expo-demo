@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 21.1.0",
+    "version": ">= 22.0.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -34,7 +34,8 @@
       "environment": "preview",
       "env": {
         "APP_VARIANT": "preview"
-      }
+      },
+      "uploadSourceMaps": true
     },
     "production": {
       "autoIncrement": true,
@@ -42,7 +43,8 @@
       "environment": "production",
       "env": {
         "APP_VARIANT": "production"
-      }
+      },
+      "uploadSourceMaps": true
     }
   },
   "submit": {

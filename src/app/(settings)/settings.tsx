@@ -1,5 +1,6 @@
 import { FieldGroup, Icon, Text } from "@expo/ui";
 import Constants from "expo-constants";
+import { Observe } from "expo-observe";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Platform } from "react-native";
@@ -63,11 +64,13 @@ export default function SettingsScreen() {
     setStatus({ kind: "busy", message: "Preparing export…" });
     try {
       const r = await saveBackup();
+      Observe.logEvent("backup.exported");
       setStatus({
         kind: "success",
         message: r.downloaded ? "Backup downloaded." : "Backup ready — share or save the file.",
       });
     } catch (e: any) {
+      Observe.reportError(e);
       setStatus({ kind: "error", message: `Export failed: ${e?.message ?? String(e)}` });
     }
   }
@@ -94,12 +97,14 @@ export default function SettingsScreen() {
 
       setStatus({ kind: "busy", message: "Restoring…" });
       const counts = await applyBackup(data);
+      Observe.logEvent("backup.imported", { attributes: counts });
       setStatus({
         kind: "success",
         message: `Restored ${counts.tags} tags, ${counts.items} items, ${counts.trips} trips.`,
       });
       router.replace("/");
     } catch (e: any) {
+      Observe.reportError(e);
       setStatus({ kind: "error", message: `Import failed: ${e?.message ?? String(e)}` });
     }
   }

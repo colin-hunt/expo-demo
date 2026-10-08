@@ -3,6 +3,7 @@ import {
   DefaultTheme,
   ThemeProvider as RNTheme,
 } from "expo-router/react-navigation";
+import { Observe } from "expo-observe";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Appearance, Platform, useColorScheme } from "react-native";
 import { THEME, SPACING, RADIUS, type ThemeColors } from "@/constants/theme";
@@ -62,6 +63,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const scheme: "light" | "dark" =
     mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
   const colors = THEME[scheme];
+
+  // The only global attributes the app sets, so they live here. Each call
+  // replaces the whole set rather than merging into it.
+  useEffect(() => {
+    Observe.setGlobalAttributes({ theme_mode: mode, color_scheme: scheme });
+  }, [mode, scheme]);
 
   const value = useMemo(
     () => ({ scheme, mode, setMode, colors, spacing: SPACING, radius: RADIUS }),

@@ -2,7 +2,8 @@ name: testflight-feedback-to-github
 
 # A TestFlight tester takes a screenshot and sends feedback ->
 # App Store Connect fires a beta_feedback event -> this workflow opens a
-# GitHub issue on colin-hunt/expo-demo with the screenshot attached.
+# GitHub issue on colin-hunt/expo-demo with the screenshot attached. Crash
+# reports are handled by testflight-crash.yml.
 #
 # Requires (one-time setup):
 #   1. App Store Connect connected to the project in the EAS dashboard:

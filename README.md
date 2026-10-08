@@ -162,6 +162,28 @@ Settings has JSON export and import for the whole database. The backup format
 key is `packlist-backup`, kept from before the app was renamed so existing
 backup files still import.
 
+## Known workarounds
+
+### R8 is off for Android release builds
+
+`app.json` sets `expo-build-properties` → `android.enableMinifyInReleaseBuilds:
+false`. It is temporary.
+
+In SDK 58, R8 strips the classes behind every module written with the Expo
+Modules API 2.0, because `expo-modules-core` ships no keep rules for them.
+Those modules never register in a release build: `expo-crypto` 58.0.5 crashes
+the app on launch (`Cannot find native module 'ExpoCrypto'`) and
+`expo-haptics` 58.0.5 silently does nothing. Debug builds and iOS are not
+affected. The minimal repro, with EAS builds that differ only in R8, is in
+`expo-crypto-android-repro`.
+
+The cost is size: in the repro, R8 off grows the compiled code from 4.5 MB to
+20.2 MB and the APK by about 5 MB.
+
+Remove the `expo-build-properties` entry once a release of
+`expo-modules-core` ships keep rules for API 2.0 modules. Then check an
+Android release build: the app launches, and haptics fire on the trip screen.
+
 ## Learn more
 
 - [Expo documentation](https://docs.expo.dev/)

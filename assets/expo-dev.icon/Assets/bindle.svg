@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+  <defs>
+    <clipPath id="sack">
+      <path d="M408 252 C 300 286, 236 360, 256 452 C 276 548, 378 580, 440 577 C 524 574, 614 532, 619 440 C 624 356, 562 288, 466 252 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(-40,-10)">
+  <!-- stick, over the shoulder -->
+  <line x1="62" y1="598" x2="586" y2="74" stroke="#e8c48c" stroke-width="40" stroke-linecap="round"/>
+    <!-- knot ears -->
+  <path d="M424 244 C 372 206, 330 206, 314 168 C 368 156, 412 178, 438 230 Z" fill="#c4583d"/>
+  <path d="M446 230 C 470 174, 512 148, 566 156 C 552 196, 508 218, 460 246 Z" fill="#c4583d"/>
+  <!-- sack -->
+  <path d="M408 252 C 300 286, 236 360, 256 452 C 276 548, 378 580, 440 577 C 524 574, 614 532, 619 440 C 624 356, 562 288, 466 252 Z" fill="#c4583d"/>
+  <g clip-path="url(#sack)" fill="#f7f5f1">
+    <circle cx="330" cy="410" r="17"/><circle cx="404" cy="350" r="17"/><circle cx="486" cy="322" r="17"/>
+    <circle cx="556" cy="398" r="17"/><circle cx="430" cy="440" r="17"/><circle cx="512" cy="484" r="17"/>
+    <circle cx="352" cy="512" r="17"/><circle cx="586" cy="486" r="17"/><circle cx="276" cy="470" r="17"/>
+    <circle cx="440" cy="548" r="17"/><circle cx="566" cy="300" r="17"/><circle cx="300" cy="350" r="17"/>
+  </g>
+  <!-- shading on the sack's lower edge -->
+  <path d="M256 452 C 276 548, 378 580, 440 577 C 524 574, 614 532, 619 440 C 600 520, 520 552, 440 552 C 360 552, 280 526, 256 452 Z" fill="#000" opacity="0.12"/>
+  <!-- knot, wrapped round the stick -->
+  <ellipse cx="438" cy="240" rx="30" ry="24" fill="#a8452e"/>
+  </g>
+</svg>

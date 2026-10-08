@@ -1,0 +1,23 @@
+Baggins builds your packing list for you, so you can stop rewriting the same list every trip.
+
+Here's the idea: tag your stuff once. Your swimsuit is "Beach". Your laptop is "Work". Your passport is "Air Travel". Then when you plan a trip, tag the trip the same way, and Baggins pulls in everything that matches.
+
+Some tags bring friends along. Pick "Beach" and you get "Warm Weather" and "Swimming" too, so the sunscreen and flip flops show up without you asking.
+
+HOW IT WORKS
+• Make a trip and give it a few tags: Beach, City, Ski, Business Trip, whatever fits.
+• Baggins suggests a packing list, grouped by tag.
+• Take out anything you don't need, add anything it missed.
+• Lock the list in, then check items off as they go in the bag.
+
+THE HANDY BITS
+• Starts with 30 tags and about 70 everyday items, so it's useful right away.
+• Add dates and per-day items scale with the trip: five days, five pairs of socks.
+• Add a photo to an item so you know exactly which charger you mean.
+• Make your own tags and items, as specific as you like.
+• Light and dark mode.
+
+PRIVATE BY DEFAULT
+No account, no sign-up, no ads. Your lists live on your phone. Want a backup or a fresh start on a new phone? Export everything to a file and import it later.
+
+Pack once, think less, forget nothing.

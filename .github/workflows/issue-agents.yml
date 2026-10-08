@@ -1,0 +1,75 @@
+name: Issue agents
+
+# The doorbell for the two EAS issue agents. EAS workflows cannot trigger on
+# GitHub issues, so this job turns a label on an issue into an EAS workflow run
+# and does nothing else. All the work happens in EAS:
+#
+#   needs-repro   -> .eas/workflows/issue-repro.yml
+#   assign-agent  -> .eas/workflows/issue-fix.yml
+#
+# Adding a label needs triage access to the repository, so only collaborators
+# can start a run. The agents never add either label themselves, so a run
+# cannot start another one.
+#
+# REQUIRES a repository secret EXPO_TOKEN: an Expo access token for an account
+# that can run workflows on this project (Settings -> Secrets and variables ->
+# Actions).
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  # To comment the run's link on the issue.
+  issues: write
+
+jobs:
+  dispatch:
+    name: Start ${{ github.event.label.name }} for #${{ github.event.issue.number }}
+    if: >-
+      github.event.issue.state == 'open' &&
+      (github.event.label.name == 'needs-repro' || github.event.label.name == 'assign-agent')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      # eas-cli evaluates app.config.ts to find the project, and that needs the
+      # config plugins on disk.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Run the EAS workflow
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          LABEL: ${{ github.event.label.name }}
+          ISSUE: ${{ github.event.issue.number }}
+          REF: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eo pipefail
+          case "$LABEL" in
+            needs-repro)  WORKFLOW=.eas/workflows/issue-repro.yml; WHAT='Issue reproduction running' ;;
+            assign-agent) WORKFLOW=.eas/workflows/issue-fix.yml; WHAT='Issue fix running' ;;
+          esac
+          # --ref runs the workflow from the default branch as it is on GitHub,
+          # rather than uploading this checkout. Repro tests that commit; fix
+          # branches from the commit in the reproduction.
+          npx --yes eas-cli@latest workflow:run "$WORKFLOW" \
+            --ref "$REF" \
+            -F issue="$ISSUE" \
+            --non-interactive \
+            --json > run.json
+          cat run.json
+          URL="$(node -e 'process.stdout.write(require("./run.json").url || "")')"
+
+          # Say on the issue that the label was picked up, and where to watch.
+          gh issue comment "$ISSUE" --body "$WHAT: $URL"
+          echo "$WHAT for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"

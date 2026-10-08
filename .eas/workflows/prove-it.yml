@@ -9,6 +9,10 @@ name: Prove it
 #   /prove-it                         prove the whole PR
 #   /prove-it also check dark mode    anything after the command is extra direction
 #
+# Or by hand, for any PR, from a checkout of its branch that has these files:
+#
+#   eas workflow:run .eas/workflows/prove-it.yml -F pr=91 [-F request='...']
+#
 # The page is built by eas-simulator-evidence
 # (github.com/jacobhammerle/eas-simulator-evidence) and hosted on EAS Hosting
 # at https://expo-demo--pr-<n>-proof.expo.app, overwritten by the next run.
@@ -32,11 +36,21 @@ on:
     types:
       - created
     if: ${{ startsWith(github.event.comment.body, '/prove-it') }}
+  workflow_dispatch:
+    inputs:
+      pr:
+        type: string
+        description: Pull request number. Run from a checkout of its head.
+        default: ''
+      request:
+        type: string
+        description: Extra direction, as if written after /prove-it
+        default: ''
 
 # A second `/prove-it` supersedes the first. A cancelled session still stops
 # at its own cap.
 concurrency:
-  group: prove-it-${{ github.event.pull_request.number }}
+  group: prove-it-${{ github.event.pull_request.number || inputs.pr }}
   cancel_in_progress: true
 
 jobs:
@@ -46,7 +60,10 @@ jobs:
     type: custom
     environment: production
     env:
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ github.event.pull_request.number || inputs.pr || 'none' }}
+      # 'none' means a manual run: whoever can run workflows is trusted.
+      COMMENT: ${{ github.event.comment.body || 'none' }}
+      REQUEST: ${{ inputs.request || 'none' }}
       WORKFLOW_URL: ${{ workflow.url }}
     outputs:
       go: ${{ steps.gate.outputs.go }}
@@ -58,7 +75,8 @@ jobs:
         id: gate
         run: |
           set -eo pipefail
-          node .eas/scripts/prove-it.mjs gate "$PR" "$WORKFLOW_URL" > gate.json
+          if [ "$COMMENT" = "none" ]; then MODE=dispatch; else MODE=comment; fi
+          node .eas/scripts/prove-it.mjs gate "$PR" "$WORKFLOW_URL" "$MODE" > gate.json
           cat gate.json
           f() { node -e 'const j = JSON.parse(require("fs").readFileSync("gate.json", "utf8")); process.stdout.write(String(j[process.argv[1]] ?? ""))' "$1"; }
           set-output go "$(f go)"
@@ -98,7 +116,7 @@ jobs:
     params:
       build_id: ${{ needs.get_build.outputs.build_id }}
       profile: preview-simulator
-      message: 'PR #${{ github.event.pull_request.number }} /prove-it'
+      message: 'PR #${{ github.event.pull_request.number || inputs.pr }} /prove-it'
 
   build:
     name: Build iOS simulator app (if necessary)
@@ -109,7 +127,7 @@ jobs:
     params:
       platform: ios
       profile: preview-simulator
-      message: 'PR #${{ github.event.pull_request.number }} /prove-it'
+      message: 'PR #${{ github.event.pull_request.number || inputs.pr }} /prove-it'
 
   # --- Drive the PR on a simulator, then publish the evidence. ---
   prove:
@@ -120,7 +138,7 @@ jobs:
     environment: production
     runs_on: linux-medium
     env:
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
       BY: ${{ after.gate.outputs.by || 'someone' }}
       REQUEST_B64: ${{ after.gate.outputs.request || 'none' }}
       REPACK_STATUS: ${{ after.repack.status }}
@@ -195,7 +213,7 @@ jobs:
             $EV comment evidence "$URL" \
               --verdict-file out/verdict.txt \
               --title 'Prove it' \
-              --footer "Asked for by @$BY. Driven by Claude Code on EAS Simulator; page by eas-simulator-evidence." \
+              --footer "Asked for by $BY. Driven by Claude Code on EAS Simulator; page by eas-simulator-evidence." \
               --line "Simulator session and recording: ${SESSION_URL:-not started}" \
               --line "Build \`$BUILD_ID\` from \`$SHORT\` ($(cat out/build-route.txt))" \
               --line "[Workflow run]($WORKFLOW_URL)" \

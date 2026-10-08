@@ -9,7 +9,8 @@
 //
 //   node .eas/scripts/prove-it.mjs <command> [args...]
 //
-//   gate    <pr> <workflow-url>   who asked, and may they? JSON {go, request, by}
+//   gate    <pr> <workflow-url> <comment|dispatch>
+//                                 who asked, and may they? JSON {go, request, by}
 //   context <pr> <dir>            write pr.json, files.json, pr.diff
 //   comment <pr> <body-file>      post a comment, print its URL
 
@@ -56,7 +57,19 @@ const commands = {
   // The trigger only says *a* comment starting with /prove-it was created. The
   // newest such comment is the one that fired this run; its author decides
   // whether it proceeds, and anything after the command is extra direction.
-  async gate(pr, workflowUrl) {
+  async gate(pr, workflowUrl, mode) {
+    if (!/^\d+$/.test(pr ?? '')) return print({ go: false, reason: `not a PR number: ${pr}` });
+    const ack = () => gh(`/issues/${pr}/comments`, {
+      method: 'POST',
+      body: { body: `Prove it running: ${workflowUrl}` },
+    });
+    // A manual run was started by someone who can run this project's
+    // workflows; there is no comment to check.
+    if (mode === 'dispatch') {
+      const request = process.env.REQUEST === 'none' ? '' : (process.env.REQUEST ?? '');
+      await ack();
+      return print({ go: true, by: 'a manual run', request });
+    }
     const comments = await all(`/issues/${pr}/comments`);
     const asked = comments.filter((c) => c.body.trimStart().startsWith(COMMAND)).at(-1);
     if (!asked) return print({ go: false, reason: 'no /prove-it comment found' });
@@ -65,11 +78,8 @@ const commands = {
       return print({ go: false, by, reason: `${by} is ${asked.author_association}, not a collaborator` });
     }
     const request = asked.body.trimStart().slice(COMMAND.length).trim();
-    await gh(`/issues/${pr}/comments`, {
-      method: 'POST',
-      body: { body: `Prove it running: ${workflowUrl}` },
-    });
-    print({ go: true, by, request });
+    await ack();
+    print({ go: true, by: `@${by}`, request });
   },
 
   async context(pr, dir) {

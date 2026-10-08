@@ -138,3 +138,77 @@ export async function deleteTag(slug: string): Promise<void> {
   const db = await getDb();
   await db.runAsync("DELETE FROM tags WHERE slug = ?", slug);
 }
+
+/**
+ * Deletes several tags in one transaction.
+ *
+ * A loop of `deleteTag` would leave the list half-cut if one row failed, and
+ * would make the tags screen redraw between each. This is one statement.
+ */
+export async function deleteTags(slugs: string[]): Promise<void> {
+  if (!slugs.length) return;
+  const db = await getDb();
+  const placeholders = slugs.map(() => "?").join(",");
+  await db.runAsync(`DELETE FROM tags WHERE slug IN (${placeholders})`, ...slugs);
+}
+
+/**
+ * Totals how many items and trips a set of tags is attached to.
+ *
+ * Counted with `DISTINCT` over the set rather than summed per tag, so an item
+ * carrying two of the selected tags is warned about once instead of twice.
+ */
+export async function tagsUsageStats(slugs: string[]): Promise<{ items: number; trips: number }> {
+  if (!slugs.length) return { items: 0, trips: 0 };
+  const db = await getDb();
+  const placeholders = slugs.map(() => "?").join(",");
+  const items =
+    (
+      await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(DISTINCT item_id) as c FROM item_tags WHERE tag_slug IN (${placeholders})`,
+        ...slugs
+      )
+    )?.c ?? 0;
+  const trips =
+    (
+      await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(DISTINCT trip_id) as c FROM trip_tags WHERE tag_slug IN (${placeholders})`,
+        ...slugs
+      )
+    )?.c ?? 0;
+  return { items, trips };
+}
+
+/** Archives or unarchives several tags at once. */
+export async function setTagsArchived(slugs: string[], archived: boolean): Promise<void> {
+  if (!slugs.length) return;
+  const db = await getDb();
+  const placeholders = slugs.map(() => "?").join(",");
+  await db.runAsync(
+    `UPDATE tags SET archived = ? WHERE slug IN (${placeholders})`,
+    archived ? 1 : 0,
+    ...slugs
+  );
+}
+
+export type TagWithUsage = Tag & { item_count: number; trip_count: number };
+
+/**
+ * Every tag, with how many items and trips carry it.
+ *
+ * One query with two correlated subselects rather than a `tagUsageStats` call
+ * per row: the tags list draws these counts on every row, and N+1 round trips
+ * to SQLite is what would make scrolling it stutter.
+ */
+export async function listTagsWithUsage(includeArchived = false): Promise<TagWithUsage[]> {
+  const db = await getDb();
+  return db.getAllAsync<TagWithUsage>(`
+    SELECT
+      t.*,
+      (SELECT COUNT(*) FROM item_tags WHERE tag_slug = t.slug) AS item_count,
+      (SELECT COUNT(*) FROM trip_tags WHERE tag_slug = t.slug) AS trip_count
+    FROM tags t
+    ${includeArchived ? "" : "WHERE t.archived = 0"}
+    ORDER BY t.display_name COLLATE NOCASE
+  `);
+}

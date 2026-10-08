@@ -1,7 +1,7 @@
-import { Linking, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/components/theme-provider";
-import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
@@ -99,11 +99,21 @@ const SECTIONS: { heading: string; body: Block[] }[] = [
 
 export default function PrivacyScreen() {
   const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
 
   useMarkInteractive();
 
   return (
-    <Screen>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{
+        width: "100%",
+        maxWidth: 720,
+        alignSelf: "center",
+        padding: spacing.lg,
+        paddingBottom: insets.bottom + spacing.xxl,
+      }}
+    >
       <Text variant="title">Privacy Policy</Text>
       <Text variant="caption" muted style={{ marginTop: spacing.xs }}>
         Last updated {LAST_UPDATED}
@@ -143,6 +153,6 @@ export default function PrivacyScreen() {
           </Text>
         </Text>
       </View>
-    </Screen>
+    </ScrollView>
   );
 }

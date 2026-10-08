@@ -1,60 +1,64 @@
-import { useFocusEffect, useRouter, Stack } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { useTheme } from "@/components/theme-provider";
 import { EmptyState } from "@/components/ui/empty-state";
+import { HeaderIconButton } from "@/components/ui/header-button";
 import { ListScreen } from "@/components/ui/list-screen";
-import { Row, RowGroup } from "@/components/ui/row";
+import { ROW_HEIGHT, Row, SectionHeader } from "@/components/ui/row";
 import { Text } from "@/components/ui/text";
+import { RADIUS } from "@/constants/theme";
 import { listTrips } from "@/db/queries/trips";
 import type { TripWithTags } from "@/db/types";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
-/** Row height LegendList assumes before it has measured one. */
-const ESTIMATED_ROW = 64;
-
 function fmtDateRange(start: number | null, end: number | null) {
   if (!start && !end) return "";
-  const f = (n: number) => new Date(n).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const f = (n: number) =>
+    new Date(n).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   if (start && end) return `${f(start)} – ${f(end)}`;
-  if (start) return f(start);
-  if (end) return f(end);
-  return "";
+  return f((start ?? end)!);
 }
 
 /**
  * Active and completed trips are one list with headings in it rather than two
  * lists, so the whole screen scrolls as a single virtualized run.
  */
-type ListEntry =
-  | { kind: "header"; key: string; title: string }
-  | { kind: "trip"; key: string; trip: TripWithTags; first: boolean; last: boolean };
+type Entry =
+  | { kind: "header"; key: string; title: string; detail: string }
+  | { kind: "trip"; key: string; trip: TripWithTags; last: boolean };
 
 export default function TripsIndex() {
   const router = useRouter();
-  const { colors } = useTheme();
   const [trips, setTrips] = useState<TripWithTags[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  useFocusEffect(useCallback(() => {
-    listTrips().then(setTrips).finally(() => setLoaded(true));
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      listTrips()
+        .then(setTrips)
+        .finally(() => setLoaded(true));
+    }, [])
+  );
 
   useMarkInteractive(loaded);
 
-  const entries = useMemo<ListEntry[]>(() => {
+  const entries = useMemo<Entry[]>(() => {
     const active = trips.filter((t) => !t.completed_at);
     const completed = trips
       .filter((t) => t.completed_at)
       .sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0));
 
-    const out: ListEntry[] = [];
-    for (const [title, group] of [["Active", active], ["Completed", completed]] as const) {
+    const out: Entry[] = [];
+    for (const [title, group] of [
+      ["Active", active],
+      ["Completed", completed],
+    ] as const) {
       if (group.length === 0) continue;
-      out.push({ kind: "header", key: `h-${title}`, title });
+      out.push({ kind: "header", key: `h-${title}`, title, detail: String(group.length) });
       group.forEach((trip, i) => {
-        out.push({ kind: "trip", key: trip.id, trip, first: i === 0, last: i === group.length - 1 });
+        out.push({ kind: "trip", key: trip.id, trip, last: i === group.length - 1 });
       });
     }
     return out;
@@ -65,27 +69,28 @@ export default function TripsIndex() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={() => router.push("/trips/new")} hitSlop={8}>
-              <Text variant="label" color={colors.accent}>New</Text>
-            </Pressable>
+            <HeaderIconButton
+              ios="plus"
+              android="add"
+              label="New trip"
+              onPress={() => router.push("/trips/new")}
+            />
           ),
         }}
       />
       <ListScreen
         data={entries}
-        estimatedItemSize={ESTIMATED_ROW}
+        estimatedItemSize={ROW_HEIGHT}
         keyExtractor={(entry) => entry.key}
         renderItem={({ item }) =>
           item.kind === "header" ? (
-            <SectionHeading title={item.title} />
+            <SectionHeader title={item.title} detail={item.detail} />
           ) : (
-            <RowGroup first={item.first} last={item.last}>
-              <TripRow
-                trip={item.trip}
-                last={item.last}
-                onPress={() => router.push(`/trips/${item.trip.id}`)}
-              />
-            </RowGroup>
+            <TripRow
+              trip={item.trip}
+              last={item.last}
+              onPress={() => router.push(`/trips/${item.trip.id}`)}
+            />
           )
         }
         ListEmptyComponent={
@@ -104,18 +109,15 @@ export default function TripsIndex() {
   );
 }
 
-function SectionHeading({ title }: { title: string }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.xs, paddingHorizontal: spacing.xs }}>
-      <Text variant="caption" muted style={{ textTransform: "uppercase", letterSpacing: 1 }}>
-        {title}
-      </Text>
-    </View>
-  );
-}
-
-function TripRow({ trip, onPress, last }: { trip: TripWithTags; onPress: () => void; last: boolean }) {
+function TripRow({
+  trip,
+  onPress,
+  last,
+}: {
+  trip: TripWithTags;
+  onPress: () => void;
+  last: boolean;
+}) {
   const range = fmtDateRange(trip.start_date, trip.end_date);
   const tags = trip.tags.map((t) => t.display_name).join(", ");
   const subtitle = [range, tags].filter(Boolean).join(" · ");
@@ -123,10 +125,57 @@ function TripRow({ trip, onPress, last }: { trip: TripWithTags; onPress: () => v
   return (
     <Row
       title={trip.name}
-      subtitle={subtitle || undefined}
-      value={trip.total > 0 ? `${trip.packed}/${trip.total}` : undefined}
+      subtitle={subtitle || "No dates or tags yet"}
+      accessory={trip.total > 0 ? <PackedMeter packed={trip.packed} total={trip.total} /> : undefined}
+      // Forced on: the row pushes a screen, and `Row` otherwise drops the
+      // chevron whenever an accessory is present. That default is right for a
+      // stepper or a switch, which the row's tap does not lead past — but this
+      // meter is a read-out, not a control.
+      chevron
       onPress={onPress}
       last={last}
+      dimmed={!!trip.completed_at}
     />
+  );
+}
+
+/**
+ * How far along a trip's packing is.
+ *
+ * A short bar with the count under it, rather than a bare "4/12". The bar is
+ * the thing that reads at a glance while scrolling; the numbers are there for
+ * when the glance is not enough.
+ */
+function PackedMeter({ packed, total }: { packed: number; total: number }) {
+  const { colors } = useTheme();
+  const done = total > 0 && packed >= total;
+  const fraction = total > 0 ? Math.min(1, packed / total) : 0;
+
+  return (
+    <View style={{ alignItems: "flex-end", gap: 5, minWidth: 46 }}>
+      <Text
+        variant="caption"
+        color={done ? colors.accent : colors.textFaint}
+        style={{ fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+        {packed}/{total}
+      </Text>
+      <View
+        style={{
+          width: 40,
+          height: 3,
+          borderRadius: RADIUS.pill,
+          backgroundColor: colors.fill,
+          overflow: "hidden",
+        }}>
+        <View
+          style={{
+            width: `${fraction * 100}%`,
+            height: "100%",
+            borderRadius: RADIUS.pill,
+            backgroundColor: done ? colors.accent : colors.textMuted,
+          }}
+        />
+      </View>
+    </View>
   );
 }

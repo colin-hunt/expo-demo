@@ -1,101 +1,252 @@
-import { useFocusEffect, useRouter, Stack } from "expo-router";
-import { useCallback, useState } from "react";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
+import { EDIT_TOOLBAR_CLEARANCE, EditToolbar } from "@/components/ui/edit-toolbar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { HeaderButton, HeaderIconButton } from "@/components/ui/header-button";
 import { ListScreen } from "@/components/ui/list-screen";
-import { ColorDot, Row, RowGroup } from "@/components/ui/row";
+import { ColorDot, ROW_HEIGHT, Row, SectionHeader } from "@/components/ui/row";
 import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
 import { Text } from "@/components/ui/text";
 import { paletteColor } from "@/constants/palette";
-import { deleteTag, listTags, tagUsageStats } from "@/db/queries/tags";
-import type { Tag } from "@/db/types";
+import { ROW_INSET, SPACING } from "@/constants/theme";
+import {
+  deleteTag,
+  deleteTags,
+  listTagsWithUsage,
+  setTagsArchived,
+  tagUsageStats,
+  tagsUsageStats,
+  type TagWithUsage,
+} from "@/db/queries/tags";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
+import { useSelection } from "@/hooks/use-selection";
 
-/** Row height LegendList assumes before it has measured one. */
-const ESTIMATED_ROW = 53;
+/**
+ * Rows and headings share one list, so the whole screen scrolls as a single
+ * virtualized run rather than a stack of separately scrolling groups.
+ *
+ * Edit mode and the selection ride *on the entry* rather than being read from a
+ * closure inside `renderItem`. A virtualized list decides what to re-render
+ * from its data, so state held outside the data never reaches rows that are
+ * already mounted: turning Edit on raised the toolbar and left every row
+ * looking exactly as it had.
+ */
+type Entry =
+  | { kind: "header"; key: string; title: string; detail?: string }
+  | {
+      kind: "tag";
+      key: string;
+      tag: TagWithUsage;
+      last: boolean;
+      editing: boolean;
+      selected: boolean;
+    };
 
 export default function TagsIndex() {
   const router = useRouter();
-  const { scheme, colors, spacing } = useTheme();
-  const [tags, setTags] = useState<Tag[]>([]);
+  const { scheme, colors } = useTheme();
+  const [tags, setTags] = useState<TagWithUsage[]>([]);
+  const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const sel = useSelection<string>();
 
   const reload = useCallback(() => {
-    listTags(true).then(setTags).finally(() => setLoaded(true));
+    listTagsWithUsage(true)
+      .then(setTags)
+      .finally(() => setLoaded(true));
   }, []);
 
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload])
+  );
 
   useMarkInteractive(loaded);
 
-  const visible = tags.filter((t) => showArchived || !t.archived);
+  // Matched on the slug as well as the display name, because the slug is what
+  // the user types everywhere else in the app — in the tag picker, and when
+  // creating a tag that already exists.
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tags.filter((t) => {
+      if (!showArchived && t.archived) return false;
+      if (!q) return true;
+      return (
+        t.display_name.toLowerCase().includes(q) ||
+        t.slug.includes(q) ||
+        (t.description ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [tags, query, showArchived]);
 
-  const remove = useCallback(async (tag: Tag) => {
-    const stats = await tagUsageStats(tag.slug);
+  const entries = useMemo<Entry[]>(() => {
+    const active = visible.filter((t) => !t.archived);
+    const archived = visible.filter((t) => t.archived);
+    const out: Entry[] = [];
+    for (const [title, group] of [
+      ["Tags", active],
+      ["Archived", archived],
+    ] as const) {
+      if (group.length === 0) continue;
+      // A single unsectioned run needs no heading; two do.
+      if (archived.length > 0) {
+        out.push({ kind: "header", key: `h-${title}`, title, detail: String(group.length) });
+      }
+      group.forEach((tag, i) => {
+        out.push({
+          kind: "tag",
+          key: tag.slug,
+          tag,
+          last: i === group.length - 1,
+          editing: sel.editing,
+          selected: sel.isSelected(tag.slug),
+        });
+      });
+    }
+    return out;
+  }, [visible, sel]);
+
+  const visibleSlugs = useMemo(() => visible.map((t) => t.slug), [visible]);
+
+  const removeOne = useCallback(
+    async (tag: TagWithUsage) => {
+      const stats = await tagUsageStats(tag.slug);
+      const used = stats.items > 0 || stats.trips > 0;
+      const ok = await confirmDestructive(
+        `Delete "${tag.display_name}"?`,
+        used
+          ? `It is on ${stats.items} item${stats.items === 1 ? "" : "s"} and ${stats.trips} trip${stats.trips === 1 ? "" : "s"}, and will be removed from all of them. Archive it instead to keep it where it already is.`
+          : "This cannot be undone.",
+        "Delete"
+      );
+      if (!ok) return;
+      await deleteTag(tag.slug);
+      reload();
+    },
+    [reload]
+  );
+
+  const removeSelected = useCallback(async () => {
+    const slugs = Array.from(sel.selected);
+    if (!slugs.length) return;
+    const stats = await tagsUsageStats(slugs);
     const used = stats.items > 0 || stats.trips > 0;
     const ok = await confirmDestructive(
-      `Delete "${tag.display_name}"?`,
+      `Delete ${slugs.length} tag${slugs.length === 1 ? "" : "s"}?`,
       used
-        ? `It is on ${stats.items} item${stats.items === 1 ? "" : "s"} and ${stats.trips} trip${stats.trips === 1 ? "" : "s"}, and will be removed from all of them. Archive it instead to keep it where it already is.`
+        ? `They are on ${stats.items} item${stats.items === 1 ? "" : "s"} and ${stats.trips} trip${stats.trips === 1 ? "" : "s"}, and will be removed from all of them. Archiving keeps them where they already are.`
         : "This cannot be undone.",
       "Delete"
     );
     if (!ok) return;
-    await deleteTag(tag.slug);
+    await deleteTags(slugs);
+    sel.stop();
     reload();
-  }, [reload]);
+  }, [sel, reload]);
+
+  // The non-destructive half of the advice every delete confirmation gives.
+  const archiveSelected = useCallback(async () => {
+    const slugs = Array.from(sel.selected);
+    if (!slugs.length) return;
+    await setTagsArchived(slugs, true);
+    sel.stop();
+    reload();
+  }, [sel, reload]);
 
   return (
     <>
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <Pressable onPress={() => router.push("/tags/new")} hitSlop={8}>
-              <Text variant="label" color={colors.accent}>New</Text>
-            </Pressable>
-          ),
+          // Edit on the left, add on the right — the arrangement Reminders and
+          // Photos use, and the one a tab root has room for since there is no
+          // back button competing for the left slot.
+          headerLeft: () =>
+            sel.editing ? (
+              <HeaderButton label="Done" prominent onPress={sel.stop} />
+            ) : visible.length > 0 || tags.length > 0 ? (
+              <HeaderButton label="Edit" onPress={sel.start} />
+            ) : null,
+          headerRight: () =>
+            sel.editing ? null : (
+              <HeaderIconButton
+                ios="plus"
+                android="add"
+                label="New tag"
+                onPress={() => router.push("/tags/new")}
+              />
+            ),
+          // The native search bar rather than a text field drawn into the
+          // content: it tucks under the large title and pins itself while
+          // scrolling, the way Mail and Settings do.
+          headerSearchBarOptions: {
+            placeholder: "Search tags",
+            onChangeText: (event) => setQuery(event.nativeEvent.text),
+            hideWhenScrolling: false,
+          },
         }}
       />
       <ListScreen
-        data={visible}
-        estimatedItemSize={ESTIMATED_ROW}
-        keyExtractor={(tag) => tag.slug}
-        // One rounded group around the whole list: the first and last rows get
-        // the corners, so the group has to be drawn by the rows themselves
-        // rather than by a container the list sits inside.
-        renderItem={({ item, index }) => (
-          <RowGroup first={index === 0} last={index === visible.length - 1}>
-            <SwipeToDelete onDelete={() => remove(item)}>
-              <Row
-                title={item.display_name}
-                subtitle={item.archived ? "Archived" : undefined}
-                leading={<ColorDot color={paletteColor(item.color, scheme)} emoji={item.emoji} />}
-                onPress={() => router.push(`/tags/${item.slug}`)}
-                last={index === visible.length - 1}
+        data={entries}
+        estimatedItemSize={ROW_HEIGHT}
+        keyExtractor={(entry) => entry.key}
+        extraBottomInset={sel.editing ? EDIT_TOOLBAR_CLEARANCE : 0}
+        renderItem={({ item }) =>
+          item.kind === "header" ? (
+            <SectionHeader title={item.title} detail={item.detail} />
+          ) : (
+            <SwipeToDelete onDelete={() => removeOne(item.tag)} disabled={item.editing}>
+              <TagRow
+                tag={item.tag}
+                last={item.last}
+                editing={item.editing}
+                selected={item.selected}
+                // `item.editing`, not `sel.editing`, for the same reason the
+                // flag is on the entry at all: this handler is captured when
+                // the row renders, and the entry is the only thing guaranteed
+                // to be current.
+                onPress={() =>
+                  item.editing
+                    ? sel.toggle(item.tag.slug)
+                    : router.push(`/tags/${item.tag.slug}`)
+                }
+                // Long-press to start selecting is how every native list
+                // enters edit mode; the Edit button is the discoverable way in.
+                onLongPress={() => {
+                  if (item.editing) return;
+                  sel.start();
+                  sel.toggle(item.tag.slug);
+                }}
+                color={paletteColor(item.tag.color, scheme)}
               />
             </SwipeToDelete>
-          </RowGroup>
-        )}
+          )
+        }
         ListEmptyComponent={
           loaded ? (
-            <EmptyState
-              emoji="🏷️"
-              title="No tags yet"
-              body="Tags are how a packing list builds itself. Tag your items, then tag a trip the same way."
-              actionLabel="New Tag"
-              onAction={() => router.push("/tags/new")}
-            />
+            query.trim() ? (
+              <EmptyState title="No matches" body={`Nothing matches “${query.trim()}”.`} />
+            ) : (
+              <EmptyState
+                emoji="🏷️"
+                title="No tags yet"
+                body="Tags are how a packing list builds itself. Tag your items, then tag a trip the same way."
+                actionLabel="New Tag"
+                onAction={() => router.push("/tags/new")}
+              />
+            )
           ) : null
         }
         ListFooterComponent={
-          visible.length > 0 ? (
-            <View style={{ paddingTop: spacing.md }}>
+          tags.some((t) => t.archived) && !sel.editing ? (
+            <View style={{ paddingTop: SPACING.lg, paddingHorizontal: ROW_INSET }}>
               <Pressable onPress={() => setShowArchived((v) => !v)} hitSlop={8}>
-                <Text variant="caption" color={colors.accent}>
+                <Text variant="subtitle" color={colors.accent}>
                   {showArchived ? "Hide archived" : "Show archived"}
                 </Text>
               </Pressable>
@@ -103,6 +254,55 @@ export default function TagsIndex() {
           ) : null
         }
       />
+      {sel.editing ? (
+        <EditToolbar
+          count={sel.count}
+          allSelected={visibleSlugs.length > 0 && visibleSlugs.every((s) => sel.isSelected(s))}
+          onSelectAll={() => sel.selectAll(visibleSlugs)}
+          onArchive={archiveSelected}
+          onDelete={removeSelected}
+        />
+      ) : null}
     </>
+  );
+}
+
+function TagRow({
+  tag,
+  color,
+  last,
+  editing,
+  selected,
+  onPress,
+  onLongPress,
+}: {
+  tag: TagWithUsage;
+  color: string;
+  last: boolean;
+  editing: boolean;
+  selected: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+}) {
+  // The counts are the reason to open a tag at all, so they go on the row
+  // rather than being hidden one screen in.
+  const usage = [
+    tag.item_count > 0 ? `${tag.item_count} item${tag.item_count === 1 ? "" : "s"}` : null,
+    tag.trip_count > 0 ? `${tag.trip_count} trip${tag.trip_count === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
+  const subtitle = tag.description?.trim() || (usage.length ? usage.join(" · ") : "Unused");
+
+  return (
+    <Row
+      title={tag.display_name}
+      subtitle={subtitle}
+      leading={<ColorDot color={color} emoji={tag.emoji} />}
+      selectable={editing}
+      selected={selected}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      last={last}
+      dimmed={!!tag.archived}
+    />
   );
 }

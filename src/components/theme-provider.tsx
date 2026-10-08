@@ -74,9 +74,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     colors: {
       ...base.colors,
       background: colors.bg,
-      card: colors.surface,
+      card: colors.bg,
       text: colors.text,
-      border: colors.border,
+      // The navigation bar's hairline. `separator` is an alpha of the text
+      // colour, so the bar's edge is the background pushed darker rather than
+      // a line in a hue of its own.
+      border: colors.separator,
       primary: colors.accent,
     },
   };

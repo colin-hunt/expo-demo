@@ -5,7 +5,7 @@ import { useTheme } from "@/components/theme-provider";
 import { Text } from "@/components/ui/text";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
-const LAST_UPDATED = "October 5, 2026";
+const LAST_UPDATED = "October 6, 2026";
 const CONTACT = "colin@cloin.lol";
 
 type Block = string | { bullets: string[] };
@@ -55,7 +55,7 @@ const SECTIONS: { heading: string; body: Block[] }[] = [
         bullets: [
           "App updates (EAS Update): platform, app version, update channel and the version of the app's code already installed, when the app checks for an update, usually at launch.",
           "Usage counts (EAS Insights): a launch event with a random installation ID, app version, platform and operating system version, each time the app launches.",
-          "Performance and errors (EAS Observe): how long the app takes to start and open each screen, the screen's name in the app, and details of app errors, with the same random installation ID, while the app is in use.",
+          "Performance and errors (EAS Observe): how long the app takes to start and open each screen, the screen's name in the app, details of app errors and crashes, and a few app events (creating, locking and finishing a trip, exporting or restoring a backup) with counts such as how many items a trip has, with the same random installation ID, while the app is in use.",
         ],
       },
       "The random installation ID is created by the app on your device. It is not linked to your name, email, advertising ID or other apps. It resets if you delete the app or clear its data.",

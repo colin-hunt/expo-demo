@@ -18,6 +18,7 @@ import { HeaderButton } from "@/components/ui/header-button";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { deleteItem, getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,6 +53,8 @@ export default function ItemDetailScreen() {
   // On focus rather than on mount: editing tags from another screen would
   // otherwise leave these fields showing what the row held on the way in.
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useMarkInteractive(loaded);
 
   // The text fields seed themselves from `defaultValue` on mount, so the form
   // must not mount until the row has actually been read.

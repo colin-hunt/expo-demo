@@ -1,5 +1,6 @@
 import { BottomSheet, Column, Icon as NativeIcon } from "@expo/ui";
 import * as Haptics from "expo-haptics";
+import { Observe } from "expo-observe";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, TextInput, View } from "react-native";
@@ -38,6 +39,7 @@ import {
 } from "@/db/queries/trips";
 import type { Item, PackingRow, Tag, Trip } from "@/db/types";
 import { formatDays, formatPerDay, isPerDay, tripDays } from "@/domain/quantity";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 import { useSelection } from "@/hooks/use-selection";
 
 function fmtDate(n: number | null) {
@@ -189,10 +191,13 @@ export default function TripDetailScreen() {
   const visibleIds = useMemo(() => filtered.map((e) => e.item_id), [filtered]);
   const packedCount = entries.filter((e) => e.packed).length;
 
+  useMarkInteractive(!!trip);
+
   const onComplete = async () => {
     if (!trip) return;
     setMenuOpen(false);
     await setTripCompleted(trip.id, true);
+    Observe.logEvent("trip.completed", { attributes: { itemCount: entries.length, packedCount } });
     reload();
   };
 
@@ -206,6 +211,7 @@ export default function TripDetailScreen() {
     if (!trip) return;
     sel.stop();
     await setTripLocked(trip.id, true);
+    Observe.logEvent("trip.locked", { attributes: { itemCount: entries.length } });
     reload();
   };
 

@@ -16,6 +16,7 @@ import {
 import { confirmDestructive } from "@/components/ui/confirm";
 import { HeaderButton } from "@/components/ui/header-button";
 import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function TagDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -47,6 +48,8 @@ export default function TagDetailScreen() {
   // On focus rather than on mount: editing tags from another screen would
   // otherwise leave these fields showing what the row held on the way in.
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useMarkInteractive(loaded);
 
   // The text fields seed themselves from `defaultValue` on mount, so the form
   // must not mount until the row has actually been read.

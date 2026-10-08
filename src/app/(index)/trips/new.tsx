@@ -1,4 +1,5 @@
 import { FieldGroup } from "@expo/ui";
+import { Observe } from "expo-observe";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 
@@ -7,6 +8,7 @@ import { TripDatesSection, type TripDates } from "@/components/trip-dates-sectio
 import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
 import { HeaderButton } from "@/components/ui/header-button";
 import { createTrip } from "@/db/queries/trips";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function NewTripScreen() {
   const router = useRouter();
@@ -15,6 +17,9 @@ export default function NewTripScreen() {
   const [dates, setDates] = useState<TripDates>({ start: null, end: null });
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // A form with nothing to load — usable on mount.
+  useMarkInteractive();
 
   const submit = async () => {
     if (!name.trim()) {
@@ -29,8 +34,12 @@ export default function NewTripScreen() {
         end_date: dates.end?.getTime() ?? null,
         tag_slugs: tags,
       });
+      Observe.logEvent("trip.created", {
+        attributes: { tagCount: tags.length, hasDates: !!dates.start && !!dates.end },
+      });
       router.replace(`/trips/${id}`);
     } catch (e: any) {
+      Observe.reportError(e);
       setErr(e.message ?? "Failed");
       setSubmitting(false);
     }

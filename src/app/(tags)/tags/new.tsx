@@ -7,12 +7,16 @@ import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/for
 import { HeaderButton } from "@/components/ui/header-button";
 import { PALETTE_KEYS } from "@/constants/palette";
 import { createTag, makeSlug, titleCase } from "@/db/queries/tags";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function NewTagScreen() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
   const [color, setColor] = useState<string>(PALETTE_KEYS[0]);
+
+  // A form with nothing to load — usable on mount.
+  useMarkInteractive();
 
   const submit = async () => {
     if (!name.trim()) return;

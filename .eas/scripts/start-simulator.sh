@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Boots an agent-device EAS Simulator session with $BUILD_ID installed and
-# waits until it is live. Shared by issue-repro.yml and issue-fix.yml.
+# waits until it is live. Shared by issue-repro.yml, issue-fix.yml, and
+# prove-it.yml. Tags the session issue-$ISSUE or pr-$PR, whichever is set.
 #
 #   start-simulator.sh <session-name> <tag> <max-minutes>
 #
@@ -23,7 +24,8 @@ npx --yes eas-cli@latest simulator:start \
   --build-id "$BUILD_ID" \
   --name "$NAME" \
   --tag "$TAG" \
-  --tag "issue-$ISSUE" \
+  ${ISSUE:+--tag "issue-$ISSUE"} \
+  ${PR:+--tag "pr-$PR"} \
   --max-duration-minutes "$MAX_MINUTES" \
   --non-interactive
 

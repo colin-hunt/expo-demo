@@ -1,0 +1,243 @@
+name: Prove it
+
+# Comment `/prove-it` on a pull request and Claude Code works through
+# everything the PR changes on a cloud iOS simulator running the PR's code,
+# then posts an evidence page: the verdict, a screenshot per check with the
+# taps marked, the timeline, CPU and memory, and the session recording. The
+# engineer does not have to demo their own PR.
+#
+#   /prove-it                         prove the whole PR
+#   /prove-it also check dark mode    anything after the command is extra direction
+#
+# The page is built by eas-simulator-evidence
+# (github.com/jacobhammerle/eas-simulator-evidence) and hosted on EAS Hosting
+# at https://expo-demo--pr-<n>-proof.expo.app, overwritten by the next run.
+# It is public, like any EAS Hosting alias.
+#
+# Only open, unmerged, non-fork PRs reach the trigger, and the gate job drops
+# comments from anyone who is not an owner, member, or collaborator.
+#
+# The build is routed like pr-preview-simulator.yml: repack an existing
+# simulator build with the PR's JS when the fingerprint matches, otherwise
+# build one.
+#
+# The "production" environment must define (it already does, for the issue
+# agents):
+#   EXPO_TOKEN               a personal or robot token; the token EAS injects
+#                            cannot start simulator sessions
+#   GH_TOKEN, GITHUB_REPO    for reading the PR and commenting on it
+#   CLAUDE_CODE_OAUTH_TOKEN  for Claude Code
+on:
+  pull_request_comment:
+    types:
+      - created
+    if: ${{ startsWith(github.event.comment.body, '/prove-it') }}
+
+# A second `/prove-it` supersedes the first. A cancelled session still stops
+# at its own cap.
+concurrency:
+  group: prove-it-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  # --- Who asked? Also posts "Prove it running" with this run's link. ---
+  gate:
+    name: Check who asked
+    type: custom
+    environment: production
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      WORKFLOW_URL: ${{ workflow.url }}
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+      by: ${{ steps.gate.outputs.by }}
+      request: ${{ steps.gate.outputs.request }}
+    steps:
+      - uses: eas/checkout
+      - name: Gate
+        id: gate
+        run: |
+          set -eo pipefail
+          node .eas/scripts/prove-it.mjs gate "$PR" "$WORKFLOW_URL" > gate.json
+          cat gate.json
+          f() { node -e 'const j = JSON.parse(require("fs").readFileSync("gate.json", "utf8")); process.stdout.write(String(j[process.argv[1]] ?? ""))' "$1"; }
+          set-output go "$(f go)"
+          set-output by "$(f by)"
+          # Base64 so a multi-line request survives being an output.
+          R="$(f request | base64 | tr -d '\n')"
+          set-output request "${R:-none}"
+
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    needs: [gate]
+    if: ${{ needs.gate.outputs.go == 'true' }}
+    # Must match the preview-simulator build profile in eas.json.
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Check for an existing iOS simulator build
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack the existing build with this PR's JS
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} /prove-it'
+
+  build:
+    name: Build iOS simulator app (if necessary)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} /prove-it'
+
+  # --- Drive the PR on a simulator, then publish the evidence. ---
+  prove:
+    name: Prove it on a simulator
+    type: custom
+    after: [gate, repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: production
+    runs_on: linux-medium
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      BY: ${{ after.gate.outputs.by || 'someone' }}
+      REQUEST_B64: ${{ after.gate.outputs.request || 'none' }}
+      REPACK_STATUS: ${{ after.repack.status }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || 'unknown' }}
+      BUNDLE_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'lol.cloin.expodemo.preview' }}
+      WORKFLOW_URL: ${{ workflow.url }}
+    outputs:
+      posted: ${{ steps.evidence.outputs.posted }}
+      url: ${{ steps.evidence.outputs.url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+
+      - name: Prepare
+        run: |
+          set -eo pipefail
+          mkdir -p out/scratch evidence
+          node .eas/scripts/prove-it.mjs context "$PR" out
+          if [ "$REQUEST_B64" = "none" ]; then : > out/request.txt; else printf '%s' "$REQUEST_B64" | base64 -d > out/request.txt; fi
+          if [ "${REPACK_STATUS:-}" = "success" ]; then echo repacked > out/build-route.txt; else echo built > out/build-route.txt; fi
+          HEAD_SHA="$(node -e 'process.stdout.write(require("./out/pr.json").head_sha)')"
+          [ "$HEAD_SHA" = "$GIT_COMMIT" ] || echo "Note: the PR head is $HEAD_SHA, the build is from $GIT_COMMIT." >&2
+          npm install -g @anthropic-ai/claude-code >/dev/null
+          npx --yes eas-cli@latest whoami --non-interactive
+
+      - name: Start the simulator session
+        run: |
+          SESSION_NAME="Prove PR #$PR"
+          bash .eas/scripts/start-simulator.sh "$SESSION_NAME" prove-it 40
+          set-env SESSION_URL "$(sed -n 2p out/session.txt)"
+
+      - name: Prove it with Claude Code
+        run: |
+          export OUT_DIR="$PWD/out" EVIDENCE_DIR="$PWD/evidence" VERDICT_FILE="$PWD/out/verdict.txt"
+          export BUILD_ROUTE="$(cat out/build-route.txt)" PR GITHUB_REPO GIT_COMMIT BUILD_ID BUNDLE_ID SESSION_URL
+          # Driving is budgeted at 22 minutes inside the prompt; this is the
+          # hard stop, inside the session's 40-minute cap.
+          env -u GH_TOKEN timeout 30m claude -p \
+            --model opus \
+            --effort high \
+            --dangerously-skip-permissions \
+            --output-format text \
+            < prompts/prove-it.md \
+            | tee out/agent.log
+          echo "claude exited $?"
+
+      # Stops the session through the evidence tool, which needs the session
+      # id from .env.eas-simulator, then collects the recording, timeline, and
+      # metrics, builds the page, and deploys it.
+      - name: Publish the evidence
+        id: evidence
+        if: ${{ always() }}
+        run: |
+          set -eo pipefail
+          [ -s out/verdict.txt ] || printf 'INCONCLUSIVE: the agent stopped before writing a verdict. See the workflow run.\n' > out/verdict.txt
+          EV='npx --yes eas-simulator-evidence@0.2.2'
+          set +e
+          $EV run evidence --stop \
+            --subject "PR #$PR" \
+            --verdict-file out/verdict.txt \
+            --build-id "$BUILD_ID" \
+            --agent 'Claude Code' \
+            --lane 'iOS · /prove-it' \
+            --deploy-alias "pr-$PR-proof" \
+            --json > out/evidence.json
+          echo "eas-simulator-evidence exited $?"
+          set -e
+          URL="$(node -e 'try { process.stdout.write(JSON.parse(require("fs").readFileSync("out/evidence.json", "utf8")).url || "") } catch {}')"
+          SHORT="$(printf %s "$GIT_COMMIT" | cut -c1-7)"
+          if [ -n "$URL" ]; then
+            $EV comment evidence "$URL" \
+              --verdict-file out/verdict.txt \
+              --title 'Prove it' \
+              --footer "Asked for by @$BY. Driven by Claude Code on EAS Simulator; page by eas-simulator-evidence." \
+              --line "Simulator session and recording: ${SESSION_URL:-not started}" \
+              --line "Build \`$BUILD_ID\` from \`$SHORT\` ($(cat out/build-route.txt))" \
+              --line "[Workflow run]($WORKFLOW_URL)" \
+              > out/comment.md
+          else
+            {
+              echo "### Prove it"
+              echo
+              echo "**$(head -1 out/verdict.txt)**"
+              echo
+              echo "The evidence page did not publish. Screenshots and the report are in the \`proof\` artifact of the [workflow run]($WORKFLOW_URL)."
+              echo
+              echo "Simulator session and recording: ${SESSION_URL:-not started}"
+            } > out/comment.md
+          fi
+          node .eas/scripts/prove-it.mjs comment "$PR" out/comment.md
+          set-output posted true
+          set-output url "${URL:-none}"
+
+      - name: Stop the simulator session
+        if: ${{ always() }}
+        run: |
+          # Idempotent. The step above already stopped it unless it failed
+          # early; a session left running bills until its cap.
+          npx --yes eas-cli@latest simulator:stop --non-interactive || true
+
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: proof
+          path: |
+            out/**/*
+            evidence/**/*
+          ignore_error: true
+
+  # --- A failed build or job still gets a reply. ---
+  failed:
+    name: Report a failed run
+    type: github-comment
+    after: [gate, prove]
+    if: ${{ after.gate.outputs.go == 'true' && after.prove.outputs.posted != 'true' }}
+    params:
+      payload: |
+        ❌ Prove it did not finish. Check the [workflow run](${{ workflow.url }}), then comment `/prove-it` to retry.

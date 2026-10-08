@@ -62,8 +62,13 @@ jobs:
   diagnose:
     name: Claim and diagnose
     type: custom
+    # Expressions are filled in for job-level `env` only; a step's own `env`
+    # receives the literal text. Steps pass values on with set-env instead.
     environment: production
     runs_on: linux-medium
+    env:
+      # Never empty: an env value that resolves to nothing fails validation.
+      ISSUE_INPUT: ${{ inputs.issue || 'none' }}
     outputs:
       issue: ${{ steps.claim.outputs.issue }}
       claimed: ${{ steps.claim.outputs.claimed }}
@@ -75,8 +80,6 @@ jobs:
 
       - name: Pick and claim an issue
         id: claim
-        env:
-          ISSUE_INPUT: ${{ inputs.issue || '' }}
         run: |
           set -eo pipefail
           set-output claimed false
@@ -92,6 +95,8 @@ jobs:
           if [ "$(node .eas/scripts/issue-agent.mjs field claim.json proceed)" = "true" ]; then
             set-output claimed true
             set-output sha "$(node .eas/scripts/issue-agent.mjs field claim.json sha)"
+            set-env ISSUE "$ISSUE"
+            set-env REPRO_SHA "$(node .eas/scripts/issue-agent.mjs field claim.json sha)"
           elif [ "$STATUS" = "no-usable-repro" ]; then
             # Claimed, but there is nothing to replay. Say what is missing and
             # hand back. Never re-add a trigger label: the person decides.
@@ -105,8 +110,6 @@ jobs:
 
       - name: Check out the reproduced commit
         if: ${{ steps.claim.outputs.claimed == 'true' }}
-        env:
-          SHA: ${{ steps.claim.outputs.sha }}
         run: |
           set -eo pipefail
           # Keep this run's own tools; the tree is about to move.
@@ -115,16 +118,13 @@ jobs:
           # Branch from the commit the failure was proven at, not the default
           # branch head: it is the only tree where "before" means anything.
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          git cat-file -e "$SHA^{commit}" 2>/dev/null \
-            || git -c http.extraheader="$AUTH" fetch --quiet "https://github.com/$GITHUB_REPO.git" "$SHA"
-          git checkout --quiet --detach "$SHA"
+          git cat-file -e "$REPRO_SHA^{commit}" 2>/dev/null \
+            || git -c http.extraheader="$AUTH" fetch --quiet "https://github.com/$GITHUB_REPO.git" "$REPRO_SHA"
+          git checkout --quiet --detach "$REPRO_SHA"
 
       - name: Read the handoff and the source
         id: think
         if: ${{ steps.claim.outputs.claimed == 'true' }}
-        env:
-          ISSUE: ${{ steps.claim.outputs.issue }}
-          REPRO_SHA: ${{ steps.claim.outputs.sha }}
         run: |
           set -eo pipefail
           set-output go false
@@ -224,6 +224,7 @@ jobs:
       # preview build triage used, so the replay is retargeted at these.
       APP_VARIANT: development
       MAX_MINUTES: ${{ inputs.max_minutes || '60' }}
+      WORKFLOW_URL: ${{ workflow.url }}
       BRANCH: agent-fix/issue-${{ after.diagnose.outputs.issue || 'none' }}
     outputs:
       status: ${{ steps.publish.outputs.status }}
@@ -278,8 +279,6 @@ jobs:
           set-output session_url "$(sed -n 2p out/session.txt)"
 
       - name: Replay, fix, and replay with Claude Code
-        env:
-          WORKFLOW_URL: ${{ workflow.url }}
         run: bash /tmp/agent/issue-fix-prove.sh
 
       - name: Stop the simulator session
@@ -292,8 +291,6 @@ jobs:
       - name: Scope guard, commit, PR, and label
         id: publish
         if: ${{ always() }}
-        env:
-          WORKFLOW_URL: ${{ workflow.url }}
         run: |
           bash /tmp/agent/issue-fix-publish.sh
           set-output status "$(cat out/final-status.txt)"

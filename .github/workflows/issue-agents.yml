@@ -20,6 +20,8 @@ on:
 
 permissions:
   contents: read
+  # To comment the run's link on the issue.
+  issues: write
 
 jobs:
   dispatch:
@@ -49,10 +51,13 @@ jobs:
           LABEL: ${{ github.event.label.name }}
           ISSUE: ${{ github.event.issue.number }}
           REF: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          set -eo pipefail
           case "$LABEL" in
-            needs-repro)  WORKFLOW=.eas/workflows/issue-repro.yml ;;
-            assign-agent) WORKFLOW=.eas/workflows/issue-fix.yml ;;
+            needs-repro)  WORKFLOW=.eas/workflows/issue-repro.yml; WHAT='Issue reproduction running' ;;
+            assign-agent) WORKFLOW=.eas/workflows/issue-fix.yml; WHAT='Issue fix running' ;;
           esac
           # --ref runs the workflow from the default branch as it is on GitHub,
           # rather than uploading this checkout. Repro tests that commit; fix
@@ -63,5 +68,8 @@ jobs:
             --non-interactive \
             --json > run.json
           cat run.json
-          echo "### Started \`$WORKFLOW\` for #$ISSUE" >> "$GITHUB_STEP_SUMMARY"
-          node -e 'const r=require("./run.json"); const u=r.url||r.workflowRunUrl||""; if(u) console.log(`[Follow the run](${u})`)' >> "$GITHUB_STEP_SUMMARY" || true
+          URL="$(node -e 'process.stdout.write(require("./run.json").url || "")')"
+
+          # Say on the issue that the label was picked up, and where to watch.
+          gh issue comment "$ISSUE" --body "$WHAT: $URL"
+          echo "$WHAT for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"

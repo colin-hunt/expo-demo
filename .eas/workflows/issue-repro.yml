@@ -56,8 +56,13 @@ jobs:
   triage:
     name: Claim and form hypotheses
     type: custom
+    # Expressions are filled in for job-level `env` only; a step's own `env`
+    # receives the literal text. Steps pass values on with set-env instead.
     environment: production
     runs_on: linux-medium
+    env:
+      # Never empty: an env value that resolves to nothing fails validation.
+      ISSUE_INPUT: ${{ inputs.issue || 'none' }}
     outputs:
       issue: ${{ steps.claim.outputs.issue }}
       claimed: ${{ steps.claim.outputs.claimed }}
@@ -69,8 +74,6 @@ jobs:
 
       - name: Pick and claim an issue
         id: claim
-        env:
-          ISSUE_INPUT: ${{ inputs.issue || '' }}
         run: |
           set -eo pipefail
           set-output claimed false
@@ -84,6 +87,8 @@ jobs:
           cat claim.json
           set-output issue "$ISSUE"
           set-output sha "$SHA"
+          set-env ISSUE "$ISSUE"
+          set-env GIT_COMMIT "$SHA"
           if [ "$(node .eas/scripts/issue-agent.mjs field claim.json proceed)" = "true" ]; then
             set-output claimed true
           fi
@@ -94,9 +99,6 @@ jobs:
       - name: Read the report and the source
         id: think
         if: ${{ steps.claim.outputs.claimed == 'true' }}
-        env:
-          ISSUE: ${{ steps.claim.outputs.issue }}
-          GIT_COMMIT: ${{ steps.claim.outputs.sha }}
         run: |
           set -eo pipefail
           set-output go false
@@ -215,6 +217,7 @@ jobs:
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       BUNDLE_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'lol.cloin.expodemo.preview' }}
       MAX_MINUTES: ${{ inputs.max_minutes || '45' }}
+      WORKFLOW_URL: ${{ workflow.url }}
     outputs:
       status: ${{ steps.report.outputs.status }}
       comment_url: ${{ steps.report.outputs.comment_url }}
@@ -248,7 +251,6 @@ jobs:
           set -eo pipefail
           export OUT_DIR="$PWD/out" ISSUE GIT_COMMIT GITHUB_REPO BUILD_ID BUNDLE_ID SESSION_ID SESSION_URL SESSION_NAME
           export BUILD_ROUTE="$(cat out/build-route.txt)"
-          export WORKFLOW_URL='${{ workflow.url }}'
 
           # Exploration is budgeted at 25 minutes inside the prompt; this is the
           # hard stop, inside the session's own cap.

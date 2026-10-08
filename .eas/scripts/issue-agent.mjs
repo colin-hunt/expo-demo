@@ -231,7 +231,8 @@ const commands = {
    */
   async pick(agentName, given) {
     const agent = agentConfig(agentName);
-    if (given) {
+    // The workflows pass `none` for an empty input; a job env value cannot be empty.
+    if (given && given !== 'none') {
       const issue = issueNumber(given);
       const data = await json(`/issues/${issue}`);
       if (data.pull_request) fail(`#${issue} is a pull request, not an issue.`);

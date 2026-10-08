@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Pressable, Modal, TextInput, FlatList, Alert, Platform, ScrollView } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { Observe } from "expo-observe";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { Button, IconButton } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 import { createItem, getItemTags, listItems, updateItem } from "@/db/queries/items";
 import type { PackingRow, Tag, Trip, Item } from "@/db/types";
 import { formatDays, formatPerDay, isPerDay, tripDays } from "@/domain/quantity";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 function toDate(n: number | null | undefined) {
   return n ? new Date(n) : null;
@@ -94,10 +96,15 @@ export default function TripDetailScreen() {
 
   const tripTagSlugs = useMemo(() => new Set(tags.map((t) => t.slug)), [tags]);
 
+  useMarkInteractive(!!trip);
+
   if (!trip) return <Screen><Text muted>Loading…</Text></Screen>;
 
   const onComplete = async () => {
     await setTripCompleted(trip.id, true);
+    Observe.logEvent("trip.completed", {
+      attributes: { itemCount: entries.length, packedCount: entries.filter((e) => e.packed).length },
+    });
     await reload();
     setMenuOpen(false);
   };
@@ -109,6 +116,7 @@ export default function TripDetailScreen() {
 
   const onLock = async () => {
     await setTripLocked(trip.id, true);
+    Observe.logEvent("trip.locked", { attributes: { itemCount: entries.length } });
     await reload();
   };
 

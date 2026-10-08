@@ -2,8 +2,9 @@
 // before any other module can reach for them.
 import '@/polyfills';
 
-import { Observe, ObserveRoot } from 'expo-observe';
+import { Observe, ObserveErrorBoundary, ObserveRoot } from 'expo-observe';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -11,13 +12,18 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppTabs from '@/components/app-tabs';
+import { ErrorFallback } from '@/components/error-fallback';
 import { ThemeProvider } from '@/components/theme-provider';
 import { getDb } from '@/db';
 
 SplashScreen.preventAutoHideAsync();
 
-// Must run at module scope, before any screen mounts.
+// Must run at module scope, before any screen mounts. Each call replaces the
+// whole configuration, so every option lives in this one call.
 Observe.configure({
+  // Release builds all report NODE_ENV=production, so the update channel is
+  // what tells production, preview, and development apart in the dashboard.
+  environment: Updates.channel || undefined,
   integrations: { 'expo-router': true },
 });
 
@@ -30,6 +36,7 @@ function RootLayout() {
     getDb()
       .catch((error) => {
         console.error('DB init failed', error);
+        Observe.reportError(error);
       })
       .finally(() => {
         setReady(true);
@@ -41,7 +48,12 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <KeyboardProvider>
-          <ThemeProvider>{isReady ? <AppTabs /> : <View style={{ flex: 1 }} />}</ThemeProvider>
+          <ThemeProvider>
+            {/* Inside ThemeProvider so the fallback can read the theme. */}
+            <ObserveErrorBoundary fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}>
+              {isReady ? <AppTabs /> : <View style={{ flex: 1 }} />}
+            </ObserveErrorBoundary>
+          </ThemeProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

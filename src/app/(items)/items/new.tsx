@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/form";
 import { createItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
+import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function NewItemScreen() {
   const router = useRouter();
@@ -24,6 +25,9 @@ export default function NewItemScreen() {
   // null = fixed quantity; a string = an amount per trip day.
   const [perDay, setPerDay] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+
+  // A form with nothing to load — usable on mount.
+  useMarkInteractive();
 
   // Per-day mode with an unusable amount would otherwise save silently as a
   // fixed item, quietly discarding what the user chose.

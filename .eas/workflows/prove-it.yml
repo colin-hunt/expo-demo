@@ -15,7 +15,7 @@ name: Prove it
 #
 # The page is built by eas-simulator-evidence
 # (github.com/jacobhammerle/eas-simulator-evidence) and hosted on EAS Hosting
-# at https://expo-demo--pr-<n>-proof.expo.app, overwritten by the next run.
+# at https://cloin-expo-demo--pr-<n>-proof.expo.app, overwritten by the next run.
 # It is public, like any EAS Hosting alias.
 #
 # Only open, unmerged, non-fork PRs reach the trigger, and the gate job drops

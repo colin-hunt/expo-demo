@@ -1,5 +1,9 @@
 import { TabStack, rootScreen } from "@/components/tab-stack";
 
+// Without an explicit anchor the tab opened on Privacy Policy, burying
+// Settings (and the Developer rows) with no way back to it.
+export const unstable_settings = { anchor: "settings" };
+
 export default function Layout() {
   return (
     <TabStack

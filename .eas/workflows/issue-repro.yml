@@ -8,9 +8,8 @@ name: Issue repro
 # Ported from the `issue-repro` Tuft webhook agent in colin-hunt/agents. EAS
 # workflows have no GitHub issue trigger, so there are two ways in:
 #
-#   - Label an open issue `needs-repro`. A scheduled run picks up the oldest
-#     one every 15 minutes. Schedules only run from the default branch, so this
-#     works once the file is on `main`.
+#   - Label an open issue `needs-repro`. .github/workflows/issue-agents.yml
+#     sees the label and runs this workflow on the default branch.
 #   - Run it by hand against one issue, from any branch:
 #       eas workflow:run .eas/workflows/issue-repro.yml -F issue=42
 #
@@ -37,10 +36,7 @@ name: Issue repro
 #
 # Cost per accepted issue: a repack (or, when native changed, a build), one
 # simulator session capped at `max_minutes`, and two Claude Code runs on Opus.
-# A scheduled tick that finds nothing costs one short Linux job.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       issue:

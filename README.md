@@ -122,8 +122,8 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code, and logs every session in a doc job |
-| `issue-repro.yml` | `needs-repro` label (polled every 15 minutes), or manual dispatch | Investigates a bug report on an EAS Simulator session and posts reproduction steps and an `agent_repro` handoff block |
-| `issue-fix.yml` | `assign-agent` label (polled every 15 minutes), or manual dispatch | Replays an `agent_repro` reproduction on a dev client, fixes it, replays it again, and opens a PR that closes the issue |
+| `issue-repro.yml` | `needs-repro` label on an issue (via a GitHub Action), or manual dispatch | Investigates a bug report on an EAS Simulator session and posts reproduction steps and an `agent_repro` handoff block |
+| `issue-fix.yml` | `assign-agent` label on an issue (via a GitHub Action), or manual dispatch | Replays an `agent_repro` reproduction on a dev client, fixes it, replays it again, and opens a PR that closes the issue |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
@@ -163,9 +163,10 @@ that block on a dev client against Metro, watches it fail, writes the fix,
 relaunches, watches it pass, and opens a PR from `agent-fix/issue-<n>` with
 before/after captures on an unmerged `agent-proof/…` branch.
 
-EAS workflows have no GitHub issue trigger, so each one polls for its label
-every 15 minutes (schedules run only from `main`), or takes an issue number
-from a manual run. GitHub writes live in `.eas/scripts/issue-agent.mjs`, and
+EAS workflows have no GitHub issue trigger, so a small GitHub Action,
+`.github/workflows/issue-agents.yml`, watches for the two labels and starts the
+matching EAS workflow on `main` with `eas workflow:run --ref`. It needs an
+`EXPO_TOKEN` repository secret. A manual run with `-F issue=<n>` works too. GitHub writes live in `.eas/scripts/issue-agent.mjs`, and
 Claude Code (`prompts/issue-*.md`) never sees the GitHub token. The fix
 workflow enforces its scope guard on the diff itself: at most 5 files and about
 150 lines, and nothing in `package.json`, app config, `eas.json`, `.eas/`,

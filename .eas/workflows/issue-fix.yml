@@ -8,8 +8,8 @@ name: Issue fix
 # Ported from the `issue-fix` Tuft webhook agent in colin-hunt/agents. EAS
 # workflows have no GitHub issue trigger, so there are two ways in:
 #
-#   - Label an open issue `assign-agent`. A scheduled run picks up the oldest
-#     one every 15 minutes. Schedules only run from the default branch.
+#   - Label an open issue `assign-agent`. .github/workflows/issue-agents.yml
+#     sees the label and runs this workflow on the default branch.
 #   - Run it by hand against one issue:
 #       eas workflow:run .eas/workflows/issue-fix.yml -F issue=42
 #
@@ -47,8 +47,6 @@ name: Issue fix
 # capped at `max_minutes`, and a dev-client build only when no build matches
 # the fingerprint.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       issue:

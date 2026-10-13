@@ -1,4 +1,5 @@
 import { BottomSheet, Column, Icon as NativeIcon } from "@expo/ui";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Observe } from "expo-observe";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -90,6 +91,10 @@ const ICON_REVIEW = NativeIcon.select({
 const ICON_DELETE = NativeIcon.select({
   ios: "trash",
   android: import("@expo/material-symbols/delete.xml"),
+});
+const ICON_COPY = NativeIcon.select({
+  ios: "doc.on.doc",
+  android: import("@expo/material-symbols/content_copy.xml"),
 });
 
 /**
@@ -205,6 +210,20 @@ export default function TripDetailScreen() {
     if (!trip) return;
     await setTripCompleted(trip.id, false);
     reload();
+  };
+
+  // Hand the whole list off as plain text — headed with the trip and the tag it
+  // leans on most, then a bullet per item — so it drops cleanly into Notes or a
+  // message to whoever else is packing.
+  const onCopy = () => {
+    if (!trip) return;
+    setMenuOpen(false);
+    const heading = `${trip.name} — #${tags[0].display_name}`;
+    const lines = entries.map(
+      (e) => `• ${e.name}${e.quantity > 1 ? ` ×${e.quantity}` : ""}`
+    );
+    Clipboard.setStringAsync([heading, "", ...lines].join("\n"));
+    tactile();
   };
 
   const onLock = async () => {
@@ -464,6 +483,7 @@ export default function TripDetailScreen() {
         }}
         onComplete={onComplete}
         onUnlock={onUnlock}
+        onCopy={onCopy}
         onDelete={onDelete}
       />
 
@@ -888,6 +908,7 @@ function TripMenu({
   onEditDates,
   onComplete,
   onUnlock,
+  onCopy,
   onDelete,
 }: {
   open: boolean;
@@ -897,6 +918,7 @@ function TripMenu({
   onEditDates: () => void;
   onComplete: () => void;
   onUnlock: () => void;
+  onCopy: () => void;
   onDelete: () => void;
 }) {
   const { colors } = useTheme();
@@ -907,6 +929,7 @@ function TripMenu({
         {!completed ? (
           <ActionRow icon={ICON_DATES} label="Edit dates" onPress={onEditDates} />
         ) : null}
+        <ActionRow icon={ICON_COPY} label="Copy list" onPress={onCopy} />
         {!completed && locked ? (
           <ActionRow icon={ICON_COMPLETE} label="Complete trip" onPress={onComplete} />
         ) : null}

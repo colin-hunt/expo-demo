@@ -121,6 +121,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
+| `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code, and logs every session in a doc job |
 | `issue-repro.yml` | `needs-repro` label on an issue (via a GitHub Action), or manual dispatch | Investigates a bug report on an EAS Simulator session and posts reproduction steps and an `agent_repro` handoff block |
 | `issue-fix.yml` | `assign-agent` label on an issue (via a GitHub Action), or manual dispatch | Replays an `agent_repro` reproduction on a dev client, fixes it, replays it again, and opens a PR that closes the issue |
@@ -178,6 +179,24 @@ Labels: `repro-running` and `fix-running` are claims; the outcomes are
 use. Both need `GH_TOKEN`, `GITHUB_REPO`, `EXPO_TOKEN`, and
 `CLAUDE_CODE_OAUTH_TOKEN` in the `production` environment; `issue-fix` also
 needs the token to have contents and pull-request write access.
+
+### Prove it
+
+Comment `/prove-it` on a pull request, optionally followed by anything extra to
+check (`/prove-it also check dark mode`). The workflow repacks or builds a
+simulator app from the PR, the same way `/preview` does, and boots it on EAS
+Simulator. Then Claude Code (`prompts/prove-it.md`) reads the whole PR, makes
+a checklist of every claim and visible change, and drives each one on the
+device, saving a screenshot per check. It also lists what cannot be shown on a
+device (CI, docs, config).
+
+[eas-simulator-evidence](https://github.com/jacobhammerle/eas-simulator-evidence)
+then stops the session, collects its recording, timeline, and metrics, and
+deploys one page to `https://cloin-expo-demo--pr-<n>-proof.expo.app`. The PR gets a
+short comment: the verdict (`PASS`, `FAIL`, or `INCONCLUSIVE`) and links to the
+page, the session's recording on expo.dev, and the run. Only owners, members, and
+collaborators can start a run, and the page is public. It uses the same
+`production` variables as the issue agents.
 
 ## Data
 

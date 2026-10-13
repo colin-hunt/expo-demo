@@ -18,6 +18,7 @@ import { useWindowDimensions, View, type KeyboardTypeOptions } from 'react-nativ
 import { useTheme } from '@/components/theme-provider';
 import { BOTTOM_TAB_INSET, Fonts, SPACING } from '@/constants/theme';
 import { useCopy } from '@/hooks/use-copy';
+import { rowHitArea } from './row-hit-area';
 
 /**
  * The rows every settings-style screen is built from.
@@ -104,14 +105,20 @@ type ActionRowProps = {
   tone?: string;
 };
 
+/*
+ * The tappable rows below spread `rowHitArea` onto their `Button` and its label
+ * `Row`. Without it the hit area is only what the label draws — the text, the
+ * icon, the chevron — and a tap on the empty middle of the row does nothing.
+ */
+
 /** A row that does something when tapped. */
 export function ActionRow({ icon, label, detail, disabled, onPress, tone }: ActionRowProps) {
   const { colors } = useTheme();
   const color = disabled ? colors.textMuted : (tone ?? colors.accent);
 
   return (
-    <Button variant="text" onPress={onPress} disabled={disabled}>
-      <Row alignment="center" spacing={SPACING.sm}>
+    <Button variant="text" onPress={onPress} disabled={disabled} {...rowHitArea.button}>
+      <Row alignment="center" spacing={SPACING.sm} {...rowHitArea.label}>
         {icon ? <Icon name={icon} size={20} color={color} /> : null}
         <Text textStyle={{ fontSize: 17, color }}>{label}</Text>
         <Spacer flexible />
@@ -136,8 +143,8 @@ export function NavRow({
   const { colors } = useTheme();
 
   return (
-    <Button variant="text" onPress={onPress}>
-      <Row alignment="center" spacing={SPACING.sm}>
+    <Button variant="text" onPress={onPress} {...rowHitArea.button}>
+      <Row alignment="center" spacing={SPACING.sm} {...rowHitArea.label}>
         <Text textStyle={{ fontSize: 17, color: colors.text }}>{label}</Text>
         <Spacer flexible />
         {detail ? (
@@ -212,7 +219,8 @@ export function StackedRow({
     <Column
       alignment="start"
       spacing={SPACING.xs / 2}
-      style={{ paddingVertical: SPACING.xs }}
+      modifiers={canCopy ? rowHitArea.label.modifiers : undefined}
+      style={{ ...(canCopy ? rowHitArea.label.style : undefined), paddingVertical: SPACING.xs }}
       onPress={canCopy ? () => copy(value) : undefined}>
       <Row alignment="center">
         <Text textStyle={{ fontSize: 15 }}>{label}</Text>

@@ -47,7 +47,9 @@ function DialogDateRow({ label, value, onChange, minimumDate }: DateFieldProps) 
   const [open, setOpen] = useState(false);
 
   return (
-    <View style={{ paddingVertical: SPACING.xs }}>
+    <View>
+      {/* The vertical padding is on the `Pressable`, not the wrapper, so the
+          whole row — not just its middle band — opens the dialog. */}
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
@@ -57,6 +59,7 @@ function DialogDateRow({ label, value, onChange, minimumDate }: DateFieldProps) 
           alignItems: "center",
           gap: SPACING.sm,
           minHeight: 40,
+          paddingVertical: SPACING.xs,
           opacity: pressed ? 0.6 : 1,
         })}>
         <Text>{label}</Text>

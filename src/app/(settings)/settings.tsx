@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/form";
 import { saveBackup, loadBackup, applyBackup } from "@/db/backup-io";
 import { validateBackup } from "@/db/queries/backup";
+import { useCopy } from "@/hooks/use-copy";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 const ICON_EXPORT = Icon.select({
@@ -26,6 +27,12 @@ const ICON_IMPORT = Icon.select({
   ios: "square.and.arrow.down",
   android: import("@expo/material-symbols/download.xml"),
 });
+const ICON_INFO = Icon.select({
+  ios: "info.circle",
+  android: import("@expo/material-symbols/info.xml"),
+});
+
+const VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
 const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: "System", value: "system" },
@@ -54,11 +61,21 @@ function confirmAsync(title: string, message: string, confirmLabel: string): Pro
 export default function SettingsScreen() {
   const { mode, setMode, colors } = useTheme();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const { copied, copy } = useCopy();
 
   // Nothing here is loaded asynchronously — the screen is usable on mount.
   useMarkInteractive();
 
   const busy = status.kind === "busy";
+
+  // Copies the version with the commit it was built from, for bug reports:
+  // "Baggins 1.0.0 (25290e1)".
+  function onVersionInfo() {
+    const [release, build] = VERSION.split("+");
+    const label = `Baggins ${release} (${build.slice(0, 7)})`;
+    Observe.logEvent("settings.version_copied");
+    copy(label);
+  }
 
   async function onExport() {
     setStatus({ kind: "busy", message: "Preparing export…" });
@@ -152,7 +169,12 @@ export default function SettingsScreen() {
 
       <FieldGroup.Section title="About">
         <InfoRow label="App" value="Baggins" />
-        <InfoRow label="Version" value={Constants.expoConfig?.version ?? "1.0.0"} />
+        <InfoRow
+          label="Version"
+          value={copied ? "Copied" : VERSION}
+          onInfo={onVersionInfo}
+          infoIcon={ICON_INFO}
+        />
         <NavRow label="Privacy Policy" onPress={() => router.push("/privacy")} />
       </FieldGroup.Section>
 

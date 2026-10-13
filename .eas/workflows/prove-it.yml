@@ -139,7 +139,6 @@ jobs:
     runs_on: linux-medium
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr }}
-      BY: ${{ after.gate.outputs.by || 'someone' }}
       REQUEST_B64: ${{ after.gate.outputs.request || 'none' }}
       REPACK_STATUS: ${{ after.repack.status }}
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
@@ -208,27 +207,15 @@ jobs:
           echo "eas-simulator-evidence exited $?"
           set -e
           URL="$(node -e 'try { process.stdout.write(JSON.parse(require("fs").readFileSync("out/evidence.json", "utf8")).url || "") } catch {}')"
-          SHORT="$(printf %s "$GIT_COMMIT" | cut -c1-7)"
+          # Short on purpose: the verdict and links. The page has the rest.
+          VERDICT="$(head -1 out/verdict.txt)"
+          case "$VERDICT" in PASS*) ICON='✅' ;; FAIL*) ICON='❌' ;; *) ICON='⚠️' ;; esac
           if [ -n "$URL" ]; then
-            $EV comment evidence "$URL" \
-              --verdict-file out/verdict.txt \
-              --title 'Prove it' \
-              --footer "Asked for by $BY. Driven by Claude Code on EAS Simulator; page by eas-simulator-evidence." \
-              --line "Simulator session and recording: ${SESSION_URL:-not started}" \
-              --line "Build \`$BUILD_ID\` from \`$SHORT\` ($(cat out/build-route.txt))" \
-              --line "[Workflow run]($WORKFLOW_URL)" \
-              > out/comment.md
+            LINKS="[Evidence]($URL) · [Recording](${SESSION_URL:-$WORKFLOW_URL}) · [Run]($WORKFLOW_URL)"
           else
-            {
-              echo "### Prove it"
-              echo
-              echo "**$(head -1 out/verdict.txt)**"
-              echo
-              echo "The evidence page did not publish. Screenshots and the report are in the \`proof\` artifact of the [workflow run]($WORKFLOW_URL)."
-              echo
-              echo "Simulator session and recording: ${SESSION_URL:-not started}"
-            } > out/comment.md
+            LINKS="Evidence page did not publish; see the \`proof\` artifact · [Run]($WORKFLOW_URL)"
           fi
+          printf '%s **Prove it** · %s\n\n%s\n' "$ICON" "$VERDICT" "$LINKS" > out/comment.md
           node .eas/scripts/prove-it.mjs comment "$PR" out/comment.md
           set-output posted true
           set-output url "${URL:-none}"

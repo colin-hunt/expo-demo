@@ -32,6 +32,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Within seconds of the label, before the install and the dispatch take
+      # their minute. The next step edits this comment to add the run's link.
+      - name: Acknowledge the label
+        id: ack
+        env:
+          LABEL: ${{ github.event.label.name }}
+          ISSUE: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eo pipefail
+          case "$LABEL" in
+            needs-repro)  WHAT='Issue reproduction' ;;
+            assign-agent) WHAT='Issue fix' ;;
+          esac
+          ID="$(gh api "repos/$GH_REPO/issues/$ISSUE/comments" -f body="👀 \`$LABEL\` picked up. Starting $WHAT…" --jq .id)"
+          echo "comment_id=$ID" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -53,6 +71,7 @@ jobs:
           REF: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          ACK_ID: ${{ steps.ack.outputs.comment_id }}
         run: |
           set -eo pipefail
           case "$LABEL" in
@@ -70,6 +89,18 @@ jobs:
           cat run.json
           URL="$(node -e 'process.stdout.write(require("./run.json").url || "")')"
 
-          # Say on the issue that the label was picked up, and where to watch.
-          gh issue comment "$ISSUE" --body "$WHAT: $URL"
+          # Turn the acknowledgement into where to watch.
+          gh api -X PATCH "repos/$GH_REPO/issues/comments/$ACK_ID" -f body="$WHAT: $URL" > /dev/null
           echo "$WHAT for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say the dispatch failed
+        if: ${{ failure() && steps.ack.outputs.comment_id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACK_ID: ${{ steps.ack.outputs.comment_id }}
+          LABEL: ${{ github.event.label.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api -X PATCH "repos/$GH_REPO/issues/comments/$ACK_ID" \
+            -f body="❌ \`$LABEL\` was picked up, but starting the EAS workflow failed: $RUN_URL. Remove and re-add the label to retry." > /dev/null

@@ -19,6 +19,8 @@
 //   finish  <agent> <issue> <status> [comment-file]
 //                                       post the comment, swap claim for outcome
 //   rescue  <agent> <issue>             safety net: outcome label if still claimed
+//   session-link <issue> <workflow-url> <session-url>
+//                                       add the session to the "running" comment
 //   repo                                default branch and visibility, as JSON
 //   branch-exists <branch>              "true" or "false"
 //   open-pr <branch> <base> <title-file> <body-file>
@@ -391,6 +393,28 @@ const commands = {
     await addLabels(issue, [agent.fallback]);
     await removeLabel(issue, agent.claim);
     console.error(`#${issue}: a job died holding ${agent.claim}; labelled ${agent.fallback}.`);
+  },
+
+  /**
+   * .github/workflows/issue-agents.yml acknowledges the label with a comment
+   * holding this run's link. Once the simulator is up, add the session to that
+   * comment, so the issue links to it while the agent is still driving. A run
+   * started by hand has no such comment, and this does nothing.
+   */
+  async ['session-link'](issueArg, workflowUrl, sessionUrl) {
+    const issue = issueNumber(issueArg);
+    const runId = String(workflowUrl ?? '').split('/').pop();
+    if (!runId || !/^https:\/\/expo\.dev\//.test(sessionUrl ?? '')) {
+      return console.error('No run id or session URL; leaving the comment alone.');
+    }
+    const ack = (await comments(issue)).find((c) => c.body?.includes(`/workflows/${runId}`));
+    if (!ack) return console.error(`#${issue}: no comment links run ${runId}; nothing to update.`);
+    if (ack.body.includes(sessionUrl)) return;
+    await json(`/issues/comments/${ack.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body: `${ack.body.trim()}\n\nSimulator session: ${sessionUrl}` }),
+    });
+    console.error(`#${issue}: linked the session in ${ack.html_url}`);
   },
 
   async repo() {

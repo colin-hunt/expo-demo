@@ -13,6 +13,7 @@ import {
   NavRow,
   PickerRow,
   SectionNote,
+  StackedRow,
 } from "@/components/ui/form";
 import { saveBackup, loadBackup, applyBackup } from "@/db/backup-io";
 import { validateBackup } from "@/db/queries/backup";
@@ -67,6 +68,18 @@ export default function SettingsScreen() {
   useMarkInteractive();
 
   const busy = status.kind === "busy";
+  const [flush, setFlush] = useState<"idle" | "busy" | "done">("idle");
+
+  async function onSendEvents() {
+    setFlush("busy");
+    try {
+      await Observe.dispatchEvents();
+      setFlush("done");
+    } catch (e) {
+      Observe.reportError(e);
+      setFlush("idle");
+    }
+  }
 
   // Copies the version with the commit it was built from, for bug reports:
   // "Baggins 1.0.0 (25290e1)".
@@ -184,10 +197,21 @@ export default function SettingsScreen() {
       <FieldGroup.Section title="Developer">
         <NavRow label="Update" onPress={() => router.push("/developer/update")} />
         <NavRow label="Channels" onPress={() => router.push("/developer/channel")} />
+        {Observe.clientId ? (
+          <StackedRow label="Observe client ID" value={Observe.clientId} mono copyable />
+        ) : null}
+        <ActionRow
+          label="Send Observe events now"
+          detail={flush === "busy" ? "Sending…" : flush === "done" ? "Sent" : undefined}
+          disabled={flush === "busy"}
+          onPress={onSendEvents}
+        />
 
         <FieldGroup.SectionFooter>
           <SectionNote>
-            What bundle this app is running, and which update channel it asks for.
+            What bundle this app is running, and which update channel it asks for. Observe
+            normally sends events when the app goes to the background; the client ID finds this
+            install in the dashboard.
           </SectionNote>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>

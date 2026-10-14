@@ -24,7 +24,14 @@ Observe.configure({
   // Release builds all report NODE_ENV=production, so the update channel is
   // what tells production, preview, and development apart in the dashboard.
   environment: Updates.channel || undefined,
-  integrations: { 'expo-router': true },
+  integrations: {
+    // Tag slugs are tag names the user typed, so they stay out of the
+    // exported route params like every other piece of user content.
+    'expo-router': { filteredParams: ['slug'] },
+  },
+  // The app is offline-first, so the only requests worth timing are the
+  // update checks. Every recorded span counts toward the event quota.
+  networkTraces: { filter: { hosts: ['u.expo.dev'] } },
 });
 
 function RootLayout() {

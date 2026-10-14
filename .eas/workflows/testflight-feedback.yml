@@ -250,6 +250,26 @@ jobs:
           }
 
           /**
+           * A phone screenshot renders at full width in an issue, a screen and a
+           * half tall. Swap each uploaded image for a 300px thumbnail that links
+           * to the full size. Done after creation, so the body gh uploads and
+           * rewrites stays plain Markdown images.
+           */
+          async function shrinkImages(issueUrl) {
+            const number = issueUrl.split('/').pop();
+            const res = await api(`/issues/${number}`);
+            if (!res.ok) return console.warn(`Could not read #${number} to shrink images: ${res.status}`);
+            const { body } = await res.json();
+            const shrunk = body.replace(
+              /!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)/g,
+              (_, alt, src) => `<a href="${src}"><img src="${src}" alt="${alt}" width="300"></a>`
+            );
+            if (shrunk === body) return;
+            const patch = await api(`/issues/${number}`, { method: 'PATCH', body: JSON.stringify({ body: shrunk }) });
+            if (!patch.ok) console.warn(`Could not shrink images on #${number}: ${patch.status}`);
+          }
+
+          /**
            * If the upload is refused — a credential gh will not upload with, or
            * one without write access to the repo — still file the feedback,
            * falling back to Apple's expiring links.
@@ -302,6 +322,8 @@ jobs:
                 hasLabel,
               });
               console.log(`Opened ${url}`);
+              // Outside the fallback's reach: a failure here must not file it twice.
+              if (images.length) await shrinkImages(url).catch((e) => console.warn(`Could not shrink images: ${e.message}`));
               return;
             } catch (error) {
               const detail = error.stderr ? String(error.stderr).trim() : error.message;

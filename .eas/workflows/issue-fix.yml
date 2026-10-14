@@ -277,6 +277,8 @@ jobs:
         run: |
           bash /tmp/agent/start-simulator.sh "Fix for issue $ISSUE" issue-fix "$MAX_MINUTES"
           set-output session_url "$(sed -n 2p out/session.txt)"
+          # Best effort: the link on the issue is a convenience, not the job.
+          node /tmp/agent/issue-agent.mjs session-link "$ISSUE" "$WORKFLOW_URL" "$(sed -n 2p out/session.txt)" || true
 
       - name: Replay, fix, and replay with Claude Code
         run: bash /tmp/agent/issue-fix-prove.sh

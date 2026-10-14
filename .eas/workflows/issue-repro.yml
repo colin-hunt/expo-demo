@@ -245,6 +245,8 @@ jobs:
           set-env SESSION_ID "$(sed -n 1p out/session.txt)"
           set-env SESSION_URL "$(sed -n 2p out/session.txt)"
           set-env SESSION_NAME "$SESSION_NAME"
+          # Best effort: the link on the issue is a convenience, not the job.
+          node .eas/scripts/issue-agent.mjs session-link "$ISSUE" "$WORKFLOW_URL" "$(sed -n 2p out/session.txt)" || true
 
       - name: Investigate with Claude Code
         run: |

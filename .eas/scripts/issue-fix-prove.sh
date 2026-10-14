@@ -16,6 +16,18 @@ export SESSION_NAME="Fix for issue $ISSUE"
 export BUILD_REUSED="$(cat out/build-reused.txt)"
 export ISSUE REPRO_SHA GITHUB_REPO BUILD_ID WORKFLOW_URL
 
+# The tunnel's @expo/ws-tunnel needs ws 8 as a peer, but the ws npm hoists is
+# Metro's 7, which has no `WebSocket` export ("s.WebSocket is not a
+# constructor"). Give the tunnel its own copy.
+TUNNEL_PKG="$(node -p 'require.resolve("@expo/ws-tunnel/package.json")' 2>/dev/null || true)"
+TUNNEL_DIR="$(dirname "${TUNNEL_PKG:-.}")"
+if [ -n "$TUNNEL_PKG" ] && [ "$(node -p "typeof require(require.resolve('ws', { paths: ['$TUNNEL_DIR'] })).WebSocket" 2>/dev/null || true)" != function ]; then
+  mkdir -p "$TUNNEL_DIR/node_modules/ws"
+  TARBALL="$(npm pack ws@8 --silent --pack-destination "$OUT_DIR")"
+  tar -xzf "$OUT_DIR/$TARBALL" -C "$TUNNEL_DIR/node_modules/ws" --strip-components=1
+  rm "$OUT_DIR/$TARBALL"
+fi
+
 # CI is unset because Metro turns its file watcher off under CI, and without
 # the watcher the relaunch after the fix would load the unfixed bundle. Port
 # 8082 so nothing on the runner's 8081 is ever mistaken for it.
@@ -30,8 +42,12 @@ for i in $(seq 1 60); do
     const log = require("fs").readFileSync("out/metro.log", "utf8");
     for (const m of log.matchAll(/https?(?::|%3A)(?:\/\/|%2F%2F)[A-Za-z0-9.%-]+/g)) {
       const url = decodeURIComponent(m[0]);
-      if (!/localhost|127\.0\.0\.1|expo\.dev|expo\.fyi|docs\./.test(url)) { process.stdout.write(url); break; }
+      if (!/localhost|127\.0\.0\.1|expo\.dev|expo\.fyi|docs\./.test(url)) { process.stdout.write(url); process.exit(0); }
     }
+    // Tunnel v2 prints "Waiting on <scheme>://<host>.on.expo.app"; the same
+    // host serves the manifest over https.
+    const host = log.match(/:\/\/([a-z0-9-]+\.on\.expo\.app)/)?.[1];
+    if (host) process.stdout.write(`https://${host}`);
   ' 2>/dev/null || true)"
   [ -n "$MANIFEST_URL" ] && break
   kill -0 "$METRO_PID" 2>/dev/null || break

@@ -1,12 +1,12 @@
 import { FieldGroup } from "@expo/ui";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { PhotoSection } from "@/components/item-photo";
 import { QuantitySection } from "@/components/quantity-field";
 import { TagPicker } from "@/components/tag-picker";
 import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { createItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
@@ -47,18 +47,12 @@ export default function NewItemScreen() {
       {/* Save belongs in the modal's navigation bar. At the bottom of a scroll
           view it moves every time a section above it grows, and the user has to
           go looking for it. */}
-      <Stack.Screen
-        options={{
-          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
-          headerRight: () => (
-            <HeaderButton
-              label="Save"
-              prominent
-              disabled={!name.trim() || perDayInvalid}
-              onPress={submit}
-            />
-          ),
-        }}
+      <HeaderActions placement="left" actions={[{ label: "Cancel", onPress: () => router.back() }]} />
+      <HeaderActions
+        placement="right"
+        actions={[
+          { label: "Save", prominent: true, disabled: !name.trim() || perDayInvalid, onPress: submit },
+        ]}
       />
       <Form>
         <FieldGroup.Section title="Item">

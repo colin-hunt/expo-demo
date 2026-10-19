@@ -14,7 +14,7 @@ import {
   SectionNote,
   TextField,
 } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { deleteItem, getItemWithTags, itemTripCount, updateItem } from "@/db/queries/items";
 import { parsePerDay } from "@/domain/quantity";
@@ -99,18 +99,12 @@ export default function ItemDetailScreen() {
     <>
       {/* Save in the navigation bar; Delete stays at the bottom of the form,
           which is where iOS puts a destructive row. */}
-      <Stack.Screen
-        options={{
-          title: name || "Item",
-          headerRight: () => (
-            <HeaderButton
-              label="Save"
-              prominent
-              disabled={!name.trim() || perDayInvalid}
-              onPress={save}
-            />
-          ),
-        }}
+      <Stack.Screen options={{ title: name || "Item" }} />
+      <HeaderActions
+        placement="right"
+        actions={[
+          { label: "Save", prominent: true, disabled: !name.trim() || perDayInvalid, onPress: save },
+        ]}
       />
       <Form>
         <FieldGroup.Section title="Item">

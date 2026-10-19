@@ -1,9 +1,9 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { TripDatesSection, type TripDates } from "@/components/trip-dates-section";
 import { Form } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { getTrip, updateTrip } from "@/db/queries/trips";
 import { formatDays, tripDays } from "@/domain/quantity";
 
@@ -53,13 +53,10 @@ export default function EditTripDatesScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
-          headerRight: () => (
-            <HeaderButton label="Save" prominent disabled={saving || !loaded} onPress={save} />
-          ),
-        }}
+      <HeaderActions placement="left" actions={[{ label: "Cancel", onPress: () => router.back() }]} />
+      <HeaderActions
+        placement="right"
+        actions={[{ label: "Save", prominent: true, disabled: saving || !loaded, onPress: save }]}
       />
       {/* The switch inside the section seeds itself from `dates`, so the form
           must not mount until the trip has actually been read. */}

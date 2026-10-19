@@ -10,7 +10,7 @@ import { useTheme } from "@/components/theme-provider";
 import { ActionRow } from "@/components/ui/form";
 import { EDIT_TOOLBAR_CLEARANCE, EditToolbar } from "@/components/ui/edit-toolbar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HeaderButton, HeaderIconButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { Icon } from "@/components/ui/icon";
 import { ListScreen } from "@/components/ui/list-screen";
 import { Pill } from "@/components/ui/pill";
@@ -311,32 +311,31 @@ export default function TripDetailScreen() {
 
   return (
     <>
+      {/* Done only renders while editing. A left item replaces the native back
+          button, so an always-present one would strand the user here. */}
+      <HeaderActions
+        placement="left"
+        actions={[sel.editing && { label: "Done", prominent: true, onPress: sel.stop }]}
+      />
+      <HeaderActions
+        placement="right"
+        actions={
+          sel.editing
+            ? []
+            : [
+                reviewing && entries.length > 0 && { label: "Select", onPress: sel.start },
+                {
+                  label: "Trip actions",
+                  icon: { ios: "ellipsis.circle", android: "more_horiz" },
+                  onPress: () => setMenuOpen(true),
+                },
+              ]
+        }
+      />
       <Stack.Screen
         options={{
           title: trip.name,
-          // Only declared while editing. Declaring `headerLeft` at all replaces
-          // the native back button, so an always-present one that happens to
-          // render nothing would strand the user on this screen.
-          ...(sel.editing
-            ? {
-                headerLeft: () => <HeaderButton label="Done" prominent onPress={sel.stop} />,
-                headerBackVisible: false,
-              }
-            : null),
-          headerRight: () =>
-            sel.editing ? null : (
-              <View style={{ flexDirection: "row", gap: SPACING.lg, alignItems: "center" }}>
-                {reviewing && entries.length > 0 ? (
-                  <HeaderButton label="Select" onPress={sel.start} />
-                ) : null}
-                <HeaderIconButton
-                  ios="ellipsis.circle"
-                  android="more_horiz"
-                  label="Trip actions"
-                  onPress={() => setMenuOpen(true)}
-                />
-              </View>
-            ),
+          ...(sel.editing ? { headerBackVisible: false } : null),
         }}
       />
 

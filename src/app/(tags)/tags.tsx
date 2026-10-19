@@ -6,7 +6,7 @@ import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { EDIT_TOOLBAR_CLEARANCE, EditToolbar } from "@/components/ui/edit-toolbar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HeaderButton, HeaderIconButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { ListScreen } from "@/components/ui/list-screen";
 import { ColorDot, ROW_HEIGHT, Row, SectionHeader } from "@/components/ui/row";
 import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
@@ -161,26 +161,29 @@ export default function TagsIndex() {
 
   return (
     <>
+      {/* Edit on the left, add on the right — the arrangement Reminders and
+          Photos use, and the one a tab root has room for since there is no
+          back button competing for the left slot. */}
+      <HeaderActions
+        placement="left"
+        actions={[
+          sel.editing
+            ? { label: "Done", prominent: true, onPress: sel.stop }
+            : (visible.length > 0 || tags.length > 0) && { label: "Edit", onPress: sel.start },
+        ]}
+      />
+      <HeaderActions
+        placement="right"
+        actions={[
+          !sel.editing && {
+            label: "New tag",
+            icon: { ios: "plus", android: "add" },
+            onPress: () => router.push("/tags/new"),
+          },
+        ]}
+      />
       <Stack.Screen
         options={{
-          // Edit on the left, add on the right — the arrangement Reminders and
-          // Photos use, and the one a tab root has room for since there is no
-          // back button competing for the left slot.
-          headerLeft: () =>
-            sel.editing ? (
-              <HeaderButton label="Done" prominent onPress={sel.stop} />
-            ) : visible.length > 0 || tags.length > 0 ? (
-              <HeaderButton label="Edit" onPress={sel.start} />
-            ) : null,
-          headerRight: () =>
-            sel.editing ? null : (
-              <HeaderIconButton
-                ios="plus"
-                android="add"
-                label="New tag"
-                onPress={() => router.push("/tags/new")}
-              />
-            ),
           // The native search bar rather than a text field drawn into the
           // content: it tucks under the large title and pins itself while
           // scrolling, the way Mail and Settings do.

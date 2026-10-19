@@ -1,12 +1,12 @@
 import { FieldGroup } from "@expo/ui";
 import { Observe } from "expo-observe";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { TagPicker } from "@/components/tag-picker";
 import { TripDatesSection, type TripDates } from "@/components/trip-dates-section";
 import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { createTrip } from "@/db/queries/trips";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
@@ -51,18 +51,17 @@ export default function NewTripScreen() {
           below scrolls; a commit button parked at the bottom of a scroll view
           is a button the user has to go looking for, and it moves every time a
           section above it grows. */}
-      <Stack.Screen
-        options={{
-          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
-          headerRight: () => (
-            <HeaderButton
-              label={submitting ? "Creating…" : "Create"}
-              prominent
-              disabled={submitting || !name.trim()}
-              onPress={submit}
-            />
-          ),
-        }}
+      <HeaderActions placement="left" actions={[{ label: "Cancel", onPress: () => router.back() }]} />
+      <HeaderActions
+        placement="right"
+        actions={[
+          {
+            label: submitting ? "Creating…" : "Create",
+            prominent: true,
+            disabled: submitting || !name.trim(),
+            onPress: submit,
+          },
+        ]}
       />
       <Form>
         <FieldGroup.Section title="Trip">

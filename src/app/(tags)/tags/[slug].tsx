@@ -14,7 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form";
 import { confirmDestructive } from "@/components/ui/confirm";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
@@ -87,13 +87,10 @@ export default function TagDetailScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: displayName || "Tag",
-          headerRight: () => (
-            <HeaderButton label="Save" prominent disabled={!displayName.trim()} onPress={save} />
-          ),
-        }}
+      <Stack.Screen options={{ title: displayName || "Tag" }} />
+      <HeaderActions
+        placement="right"
+        actions={[{ label: "Save", prominent: true, disabled: !displayName.trim(), onPress: save }]}
       />
       <Form>
         <FieldGroup.Section title="Tag">

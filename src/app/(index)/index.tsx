@@ -1,10 +1,10 @@
-import { Stack, useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { useTheme } from "@/components/theme-provider";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HeaderIconButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { ListScreen } from "@/components/ui/list-screen";
 import { ROW_HEIGHT, Row, SectionHeader } from "@/components/ui/row";
 import { Text } from "@/components/ui/text";
@@ -66,17 +66,15 @@ export default function TripsIndex() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderIconButton
-              ios="plus"
-              android="add"
-              label="New trip"
-              onPress={() => router.push("/trips/new")}
-            />
-          ),
-        }}
+      <HeaderActions
+        placement="right"
+        actions={[
+          {
+            label: "New trip",
+            icon: { ios: "plus", android: "add" },
+            onPress: () => router.push("/trips/new"),
+          },
+        ]}
       />
       <ListScreen
         data={entries}

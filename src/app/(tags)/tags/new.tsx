@@ -1,10 +1,10 @@
 import { FieldGroup } from "@expo/ui";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { TagSwatches } from "@/components/tag-swatches";
 import { Form, NativeContent, SectionNote, TextField } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { PALETTE_KEYS } from "@/constants/palette";
 import { createTag, makeSlug, titleCase } from "@/db/queries/tags";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
@@ -31,13 +31,10 @@ export default function NewTagScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
-          headerRight: () => (
-            <HeaderButton label="Create" prominent disabled={!name.trim()} onPress={submit} />
-          ),
-        }}
+      <HeaderActions placement="left" actions={[{ label: "Cancel", onPress: () => router.back() }]} />
+      <HeaderActions
+        placement="right"
+        actions={[{ label: "Create", prominent: true, disabled: !name.trim(), onPress: submit }]}
       />
       <Form>
         <FieldGroup.Section title="Tag">

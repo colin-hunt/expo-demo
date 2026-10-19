@@ -8,7 +8,7 @@ import { useTheme } from "@/components/theme-provider";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { EDIT_TOOLBAR_CLEARANCE, EditToolbar } from "@/components/ui/edit-toolbar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HeaderButton, HeaderIconButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { ListScreen } from "@/components/ui/list-screen";
 import { Pill } from "@/components/ui/pill";
 import { ROW_HEIGHT, Row, SectionHeader } from "@/components/ui/row";
@@ -183,23 +183,26 @@ export default function ItemsIndex() {
 
   return (
     <>
+      <HeaderActions
+        placement="left"
+        actions={[
+          sel.editing
+            ? { label: "Done", prominent: true, onPress: sel.stop }
+            : items.length > 0 && { label: "Edit", onPress: sel.start },
+        ]}
+      />
+      <HeaderActions
+        placement="right"
+        actions={[
+          !sel.editing && {
+            label: "New item",
+            icon: { ios: "plus", android: "add" },
+            onPress: () => router.push("/items/new"),
+          },
+        ]}
+      />
       <Stack.Screen
         options={{
-          headerLeft: () =>
-            sel.editing ? (
-              <HeaderButton label="Done" prominent onPress={sel.stop} />
-            ) : items.length > 0 ? (
-              <HeaderButton label="Edit" onPress={sel.start} />
-            ) : null,
-          headerRight: () =>
-            sel.editing ? null : (
-              <HeaderIconButton
-                ios="plus"
-                android="add"
-                label="New item"
-                onPress={() => router.push("/items/new")}
-              />
-            ),
           // The native search bar, rather than a text field drawn into the
           // content. It tucks under the large title and pins itself while
           // scrolling, the way Mail and Settings do.

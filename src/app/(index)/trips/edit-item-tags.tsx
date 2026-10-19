@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { TagPicker } from "@/components/tag-picker";
 import { Form, NativeContent, SectionNote } from "@/components/ui/form";
-import { HeaderButton } from "@/components/ui/header-button";
+import { HeaderActions } from "@/components/ui/header-button";
 import { getItemTags, updateItem } from "@/db/queries/items";
 
 /**
@@ -47,19 +47,18 @@ export default function EditItemTagsScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: name || "Edit Tags",
-          headerLeft: () => <HeaderButton label="Cancel" onPress={() => router.back()} />,
-          headerRight: () => (
-            <HeaderButton
-              label={removed.length ? `Save (−${removed.length})` : "Save"}
-              prominent
-              disabled={!loaded}
-              onPress={save}
-            />
-          ),
-        }}
+      <Stack.Screen options={{ title: name || "Edit Tags" }} />
+      <HeaderActions placement="left" actions={[{ label: "Cancel", onPress: () => router.back() }]} />
+      <HeaderActions
+        placement="right"
+        actions={[
+          {
+            label: removed.length ? `Save (−${removed.length})` : "Save",
+            prominent: true,
+            disabled: !loaded,
+            onPress: save,
+          },
+        ]}
       />
       <Form>
         <FieldGroup.Section title="Tags">

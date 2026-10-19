@@ -95,6 +95,24 @@ jobs:
       build_id: ${{ needs.build_android.outputs.build_id }}
       profile: production
 
+  # Google Play allows one open edit per app. staging-deploy submits the same
+  # package (lol.cloin.expodemo) to the internal track, so when both workflows
+  # submit in the same minute one edit replaces the other and the first fails
+  # with "This edit has expired". EAS has no cross-workflow concurrency group,
+  # so retry once after the other submission has had time to commit (#84).
+  submit_android_retry:
+    name: Retry the Play production submission
+    type: submit
+    after: [build_android, submit_android]
+    if: ${{ after.submit_android.status == 'failure' }}
+    params:
+      build_id: ${{ after.build_android.outputs.build_id }}
+      profile: production
+    hooks:
+      before_submit:
+        - name: Wait for the other Play edit to close
+          run: sleep 180
+
   # --- Native unchanged: ship JS over the air ---
 
   publish_ios_update:

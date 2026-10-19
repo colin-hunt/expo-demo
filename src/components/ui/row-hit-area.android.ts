@@ -9,4 +9,5 @@ import type { RowHitArea } from './row-hit-area.types';
 export const rowHitArea: RowHitArea = {
   button: { modifiers: [fillMaxWidth()] },
   label: { modifiers: [fillMaxWidth()] },
+  labelOfHeight: (height) => ({ modifiers: [fillMaxWidth()], style: { height } }),
 };

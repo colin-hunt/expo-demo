@@ -103,6 +103,12 @@ type ActionRowProps = {
   onPress: () => void;
   /** Overrides the accent, for a row that does something destructive. */
   tone?: string;
+  /**
+   * The row's height. Leave it out inside a `Form`, whose list sets the row
+   * height. Outside one, as in a menu sheet, a SwiftUI `Button` is only as tall
+   * as its text, so pass a tap-sized height.
+   */
+  height?: number;
 };
 
 /*
@@ -112,13 +118,24 @@ type ActionRowProps = {
  */
 
 /** A row that does something when tapped. */
-export function ActionRow({ icon, label, detail, disabled, onPress, tone }: ActionRowProps) {
+export function ActionRow({
+  icon,
+  label,
+  detail,
+  disabled,
+  onPress,
+  tone,
+  height,
+}: ActionRowProps) {
   const { colors } = useTheme();
   const color = disabled ? colors.textMuted : (tone ?? colors.accent);
 
   return (
     <Button variant="text" onPress={onPress} disabled={disabled} {...rowHitArea.button}>
-      <Row alignment="center" spacing={SPACING.sm} {...rowHitArea.label}>
+      <Row
+        alignment="center"
+        spacing={SPACING.sm}
+        {...(height == null ? rowHitArea.label : rowHitArea.labelOfHeight(height))}>
         {icon ? <Icon name={icon} size={20} color={color} /> : null}
         <Text textStyle={{ fontSize: 17, color }}>{label}</Text>
         <Spacer flexible />

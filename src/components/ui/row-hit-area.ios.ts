@@ -16,4 +16,13 @@ export const rowHitArea: RowHitArea = {
       contentShape(shapes.rectangle()),
     ],
   },
+  // The height is a `frame` of its own: a `frame` in `modifiers` replaces the
+  // one `@expo/ui` would derive from `style.height`.
+  labelOfHeight: (height) => ({
+    modifiers: [
+      frame({ height, alignment: 'leading' }),
+      frame({ maxWidth: Infinity, alignment: 'leading' }),
+      contentShape(shapes.rectangle()),
+    ],
+  }),
 };

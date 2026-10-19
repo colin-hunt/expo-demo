@@ -868,6 +868,14 @@ function CompletedSummary({
 }
 
 /**
+ * The height of one row in the trip menu: Apple's minimum tap target. A row
+ * only as tall as its text (about 20pt on iOS) packs the menu so tightly that
+ * the sheet's grabber covers the top row, and a tap on it dismisses the sheet
+ * instead of running the action.
+ */
+const MENU_ROW_HEIGHT = 44;
+
+/**
  * The trip's action menu.
  *
  * `@expo/ui`'s `BottomSheet` with native rows inside, rather than a transparent
@@ -904,15 +912,36 @@ function TripMenu({
     <BottomSheet isPresented={open} onDismiss={onClose}>
       <Column alignment="start" spacing={SPACING.xs}>
         {!completed ? (
-          <ActionRow icon={ICON_DATES} label="Edit dates" onPress={onEditDates} />
+          <ActionRow
+            icon={ICON_DATES}
+            label="Edit dates"
+            height={MENU_ROW_HEIGHT}
+            onPress={onEditDates}
+          />
         ) : null}
         {!completed && locked ? (
-          <ActionRow icon={ICON_COMPLETE} label="Complete trip" onPress={onComplete} />
+          <ActionRow
+            icon={ICON_COMPLETE}
+            label="Complete trip"
+            height={MENU_ROW_HEIGHT}
+            onPress={onComplete}
+          />
         ) : null}
         {!completed && locked ? (
-          <ActionRow icon={ICON_REVIEW} label="Return to review" onPress={onUnlock} />
+          <ActionRow
+            icon={ICON_REVIEW}
+            label="Return to review"
+            height={MENU_ROW_HEIGHT}
+            onPress={onUnlock}
+          />
         ) : null}
-        <ActionRow icon={ICON_DELETE} label="Delete trip" onPress={onDelete} tone={colors.danger} />
+        <ActionRow
+          icon={ICON_DELETE}
+          label="Delete trip"
+          height={MENU_ROW_HEIGHT}
+          onPress={onDelete}
+          tone={colors.danger}
+        />
       </Column>
     </BottomSheet>
   );

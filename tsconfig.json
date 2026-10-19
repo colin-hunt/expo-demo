@@ -12,6 +12,11 @@
     // ref. Both are upstream, and this is the opt-out React Native ships for
     // the transition. It is removed after 0.88, so drop this line once the
     // SDK 58 releases fix their types.
+    //
+    // Status on expo 58.0.16 + react-native 0.88.0: the `ViewStyle` errors are
+    // gone. Two errors remain without the opt-out: the `TabTriggerSlotProps`
+    // ref in app-tabs.web.tsx, and `ListFooterComponent` rejecting `null` in
+    // src/app/(index)/trips/[id].tsx. See issue #78.
     "customConditions": ["react-native", "react-native-legacy-deep-imports"],
     "paths": {
       "@/*": [

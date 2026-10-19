@@ -7,4 +7,5 @@ import type { RowHitArea } from './row-hit-area.types';
 export const rowHitArea: RowHitArea = {
   button: { style: { width: '100%' } },
   label: { style: { width: '100%' } },
+  labelOfHeight: (height) => ({ style: { width: '100%', height } }),
 };

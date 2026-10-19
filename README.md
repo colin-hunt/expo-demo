@@ -193,8 +193,9 @@ device (CI, docs, config).
 [eas-simulator-evidence](https://github.com/jacobhammerle/eas-simulator-evidence)
 then stops the session, collects its recording, timeline, and metrics, and
 deploys one page to `https://cloin-expo-demo--pr-<n>-proof.expo.app`. The PR gets a
-short comment: the verdict (`PASS`, `FAIL`, or `INCONCLUSIVE`) and links to the
-page, the session's recording on expo.dev, and the run. Only owners, members, and
+short comment from the Expo bot: the verdict (`PASS`, `FAIL`, or `INCONCLUSIVE`) and
+links to the page, the session's recording on expo.dev, and the run. A manual run
+(`-F pr=<n>`) posts no comment. Only owners, members, and
 collaborators can start a run, and the page is public. It uses the same
 `production` variables as the issue agents.
 

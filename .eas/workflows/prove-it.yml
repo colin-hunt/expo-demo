@@ -21,6 +21,10 @@ name: Prove it
 # Only open, unmerged, non-fork PRs reach the trigger, and the gate job drops
 # comments from anyone who is not an owner, member, or collaborator.
 #
+# Comments are posted by github-comment jobs, so they come from the Expo bot,
+# not from whoever owns GH_TOKEN. That job type cannot be pointed at a PR
+# number, so a manual run posts nothing: its result is on the run and the page.
+#
 # The build is routed like pr-preview-simulator.yml: repack an existing
 # simulator build with the PR's JS when the fingerprint matches, otherwise
 # build one.
@@ -29,7 +33,7 @@ name: Prove it
 # agents):
 #   EXPO_TOKEN               a personal or robot token; the token EAS injects
 #                            cannot start simulator sessions
-#   GH_TOKEN, GITHUB_REPO    for reading the PR and commenting on it
+#   GH_TOKEN, GITHUB_REPO    for reading the PR and checking who commented
 #   CLAUDE_CODE_OAUTH_TOKEN  for Claude Code
 on:
   pull_request_comment:
@@ -54,7 +58,7 @@ concurrency:
   cancel_in_progress: true
 
 jobs:
-  # --- Who asked? Also posts "Prove it running" with this run's link. ---
+  # --- Who asked, and may they? ---
   gate:
     name: Check who asked
     type: custom
@@ -64,9 +68,9 @@ jobs:
       # 'none' means a manual run: whoever can run workflows is trusted.
       COMMENT: ${{ github.event.comment.body || 'none' }}
       REQUEST: ${{ inputs.request || 'none' }}
-      WORKFLOW_URL: ${{ workflow.url }}
     outputs:
       go: ${{ steps.gate.outputs.go }}
+      mode: ${{ steps.gate.outputs.mode }}
       by: ${{ steps.gate.outputs.by }}
       request: ${{ steps.gate.outputs.request }}
     steps:
@@ -76,7 +80,8 @@ jobs:
         run: |
           set -eo pipefail
           if [ "$COMMENT" = "none" ]; then MODE=dispatch; else MODE=comment; fi
-          node .eas/scripts/prove-it.mjs gate "$PR" "$WORKFLOW_URL" "$MODE" > gate.json
+          set-output mode "$MODE"
+          node .eas/scripts/prove-it.mjs gate "$PR" "$MODE" > gate.json
           cat gate.json
           f() { node -e 'const j = JSON.parse(require("fs").readFileSync("gate.json", "utf8")); process.stdout.write(String(j[process.argv[1]] ?? ""))' "$1"; }
           set-output go "$(f go)"
@@ -84,6 +89,14 @@ jobs:
           # Base64 so a multi-line request survives being an output.
           R="$(f request | base64 | tr -d '\n')"
           set-output request "${R:-none}"
+
+  ack:
+    name: Say it is running
+    type: github-comment
+    needs: [gate]
+    if: ${{ needs.gate.outputs.go == 'true' && needs.gate.outputs.mode == 'comment' }}
+    params:
+      payload: 'Prove it running: ${{ workflow.url }}'
 
   fingerprint:
     name: Fingerprint
@@ -146,7 +159,9 @@ jobs:
       BUNDLE_ID: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier || 'lol.cloin.expodemo.preview' }}
       WORKFLOW_URL: ${{ workflow.url }}
     outputs:
-      posted: ${{ steps.evidence.outputs.posted }}
+      ready: ${{ steps.evidence.outputs.ready }}
+      headline: ${{ steps.evidence.outputs.headline }}
+      links: ${{ steps.evidence.outputs.links }}
       url: ${{ steps.evidence.outputs.url }}
     steps:
       - uses: eas/checkout
@@ -215,9 +230,11 @@ jobs:
           else
             LINKS="Evidence page did not publish; see the \`proof\` artifact · [Run]($WORKFLOW_URL)"
           fi
+          # The report job posts these. One line each: outputs are single-line.
           printf '%s **Prove it** · %s\n\n%s\n' "$ICON" "$VERDICT" "$LINKS" > out/comment.md
-          node .eas/scripts/prove-it.mjs comment "$PR" out/comment.md
-          set-output posted true
+          set-output headline "$ICON **Prove it** · $(printf '%s' "$VERDICT" | tr -d '\r' | cut -c1-300)"
+          set-output links "$LINKS"
+          set-output ready true
           set-output url "${URL:-none}"
 
       - name: Stop the simulator session
@@ -237,12 +254,24 @@ jobs:
             evidence/**/*
           ignore_error: true
 
+  # --- The verdict and the links. The page has the rest. ---
+  report:
+    name: Post the verdict
+    type: github-comment
+    after: [gate, prove]
+    if: ${{ after.gate.outputs.mode == 'comment' && after.prove.outputs.ready == 'true' }}
+    params:
+      payload: |
+        ${{ after.prove.outputs.headline }}
+
+        ${{ after.prove.outputs.links }}
+
   # --- A failed build or job still gets a reply. ---
   failed:
     name: Report a failed run
     type: github-comment
     after: [gate, prove]
-    if: ${{ after.gate.outputs.go == 'true' && after.prove.outputs.posted != 'true' }}
+    if: ${{ after.gate.outputs.go == 'true' && after.gate.outputs.mode == 'comment' && after.prove.outputs.ready != 'true' }}
     params:
       payload: |
         ❌ Prove it did not finish. Check the [workflow run](${{ workflow.url }}), then comment `/prove-it` to retry.

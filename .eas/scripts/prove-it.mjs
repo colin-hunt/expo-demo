@@ -3,16 +3,16 @@
 //
 // The agent (Claude Code, following prompts/prove-it.md) never sees a GitHub
 // token. It reads the pull request from files this script writes, and this
-// script posts what it leaves behind. The only writes are two PR comments.
+// script reads it. It writes nothing to GitHub: the workflow's github-comment
+// jobs post as the Expo bot.
 //
 // Needs GH_TOKEN and GITHUB_REPO from the job's EAS environment.
 //
 //   node .eas/scripts/prove-it.mjs <command> [args...]
 //
-//   gate    <pr> <workflow-url> <comment|dispatch>
+//   gate    <pr> <comment|dispatch>
 //                                 who asked, and may they? JSON {go, request, by}
 //   context <pr> <dir>            write pr.json, files.json, pr.diff
-//   comment <pr> <body-file>      post a comment, print its URL
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,19 +28,16 @@ function fail(message) {
   process.exit(1);
 }
 
-async function gh(route, { method = 'GET', body, accept } = {}) {
+async function gh(route, { accept } = {}) {
   if (!GH_TOKEN || !GITHUB_REPO) fail('GH_TOKEN and GITHUB_REPO must be set.');
   const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}${route}`, {
-    method,
     headers: {
       authorization: `Bearer ${GH_TOKEN}`,
       accept: accept ?? 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
-      ...(body ? { 'content-type': 'application/json' } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error(`${method} ${route}: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) throw new Error(`GET ${route}: ${res.status} ${(await res.text()).slice(0, 300)}`);
   return accept ? res.text() : res.json();
 }
 
@@ -57,17 +54,12 @@ const commands = {
   // The trigger only says *a* comment starting with /prove-it was created. The
   // newest such comment is the one that fired this run; its author decides
   // whether it proceeds, and anything after the command is extra direction.
-  async gate(pr, workflowUrl, mode) {
+  async gate(pr, mode) {
     if (!/^\d+$/.test(pr ?? '')) return print({ go: false, reason: `not a PR number: ${pr}` });
-    const ack = () => gh(`/issues/${pr}/comments`, {
-      method: 'POST',
-      body: { body: `Prove it running: ${workflowUrl}` },
-    });
     // A manual run was started by someone who can run this project's
     // workflows; there is no comment to check.
     if (mode === 'dispatch') {
       const request = process.env.REQUEST === 'none' ? '' : (process.env.REQUEST ?? '');
-      await ack();
       return print({ go: true, by: 'a manual run', request });
     }
     const comments = await all(`/issues/${pr}/comments`);
@@ -78,7 +70,6 @@ const commands = {
       return print({ go: false, by, reason: `${by} is ${asked.author_association}, not a collaborator` });
     }
     const request = asked.body.trimStart().slice(COMMAND.length).trim();
-    await ack();
     print({ go: true, by: `@${by}`, request });
   },
 
@@ -114,12 +105,6 @@ const commands = {
       write('pr.diff', '');
     }
     console.log(`PR #${p.number}: ${files.length} files, +${p.additions} -${p.deletions}`);
-  },
-
-  async comment(pr, file) {
-    const body = fs.readFileSync(file, 'utf8');
-    const c = await gh(`/issues/${pr}/comments`, { method: 'POST', body: { body } });
-    console.log(c.html_url);
   },
 };
 

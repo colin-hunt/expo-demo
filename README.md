@@ -57,7 +57,7 @@ packing.
   holds a two-tap deliberate crash, used to exercise the TestFlight feedback
   pipeline.
 - **Channels** — swaps the `expo-channel-name` request header at runtime, so one
-  production install can pull staging's updates off `preview` and go back again.
+  production install can pull the preview channel's updates and go back again.
 
 Both screens come from
 [`react-native-ota-debug-screens`](https://github.com/colin-hunt/react-native-ota-debug-screens).
@@ -75,8 +75,10 @@ identifier, name, icon, and URL scheme:
 | `preview` | `lol.cloin.expodemo.preview` | Baggins (Preview) | `expodemo.preview` | `preview` | `preview` | `preview` |
 | `development` | `lol.cloin.expodemo.dev` | Baggins (Dev) | `expodemo.dev` | `development` | `development` | `development` |
 
-`app.config.ts` picks the variant from `APP_VARIANT`. `app.json` stays the base
-layer and holds everything that does not vary. The slug, EAS project, and bundle
+`app.config.ts` picks the variant from `APP_VARIANT`, and the version from
+`APP_VERSION`, which every workflow build and update sets (see
+[Releasing](#releasing)); `app.json`'s `0.0.0` is the local-dev fallback.
+`app.json` stays the base layer and holds everything that does not vary. The slug, EAS project, and bundle
 identifiers are inherited from the project this app was built on top of, and are
 kept because the App Store record, the credentials, and the update channels are
 all keyed to them.
@@ -116,8 +118,8 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | File | Trigger | What it does |
 | --- | --- | --- |
 | `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
-| `staging.yml` | Push to `staging` | Preview build to TestFlight and Play internal, or an OTA update on `preview` |
-| `production.yml` | Push to `main` | Store build and App Store submission, or an OTA update on `production` at 100% |
+| `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused"; web deploy |
+| `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
@@ -128,6 +130,53 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
+
+### Releasing
+
+Merging to `main` ships. JavaScript reaches production over the air for as
+long as the native layer matches the store builds, and every production
+publish gets the next patch version. When a `main` run says **Production OTA
+paused**, the native layer changed, and the next store release is yours to
+start:
+
+```bash
+eas workflow:run .eas/workflows/release.yml -F notes="What changed"
+```
+
+Nobody picks a version number. `.eas/scripts/app-version.mjs` works it out
+from EAS: a new runtime (the fingerprint differs from the latest store build)
+gets the next minor, `1.4.x` → `1.5.0`; a release on the same runtime gets
+the next patch; `-F major=true` asks for `2.0.0`. Preview builds of unreleased
+native work carry the version the release will ship. The state lives in EAS
+builds and in production update messages prefixed `vX.Y.Z:`, and nothing is
+committed back.
+
+The release builds iOS and Android from the commit it runs on, uploads to
+TestFlight and the Play production track, and then fastlane and EAS Metadata
+take over: the App Store version is created, the listing (`store.config.js`)
+and "What's New" are pushed, the build is selected; on Android `supply`
+uploads the listing from `store/play/metadata` with the release notes. With
+`-F submit_for_review=true` the iOS version goes to review and the Play
+release goes live; without it both stay as drafts. A GitHub release `vX.Y.Z`
+on the commit records what shipped. Merges to `main` then OTA to the new
+build again.
+
+Rollback for a bad OTA is `eas update:republish` on `production` (or
+`eas update:roll-back-to-embedded`). There is no staged rollout on `main`;
+do one deliberately from a separate manual workflow if a change needs it.
+
+The release workflow needs these in the `production` EAS environment, besides
+`EXPO_TOKEN`, `GH_TOKEN` (contents: write) and `GITHUB_REPO`:
+
+| Variable | Type | Used by |
+| --- | --- | --- |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | plain | fastlane `app_store_connect_api_key`, EAS Metadata |
+| `ASC_API_KEY_P8` | file, secret | same |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | file, secret | fastlane `supply` |
+
+EAS Build and EAS Submit keep using the credentials stored in EAS. The
+variables exist only because custom jobs cannot read those; the same key can
+back both.
 
 ### Persona swarm
 

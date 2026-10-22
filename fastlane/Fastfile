@@ -1,0 +1,111 @@
+# Three lanes, called by .eas/workflows/release.yml on a macOS runner after EAS
+# has built and uploaded the binaries. They are thin wrappers around `deliver`
+# and `supply`, and they never prompt: credentials come from the environment.
+#
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8 (a file path)  App Store Connect
+#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (a file path)           Google Play
+#
+# The iOS listing itself is EAS Metadata's job (store.config.js, pushed between
+# the two iOS lanes). Here deliver only creates the App Store version, selects
+# the build, and submits. On Android, supply owns the listing and the release
+# notes (store/play/metadata) and the go-live, in one edit.
+#
+# Never run these against the real apps by hand. See docs/release-pipeline-plan.md.
+
+opt_out_usage
+skip_docs
+
+def asc_key
+  %w[ASC_KEY_ID ASC_API_KEY_P8].each do |name|
+    UI.user_error!("#{name} is not set") if ENV[name].to_s.empty?
+  end
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    # Nil for an individual (non-team) key.
+    issuer_id: ENV["ASC_ISSUER_ID"].to_s.empty? ? nil : ENV["ASC_ISSUER_ID"],
+    key_filepath: ENV["ASC_API_KEY_P8"],
+    in_house: false
+  )
+end
+
+platform :ios do
+  desc "Create App Store version `version` if it is missing. No metadata, screenshots, binary or submission."
+  lane :prepare_version do |options|
+    version = options.fetch(:version)
+    deliver(
+      api_key: asc_key,
+      app_version: version,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Select build `build` on App Store version `version` and submit it for review. `submit:false` only reports."
+  lane :submit_review do |options|
+    version = options.fetch(:version)
+    build = options.fetch(:build).to_s
+    unless options.fetch(:submit, "false").to_s == "true"
+      UI.important("submit_for_review is off: #{version} (#{build}) stays in Prepare for Submission.")
+      next
+    end
+    deliver(
+      api_key: asc_key,
+      app_version: version,
+      build_number: build,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      automatic_release: true,
+      # A re-run while the previous submission still waits for review replaces it.
+      reject_if_possible: true,
+      run_precheck_before_submit: false,
+      force: true,
+      # Export compliance is already answered in app.json by
+      # ITSAppUsesNonExemptEncryption: false.
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false
+      }
+    )
+  end
+end
+
+platform :android do
+  desc "Release version code `version_code` on the production track, with the listing and `notes`. `status:completed` goes live; the default `draft` does not."
+  lane :release do |options|
+    version_code = options.fetch(:version_code).to_s
+    status = options.fetch(:status, "draft")
+    notes = options[:notes].to_s.strip
+    notes = "Bug fixes and improvements." if notes.empty?
+
+    metadata_path = File.expand_path("../store/play/metadata", __dir__)
+    changelog_dir = File.join(metadata_path, "en-US", "changelogs")
+    FileUtils.mkdir_p(changelog_dir)
+    # Play caps release notes at 500 characters. The file is per release and
+    # is not committed; the workflow writes it fresh every time.
+    File.write(File.join(changelog_dir, "#{version_code}.txt"), notes[0, 500])
+
+    # The AAB is already on the track: eas submit put it there as a draft
+    # release. With nothing to upload, supply only touches the track when
+    # `rollout` is set (its update_rollout path), which finds the draft by
+    # version code and sets `release_status`. A rollout of 1 with status
+    # completed is a full release. Without `rollout` the draft stays a draft
+    # and only the listing and the release notes are written.
+    supply(
+      json_key: ENV.fetch("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"),
+      track: "production",
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      version_code: version_code.to_i,
+      release_status: status,
+      **(status == "completed" ? { rollout: "1" } : {}),
+      metadata_path: metadata_path,
+      sync_image_upload: true
+    )
+  end
+end

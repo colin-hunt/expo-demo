@@ -42,3 +42,6 @@ example
 /ios
 /android
 .env.eas-simulator
+
+# Play release notes, written per release by fastlane android release
+store/play/metadata/*/changelogs/

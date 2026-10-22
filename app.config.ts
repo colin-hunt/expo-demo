@@ -34,6 +34,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   slug: config.slug!,
   name: config.name! + (variant.nameSuffix ?? ''),
+  // The marketing version is a label the pipeline works out from EAS state
+  // (.eas/scripts/app-version.mjs) and passes in as APP_VERSION on every build
+  // and update. It is not part of the fingerprint runtime. app.json's 0.0.0 is
+  // the local-dev fallback only.
+  version: process.env.APP_VERSION ?? config.version,
   scheme: (config.scheme as string) + (variant.schemeSuffix ?? ''),
   ios: {
     ...config.ios,

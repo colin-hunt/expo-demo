@@ -1,0 +1,45 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0",
+    "release": {
+      "automaticRelease": true
+    },
+    "info": {
+      "en-US": {
+        "description": "Baggins builds your packing list for you, so you can stop rewriting the same list every trip.\n\nHere's the idea: tag your stuff once. Your swimsuit is \"Beach\". Your laptop is \"Work\". Your passport is \"Air Travel\". Then when you plan a trip, tag the trip the same way, and Baggins pulls in everything that matches.\n\nSome tags bring friends along. Pick \"Beach\" and you get \"Warm Weather\" and \"Swimming\" too, so the sunscreen and flip flops show up without you asking.\n\nHOW IT WORKS\n• Make a trip and give it a few tags: Beach, City, Ski, Business Trip, whatever fits.\n• Baggins suggests a packing list, grouped by tag.\n• Take out anything you don't need, add anything it missed.\n• Lock the list in, then check items off as they go in the bag.\n\nTHE HANDY BITS\n• Starts with 30 tags and about 70 everyday items, so it's useful right away.\n• Add dates and per-day items scale with the trip: five days, five pairs of socks.\n• Add a photo to an item so you know exactly which charger you mean.\n• Make your own tags and items, as specific as you like.\n• Light and dark mode.\n\nPRIVATE BY DEFAULT\nNo account, no sign-up, no ads. Your lists live on your phone. Want a backup or a fresh start on a new phone? Export everything to a file and import it later.\n\nPack once, think less, forget nothing.",
+        "title": "Baggins - Pack Your Travel Bag",
+        "subtitle": "Automatic packing lists"
+      }
+    },
+    "advisory": {
+      "ageRatingOverride": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "kidsAgeBand": null,
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "unrestrictedWebAccess": false,
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "ageRatingOverrideV2": "NONE",
+      "developerAgeRatingInfoUrl": null,
+      "gunsOrOtherWeapons": "NONE",
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false
+    }
+  }
+}

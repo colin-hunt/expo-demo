@@ -51,16 +51,19 @@
     "production": {
       "ios": {
         "bundleIdentifier": "lol.cloin.expodemo",
-        "ascAppId": "6806141811"
+        "ascAppId": "6806141811",
+        "metadataPath": "store.config.js"
       },
       "android": {
-        "track": "production"
+        "track": "production",
+        "releaseStatus": "draft"
       }
     },
     "preview": {
       "extends": "production",
       "android": {
-        "track": "internal"
+        "track": "internal",
+        "releaseStatus": "completed"
       }
     }
   }

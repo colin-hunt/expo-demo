@@ -1,4 +1,5 @@
 import { FieldGroup, Icon, Text } from "@expo/ui";
+import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Observe } from "expo-observe";
 import { router } from "expo-router";
@@ -33,7 +34,18 @@ const ICON_INFO = Icon.select({
   android: import("@expo/material-symbols/info.xml"),
 });
 
-const VERSION = Constants.expoConfig?.version ?? "1.0.0";
+// Two versions, because an OTA update carries its own. `expoConfig.version` is
+// the version of the bundle actually running — after an update, the update's
+// manifest (1.5.2). `expo-application` reads the installed binary: the store
+// version and the build number (1.5.0 (44)). Both native values are null on
+// web, which has no binary, so web shows the running version alone.
+const RUNNING_VERSION = Constants.expoConfig?.version ?? "0.0.0";
+const BINARY_VERSION =
+  Application.nativeApplicationVersion == null
+    ? null
+    : Application.nativeBuildVersion == null
+      ? Application.nativeApplicationVersion
+      : `${Application.nativeApplicationVersion} (${Application.nativeBuildVersion})`;
 
 const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: "System", value: "system" },
@@ -81,11 +93,12 @@ export default function SettingsScreen() {
     }
   }
 
-  // Copies the version with the commit it was built from, for bug reports:
-  // "Baggins 1.0.0 (25290e1)".
+  // Copies both versions for bug reports: "Baggins 1.5.2 · binary 1.5.0 (44)",
+  // or just "Baggins 1.5.2" on web.
   function onVersionInfo() {
-    const [release, build] = VERSION.split("+");
-    const label = `Baggins ${release} (${build.slice(0, 7)})`;
+    const label = BINARY_VERSION
+      ? `Baggins ${RUNNING_VERSION} · binary ${BINARY_VERSION}`
+      : `Baggins ${RUNNING_VERSION}`;
     Observe.logEvent("settings.version_copied");
     copy(label);
   }
@@ -184,10 +197,11 @@ export default function SettingsScreen() {
         <InfoRow label="App" value="Baggins" />
         <InfoRow
           label="Version"
-          value={copied ? "Copied" : VERSION}
+          value={copied ? "Copied" : RUNNING_VERSION}
           onInfo={onVersionInfo}
           infoIcon={ICON_INFO}
         />
+        {BINARY_VERSION ? <InfoRow label="Binary" value={BINARY_VERSION} /> : null}
         <NavRow label="Privacy Policy" onPress={() => router.push("/privacy")} />
       </FieldGroup.Section>
 

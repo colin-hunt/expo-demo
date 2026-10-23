@@ -1,0 +1,5 @@
+# Shared by every lane in the Fastfile. The App Store app and the Play package
+# are the same identifier. Credentials are not here: the lanes read them from
+# the environment (see the Fastfile).
+app_identifier("lol.cloin.expodemo")
+package_name("lol.cloin.expodemo")

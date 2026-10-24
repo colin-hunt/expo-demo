@@ -69,7 +69,9 @@ platform :ios do
       # ITSAppUsesNonExemptEncryption: false.
       submission_information: {
         add_id_info_uses_idfa: false,
-        export_compliance_uses_encryption: false
+        export_compliance_uses_encryption: false,
+        # Sets the app's content rights declaration, which App Review requires.
+        content_rights_contains_third_party_content: false
       }
     )
   end

@@ -73,6 +73,34 @@ test('major resets to X.0.0', () => {
   assert.equal(preview.version, '1.4.4');
 });
 
+test('replace_pending reuses the pending version, whatever the runtime did', () => {
+  // 1.5.0 was built and submitted but is not live. More work landed, native
+  // or not; the release ships it as 1.5.0 again with a higher build number.
+  const state = {
+    latest: { ios: { version: '1.5.0', runtime: 'I2' }, android: { version: '1.5.0', runtime: 'A2' } },
+    used: { I2: [v('1.5.0'), v('1.5.1')], A2: [v('1.5.0'), v('1.5.1')] },
+  };
+  const sameRuntime = resolveVersion({ ...state, mode: 'release', replacePending: true, pendingVersion: '1.5.0', fingerprints: { ios: 'I2', android: 'A2' } });
+  assert.equal(sameRuntime.version, '1.5.0');
+  assert.equal(sameRuntime.runtimeChanged, false);
+  assert.equal(sameRuntime.replacedPending, true);
+  const newRuntime = resolveVersion({ ...state, mode: 'release', replacePending: true, pendingVersion: '1.5.0', fingerprints: { ios: 'I3', android: 'A3' } });
+  assert.equal(newRuntime.version, '1.5.0');
+  assert.equal(newRuntime.runtimeChanged, true);
+  // It beats a major bump asked for in the same run.
+  const withMajor = resolveVersion({ ...state, mode: 'release', replacePending: true, pendingVersion: '1.5.0', major: true, fingerprints: { ios: 'I2', android: 'A2' } });
+  assert.equal(withMajor.version, '1.5.0');
+});
+
+test('replace_pending with nothing pending falls back to the normal rules', () => {
+  const r = resolveVersion({ ...released, mode: 'release', replacePending: true, pendingVersion: null, fingerprints: { ios: 'I1', android: 'A1' } });
+  assert.equal(r.version, '1.4.4');
+  assert.equal(Boolean(r.replacedPending), false);
+  // Only a release can replace; a preview build ignores the flag.
+  const preview = resolveVersion({ ...released, mode: 'preview-build', replacePending: true, pendingVersion: '1.4.0', fingerprints: { ios: 'I2', android: 'A2' } });
+  assert.equal(preview.version, '1.5.0');
+});
+
 test("only one platform's fingerprint changed is a new runtime", () => {
   const r = resolveVersion({ ...released, mode: 'release', fingerprints: { ios: 'I1', android: 'A2' } });
   assert.equal(r.version, '1.5.0');

@@ -26,6 +26,15 @@
 //   IOS_FINGERPRINT, ANDROID_FINGERPRINT   this run's hashes, from the
 //                                          fingerprint job
 //   MAJOR                                  release only: "true" bumps the major
+//   REPLACE_PENDING                        release only: "true" reuses the
+//                                          latest store version when it has
+//                                          not gone live yet, so new code
+//                                          rides the same submission instead
+//                                          of taking the next patch. Checked
+//                                          against App Store Connect when the
+//                                          ASC_* variables are present; a
+//                                          version Apple already released is
+//                                          never reused.
 //   NOTES                                  release only: the release notes
 //   IOS_MATCHED_VERSION,                   production-update only: `app_version`
 //   ANDROID_MATCHED_VERSION                of the store build get-build found,
@@ -36,6 +45,7 @@
 //
 // Output: one JSON object on stdout with `version`, `runtime_changed`
 // ("true"/"false"), `base_version` (the latest store version, or "none"),
+// `replaced_pending` ("true" when the version is a reused pending one),
 // `web_version` and `release_notes`. Progress goes to stderr.
 //
 // production-update with no matched platform is not an error: the native
@@ -100,6 +110,10 @@ export function highestPatch(versions, { major, minor }) {
  *
  * @param input.mode       'preview-build' | 'release' | 'production-update'
  * @param input.major      boolean, release only
+ * @param input.replacePending  boolean, release only: reuse `pendingVersion`
+ * @param input.pendingVersion  release only: the latest store version when it
+ *                         has not gone live, or null when it has (or when
+ *                         there is none)
  * @param input.latest     { ios, android }: the latest finished production
  *                         store build per platform as { version, runtime },
  *                         or null when that platform has never been released
@@ -109,7 +123,7 @@ export function highestPatch(versions, { major, minor }) {
  *                         or null
  * @param input.used       { [runtime]: version[] }: versions already used on
  *                         a runtime, from production updates and store builds
- * @returns { version, runtimeChanged, baseVersion, reason }
+ * @returns { version, runtimeChanged, baseVersion, replacedPending, reason }
  */
 export function resolveVersion(input) {
   const { mode, fingerprints, used = {} } = input;
@@ -158,6 +172,27 @@ export function resolveVersion(input) {
     .map((p) => parseVersion(latest[p].version))
     .reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
 
+  // The released runtime means a match on both platforms. A platform that has
+  // never been released, or whose hash differs, makes this a new runtime.
+  const same = PLATFORMS.every(
+    (p) => latest[p] && fingerprints?.[p] && latest[p].runtime === fingerprints[p]
+  );
+
+  // A version that was built and submitted but has not gone live can be
+  // replaced: the new binaries take the same number and a higher build
+  // number, and the stores see a resubmission rather than a new version.
+  // Whether the runtime changed does not matter, because nobody has the old
+  // binary.
+  if (mode === 'release' && input.replacePending && parseVersion(input.pendingVersion)) {
+    return {
+      version: formatVersion(parseVersion(input.pendingVersion)),
+      runtimeChanged: !same,
+      baseVersion: formatVersion(base),
+      replacedPending: true,
+      reason: `replacing pending ${input.pendingVersion}, which has not gone live`,
+    };
+  }
+
   if (mode === 'release' && input.major) {
     return {
       version: formatVersion({ major: base.major + 1, minor: 0, patch: 0 }),
@@ -166,12 +201,6 @@ export function resolveVersion(input) {
       reason: 'major bump requested',
     };
   }
-
-  // The released runtime means a match on both platforms. A platform that has
-  // never been released, or whose hash differs, makes this a new runtime.
-  const same = PLATFORMS.every(
-    (p) => latest[p] && fingerprints?.[p] && latest[p].runtime === fingerprints[p]
-  );
 
   if (!same) {
     const changed = PLATFORMS.filter((p) => !latest[p] || latest[p].runtime !== fingerprints?.[p]);
@@ -221,6 +250,68 @@ function latestStoreBuild(platform) {
   return { version: b.appVersion, runtime: b.runtime?.version ?? null, buildNumber: b.appBuildVersion };
 }
 
+// --- App Store Connect read ------------------------------------------------
+//
+// Only for REPLACE_PENDING. Asks whether a version string has gone live, with
+// the same team key the release's fastlane lanes use (ASC_KEY_ID,
+// ASC_ISSUER_ID, ASC_API_KEY_P8 as a file path). The app id comes from
+// eas.json's production submit profile.
+
+const LIVE_STATES = new Set([
+  'READY_FOR_SALE',
+  'READY_FOR_DISTRIBUTION',
+  'PROCESSING_FOR_DISTRIBUTION',
+  'REPLACED_WITH_NEW_VERSION',
+  'REMOVED_FROM_SALE',
+  'DEVELOPER_REMOVED_FROM_SALE',
+  'PREORDER_READY_FOR_SALE',
+]);
+
+async function ascVersionStates(versionString) {
+  const ASC_KEY_ID = process.env.ASC_KEY_ID;
+  const ASC_ISSUER_ID = process.env.ASC_ISSUER_ID;
+  const ASC_API_KEY_P8 = process.env.ASC_API_KEY_P8;
+  if (!ASC_KEY_ID || !ASC_API_KEY_P8) return null;
+  const [{ default: fs }, { default: crypto }, { Buffer }] = await Promise.all([
+    import('node:fs'),
+    import('node:crypto'),
+    import('node:buffer'),
+  ]);
+  const appId = JSON.parse(fs.readFileSync('eas.json', 'utf8')).submit?.production?.ios?.ascAppId;
+  if (!appId) throw new Error('eas.json has no submit.production.ios.ascAppId');
+  const pem = fs.readFileSync(ASC_API_KEY_P8, 'utf8');
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { iat: now, exp: now + 600, aud: 'appstoreconnect-v1', ...(ASC_ISSUER_ID ? { iss: ASC_ISSUER_ID } : { sub: 'user' }) };
+  const unsigned = `${b64({ alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' })}.${b64(claims)}`;
+  const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: pem, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  const url = `https://api.appstoreconnect.apple.com/v1/apps/${appId}/appStoreVersions?filter[versionString]=${encodeURIComponent(versionString)}&filter[platform]=IOS`;
+  const res = await fetch(url, { headers: { authorization: `Bearer ${unsigned}.${sig}` } });
+  if (!res.ok) throw new Error(`App Store Connect ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const { data } = await res.json();
+  // Apple is moving from appStoreState to appVersionState; read whichever is set.
+  return data.map((v) => v.attributes.appVersionState ?? v.attributes.appStoreState);
+}
+
+/**
+ * The latest store version if it can still be replaced, else null. Live on
+ * the App Store means closed. With no ASC key the answer is trusted, because
+ * an upload to a closed version fails loudly later anyway.
+ */
+async function pendingVersion(latest) {
+  const versions = PLATFORMS.map((p) => parseVersion(latest[p]?.version)).filter(Boolean);
+  if (versions.length === 0) return null;
+  const newest = formatVersion(versions.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b)));
+  const states = await ascVersionStates(newest);
+  if (states === null) {
+    console.error(`no ASC key in the environment; trusting that ${newest} has not gone live`);
+    return newest;
+  }
+  const live = states.filter((st) => LIVE_STATES.has(st));
+  console.error(`App Store Connect ${newest}: ${states.join(', ') || 'no such version'}`);
+  return live.length ? null : newest;
+}
+
 /** Every version already used on a runtime: production updates and store builds. */
 function usedVersionsOnRuntime(runtime) {
   const updates = eas([
@@ -241,7 +332,7 @@ function usedVersionsOnRuntime(runtime) {
   return [...fromUpdates, ...fromBuilds].filter(Boolean);
 }
 
-function main() {
+async function main() {
   const mode = process.argv[2];
   if (!['preview-build', 'release', 'production-update'].includes(mode)) {
     console.error('usage: app-version.mjs <preview-build|release|production-update>');
@@ -269,9 +360,15 @@ function main() {
     console.error(`used on ${runtime}: ${used[runtime].map(formatVersion).join(', ') || 'nothing'}`);
   }
 
+  const replacePending = mode === 'release' && env.REPLACE_PENDING === 'true';
+  const pending = replacePending ? await pendingVersion(latest) : null;
+  if (replacePending && !pending) console.error('nothing pending to replace; taking the next version instead');
+
   const result = resolveVersion({
     mode,
     major: env.MAJOR === 'true',
+    replacePending,
+    pendingVersion: pending,
     latest,
     fingerprints,
     matched,
@@ -285,6 +382,7 @@ function main() {
         version: result.version ?? 'none',
         runtime_changed: String(result.runtimeChanged),
         base_version: result.baseVersion,
+        replaced_pending: String(Boolean(result.replacedPending)),
         web_version: result.version ?? (result.baseVersion !== 'none' ? result.baseVersion : '0.0.0'),
         release_notes: (env.NOTES ?? '').trim() || DEFAULT_NOTES,
       },
@@ -295,10 +393,8 @@ function main() {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  try {
-    main();
-  } catch (e) {
+  main().catch((e) => {
     console.error(e.message ?? e);
     process.exit(1);
-  }
+  });
 }

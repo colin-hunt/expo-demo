@@ -6,6 +6,7 @@ name: Release
 #
 #   eas workflow:run .eas/workflows/release.yml
 #   eas workflow:run .eas/workflows/release.yml -F notes="What changed" -F major=true
+#   eas workflow:run .eas/workflows/release.yml -F replace_pending=true -F submit_for_review=true
 #
 # It always builds both platforms from the commit it runs on (main, unless
 # --ref says otherwise), with a version the pipeline works out: a new runtime
@@ -22,11 +23,19 @@ name: Release
 #   then     a GitHub release `vX.Y.Z` on the commit, as a record. Nothing
 #            triggers on the tag.
 #
-# `submit_for_review` is off by default: the App Store version is created and
-# the build attached but not submitted, and the Play release stays a draft.
-# Turn it on deliberately. After this ships, merges to main OTA to the new
-# build again (same runtime), and nothing here needs to run until the next
-# native change.
+# `submit_for_review` is off by default: the App Store version is created with
+# its listing and the Play release stays a draft; the iOS build is selected
+# and submitted only when it is on. After this ships, merges to main OTA to
+# the new build again (same runtime), and nothing here needs to run until the
+# next native change.
+#
+# `replace_pending` is for the days between a release and Apple's review.
+# Work that lands meanwhile can ride the same version: the run reuses the
+# latest store version number with a higher build number, deliver cancels the
+# waiting submission (reject_if_possible) and submits the new build, and the
+# Play draft is replaced. The version job asks App Store Connect first, and a
+# version that already went live is never reused; the run then takes the
+# next number and says so in its summary.
 #
 # Each store's jobs depend only on their own platform, so one store's problem
 # does not block the other. Custom jobs run on macOS, where fastlane and Ruby
@@ -52,6 +61,10 @@ on:
         type: boolean
         description: Submit to App Store review and set the Play release live. Off keeps both as drafts.
         default: false
+      replace_pending:
+        type: boolean
+        description: Reuse the latest store version if it has not gone live yet, so this code replaces that submission. Ignored once it is live.
+        default: false
 
 jobs:
   fingerprint:
@@ -73,11 +86,13 @@ jobs:
       ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
       # A boolean expression in env fails validation; toJSON gives "true"/"false".
       MAJOR: ${{ toJSON(inputs.major) }}
+      REPLACE_PENDING: ${{ toJSON(inputs.replace_pending) }}
       NOTES: ${{ inputs.notes || 'Bug fixes and improvements.' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       runtime_changed: ${{ steps.version.outputs.runtime_changed }}
       base_version: ${{ steps.version.outputs.base_version }}
+      replaced_pending: ${{ steps.version.outputs.replaced_pending }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -90,6 +105,7 @@ jobs:
           set-output version "$(node -p 'require("./version.json").version')"
           set-output runtime_changed "$(node -p 'require("./version.json").runtime_changed')"
           set-output base_version "$(node -p 'require("./version.json").base_version')"
+          set-output replaced_pending "$(node -p 'require("./version.json").replaced_pending')"
 
   # --- Build. Always, even when a store build with this fingerprint exists: a
   # new store version needs a new binary. Build numbers auto-increment in EAS.
@@ -240,7 +256,8 @@ jobs:
         # Release v${{ needs.version.outputs.version }}
 
         Previous store version `${{ needs.version.outputs.base_version }}`;
-        new runtime: `${{ needs.version.outputs.runtime_changed }}`.
+        new runtime: `${{ needs.version.outputs.runtime_changed }}`;
+        replaced the pending version: `${{ needs.version.outputs.replaced_pending }}`.
         Submit for review: `${{ toJSON(inputs.submit_for_review) }}`.
 
         | Platform | Build | Store |

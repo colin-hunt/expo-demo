@@ -151,6 +151,13 @@ native work carry the version the release will ship. The state lives in EAS
 builds and in production update messages prefixed `vX.Y.Z:`, and nothing is
 committed back.
 
+A release that has not gone live yet can be replaced. If work lands while
+1.5.0 waits for review and you want it in that release, run Release with
+`-F replace_pending=true`: the run reuses 1.5.0 with a higher build number,
+cancels the waiting submission, and submits the new build, so the review
+clock does not restart from a new version. The version job asks App Store
+Connect first and never reuses a version that already went live.
+
 The release builds iOS and Android from the commit it runs on, uploads to
 TestFlight and the Play production track, and then fastlane and EAS Metadata
 take over: the App Store version is created, the listing (`store.config.js`)

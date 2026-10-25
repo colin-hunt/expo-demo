@@ -30,10 +30,16 @@ module.exports = {
     // The pulled file names the version it was taken from. The release
     // decides which version to edit.
     ...(process.env.APP_VERSION ? { version: process.env.APP_VERSION } : {}),
+    // App Review refused the first submission for lack of these. They are
+    // app-level, not per version, and were never set in App Store Connect.
+    copyright: `${new Date().getUTCFullYear()} Colin Hunt`,
+    categories: ['TRAVEL'],
     info: {
       'en-US': {
         ...info,
         releaseNotes: (process.env.RELEASE_NOTES ?? '').trim() || 'Bug fixes and improvements.',
+        // Up to 100 characters in total, comma separated, in App Store Connect.
+        keywords: ['packing list', 'travel', 'trip', 'checklist', 'luggage', 'vacation', 'suitcase'],
         // Not in App Store Connect yet. The web deploy serves both pages.
         supportUrl: 'https://cloin-expo-demo.expo.app',
         privacyPolicyUrl: 'https://cloin-expo-demo.expo.app/privacy',

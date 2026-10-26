@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppTabs from '@/components/app-tabs';
 import { ErrorFallback } from '@/components/error-fallback';
 import { ThemeProvider } from '@/components/theme-provider';
+import { UpdateBanner } from '@/components/update-banner';
 import { getDb } from '@/db';
 
 SplashScreen.preventAutoHideAsync();
@@ -60,6 +61,8 @@ function RootLayout() {
             <ObserveErrorBoundary fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}>
               {isReady ? <AppTabs /> : <View style={{ flex: 1 }} />}
             </ObserveErrorBoundary>
+            {/* After the tabs, so it draws on top of every screen. */}
+            {isReady && <UpdateBanner />}
           </ThemeProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

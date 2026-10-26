@@ -119,7 +119,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | --- | --- | --- |
 | `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
 | `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused"; web deploy |
-| `main-simulator.yml` | Push to `main` | iOS simulator build of `main` (`preview-simulator`, large Mac), or an OTA update to it on `preview` |
+| `main-simulator.yml` | Push to `main` | iOS simulator build of `main` (`preview-simulator`), or an OTA update to it on `preview` |
 | `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |

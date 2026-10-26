@@ -93,8 +93,6 @@ jobs:
     name: Build iOS simulator app (preview)
     type: build
     needs: [get_build, version]
-    # A large Mac: this build is the one people wait on to try a merge.
-    runs_on: macos-large
     environment: preview
     env:
       APP_VERSION: ${{ needs.version.outputs.version }}

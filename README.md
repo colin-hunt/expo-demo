@@ -120,6 +120,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
 | `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused"; web deploy |
 | `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
+| `hotfix.yml` | Push to `release/**` | OTA update on `production` for the runtime that branch shipped, as the next patch on that runtime; nothing else |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
@@ -184,6 +185,30 @@ The release workflow needs these in the `production` EAS environment, besides
 EAS Build and EAS Submit keep using the credentials stored in EAS. The
 variables exist only because custom jobs cannot read those; the same key can
 back both.
+
+### Hotfixing an old runtime
+
+Once `main` has moved to a new native layer, a merge there no longer reaches
+the binaries most users still run. Fix those from a release branch, cut
+lazily from the tag the first time it is needed and kept after that:
+
+```bash
+git switch -c release/1.1.x v1.1.0   # once; later hotfixes start from the branch
+git cherry-pick <fix landed on main>  # fix on main first, so the next release has it
+git push -u origin release/1.1.x
+```
+
+`hotfix.yml` runs on every push to `release/**`. It is `main.yml`'s
+production leg alone: the branch commit's fingerprint finds the store builds
+for that runtime and the JavaScript goes to them as the next patch on that
+runtime, `1.1.2` → `1.1.3`, whatever `main` is at. Patches are counted per
+runtime, so the two lines never collide. The tag never moves; the branch is
+the line of fixes, and a bug that comes back means the branch, not the tag,
+was the wrong starting point.
+
+A native hotfix cannot go over the air. Run Release from the branch:
+the stores need a version above everything they already have, so it gets the
+next number after the latest store build, not after the branch.
 
 ### Persona swarm
 

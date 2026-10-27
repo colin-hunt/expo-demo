@@ -1,0 +1,149 @@
+name: hotfix
+
+# Every push to a release branch. A release branch carries fixes for a runtime
+# that main has moved past: main's native layer no longer matches the binaries
+# most users still run, so merges to main leave them on their last update.
+#
+# The branch is created lazily, from the release tag, when the first hotfix
+# is needed and never before:
+#
+#   git switch -c release/1.1.x v1.1.0
+#
+# Land the fix on main first, then cherry-pick it here. The second hotfix
+# starts from this branch, not the tag, so the first one is never lost.
+#
+# This is main.yml's production leg and nothing else: no preview, no web, no
+# build. The fingerprint of the branch commit finds the store build(s) for
+# that runtime and the JavaScript goes to them over the air as the next patch
+# on that runtime (1.1.2 -> 1.1.3), whatever main is at. Versions come from
+# .eas/scripts/app-version.mjs, which counts patches per runtime, so the two
+# lines never collide.
+#
+# A native hotfix cannot go over the air. Run Release from the branch instead:
+# the store needs a version above everything it already has, so the script
+# numbers that release after the latest store build, not after the branch.
+on:
+  push:
+    branches: ['release/**']
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Same environment and inline env as the production build profile, so the
+    # hash lines up with the store builds. See main.yml.
+    environment: production
+    env:
+      APP_VARIANT: production
+
+  get_ios_store_build:
+    name: Look for a matching iOS store build
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: production
+      channel: production
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  get_android_store_build:
+    name: Look for a matching Android store build
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: android
+      profile: production
+      channel: production
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  hotfix_version:
+    name: Work out the hotfix version
+    type: custom
+    needs: [fingerprint, get_ios_store_build, get_android_store_build]
+    environment: production
+    runs_on: linux-medium
+    env:
+      IOS_FINGERPRINT: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      # A workflow env value cannot be empty. "none" is not a version, so the
+      # script treats that platform as unmatched.
+      IOS_MATCHED_VERSION: ${{ needs.get_ios_store_build.outputs.app_version || 'none' }}
+      ANDROID_MATCHED_VERSION: ${{ needs.get_android_store_build.outputs.app_version || 'none' }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      base_version: ${{ steps.version.outputs.base_version }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Version
+        id: version
+        run: |
+          set -eo pipefail
+          node .eas/scripts/app-version.mjs production-update > version.json
+          cat version.json
+          set-output version "$(node -p 'require("./version.json").version')"
+          set-output base_version "$(node -p 'require("./version.json").base_version')"
+
+  publish_ios_update:
+    name: Publish iOS hotfix to all users
+    type: update
+    needs: [get_ios_store_build, hotfix_version]
+    if: ${{ needs.get_ios_store_build.outputs.build_id }}
+    environment: production
+    env:
+      APP_VERSION: ${{ needs.hotfix_version.outputs.version }}
+    params:
+      platform: ios
+      channel: production
+      # The `vX.Y.Z:` prefix is how app-version.mjs reads the patch back.
+      message: 'v${{ needs.hotfix_version.outputs.version }}: ${{ github.commit_message }}'
+
+  publish_android_update:
+    name: Publish Android hotfix to all users
+    type: update
+    needs: [get_android_store_build, hotfix_version]
+    if: ${{ needs.get_android_store_build.outputs.build_id }}
+    environment: production
+    env:
+      APP_VERSION: ${{ needs.hotfix_version.outputs.version }}
+    params:
+      platform: android
+      channel: production
+      message: 'v${{ needs.hotfix_version.outputs.version }}: ${{ github.commit_message }}'
+
+  # A branch whose native layer never shipped has nothing to hotfix over the
+  # air. Say so instead of failing silently.
+  no_store_build:
+    name: No store build for this branch
+    type: doc
+    needs: [get_ios_store_build, get_android_store_build, hotfix_version]
+    if: ${{ !needs.get_ios_store_build.outputs.build_id || !needs.get_android_store_build.outputs.build_id }}
+    params:
+      md: |
+        # No store build matches this branch
+
+        No store build has this commit's native fingerprint on the platforms
+        marked below, so there is nothing to update over the air there. Either
+        the branch was cut from a commit that never shipped, or the fix
+        touched the native layer. Run **Release** from this branch to ship a
+        new binary:
+
+        ```
+        git switch ${{ github.ref_name }}
+        eas workflow:run .eas/workflows/release.yml -F notes="What changed"
+        ```
+
+        | Platform | Store build matching this commit's fingerprint |
+        |---|---|
+        | iOS | ${{ needs.get_ios_store_build.outputs.build_id && 'matched, updated as ' || 'none' }}${{ needs.get_ios_store_build.outputs.build_id && needs.hotfix_version.outputs.version || '' }} |
+        | Android | ${{ needs.get_android_store_build.outputs.build_id && 'matched, updated as ' || 'none' }}${{ needs.get_android_store_build.outputs.build_id && needs.hotfix_version.outputs.version || '' }} |
+
+        Latest store version: `${{ needs.hotfix_version.outputs.base_version }}`.

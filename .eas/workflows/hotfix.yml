@@ -1,7 +1,8 @@
 name: hotfix
 
-# Every push to a release branch. A release branch carries fixes for a runtime
-# that main has moved past: main's native layer no longer matches the binaries
+# Every push to a release branch, named `release/<major>.<minor>.x`. Feature
+# branches under `release/` (release/version-plumbing) do not match. A release
+# branch carries fixes for a runtime that main has moved past: main's native layer no longer matches the binaries
 # most users still run, so merges to main leave them on their last update.
 #
 # The branch is created lazily, from the release tag, when the first hotfix
@@ -24,7 +25,7 @@ name: hotfix
 # numbers that release after the latest store build, not after the branch.
 on:
   push:
-    branches: ['release/**']
+    branches: ['release/*.x']
 
 concurrency:
   group: ${{ workflow.filename }}-${{ github.ref }}

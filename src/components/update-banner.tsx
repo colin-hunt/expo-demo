@@ -1,7 +1,7 @@
 import * as Updates from 'expo-updates';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
+import Animated, { Easing, SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/components/theme-provider';
@@ -75,8 +75,9 @@ export function UpdateBanner() {
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + SPACING.sm }]}>
       {visible && (
         <Animated.View
-          entering={SlideInUp.springify().damping(18)}
-          exiting={SlideOutUp}
+          // Eased, not sprung: a notice should settle, not bounce.
+          entering={SlideInUp.duration(280).easing(Easing.out(Easing.cubic))}
+          exiting={SlideOutUp.duration(200).easing(Easing.in(Easing.cubic))}
           style={{
             alignSelf: 'center',
             width: '100%',

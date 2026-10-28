@@ -1,0 +1,121 @@
+name: main-simulator
+
+# Every merge into main: keep a current iOS simulator app of main on the
+# "preview" channel. The fingerprint decides the route:
+#   a matching simulator build exists -> OTA update on "preview"
+#   none                              -> build (next preview version)
+#
+# Kept out of main.yml because that file is at the EAS limit of 16384
+# characters per workflow.
+#
+# The `preview-simulator` profile sets APP_VARIANT=preview (the `.preview`
+# bundle identifier). That is a different app config, so a different
+# fingerprint and runtime from the TestFlight and Play builds. main.yml's
+# updates on "preview" cannot run on this build, so it gets updates of its own
+# on the same channel. EAS picks the update whose runtime matches each binary.
+#
+# This is also the build the `/preview` PR command (pr-preview-simulator.yml)
+# repacks, so a merge that changes native code saves the next `/preview` a
+# full build.
+on:
+  push:
+    branches: ['main']
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  # The production hashes are only for the version script, which compares
+  # them with the store builds the same way main.yml does.
+  fingerprint:
+    name: Fingerprint (production)
+    type: fingerprint
+    environment: production
+    env:
+      APP_VARIANT: production
+
+  # Must match the `environment` *and* the inline `env` of the
+  # preview-simulator build profile in eas.json, otherwise the hashes won't
+  # line up with existing builds.
+  fingerprint_simulator:
+    name: Fingerprint (simulator)
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  # `wait_for_in_progress` makes a merge that lands during a simulator build
+  # (from an earlier merge, or a `/preview` at the same native state) wait for
+  # it and update it, instead of starting a duplicate.
+  get_build:
+    name: Look for a matching iOS simulator build
+    type: get-build
+    needs: [fingerprint_simulator]
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint_simulator.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  # --- Native changed: work out the version, build ---
+  #
+  # The same `preview-build` rules as main.yml, from the same inputs, so the
+  # simulator app carries the version of the TestFlight build of this commit.
+  version:
+    name: Work out the preview version
+    type: custom
+    needs: [fingerprint, get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    # EXPO_TOKEN lives here, for eas build:list and eas update:list.
+    environment: production
+    runs_on: linux-medium
+    env:
+      IOS_FINGERPRINT: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: eas/checkout
+      # eas-cli evaluates app.config.ts to find the project, and that needs
+      # the config plugins on disk.
+      - uses: eas/install_node_modules
+      - name: Version
+        id: version
+        run: |
+          set -eo pipefail
+          node .eas/scripts/app-version.mjs preview-build > version.json
+          cat version.json
+          set-output version "$(node -p 'require("./version.json").version')"
+
+  build:
+    name: Build iOS simulator app (preview)
+    type: build
+    needs: [get_build, version]
+    environment: preview
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'preview ${{ needs.version.outputs.version }} · main ${{ github.sha }}'
+
+  # --- Native unchanged: ship the JS over the air on "preview" ---
+  #
+  # The preview environment and variant, so the update's runtime matches the
+  # simulator build and not the device builds. It carries the version of the
+  # build it lands on, so Settings keeps showing it.
+  publish_update:
+    name: Publish simulator update to the preview channel
+    type: update
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    env:
+      APP_VARIANT: preview
+      APP_VERSION: ${{ needs.get_build.outputs.app_version || '0.0.0' }}
+    params:
+      platform: ios
+      channel: preview
+      message: 'preview-simulator ${{ needs.get_build.outputs.app_version }} · main ${{ github.sha }}'

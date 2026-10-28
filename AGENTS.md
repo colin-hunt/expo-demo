@@ -20,6 +20,17 @@ See README.md for the layout and the EAS setup.
 - React Native content only enters a native form tree through `NativeContent` (`RNHostView`).
 - Add a migration step in `src/db/index.ts` and bump `SCHEMA_VERSION` in the same change.
 
+## Ad hoc updates
+
+`--environment` picks the runtime. Each EAS environment sets `APP_VARIANT`, and the variant changes the app config, so the fingerprint and the runtime change with it. Do not set `APP_VARIANT` yourself.
+
+| Target | Command |
+| --- | --- |
+| iOS simulator build (`preview-simulator`, `.preview` bundle ID) | `npx eas-cli update --channel preview --environment preview --platform ios --message "..."` |
+| TestFlight and Play internal builds (`preview` profile, which extends `production`) | `npx eas-cli update --channel preview --environment production --message "..."` |
+
+Both targets are on the `preview` channel. Each binary gets only the update whose runtime matches its own.
+
 ## Before calling it done
 
 ```bash

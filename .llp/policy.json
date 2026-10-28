@@ -1,0 +1,7 @@
+{
+  "delivery": {
+    "mode": "pr",
+    "draft": true
+  },
+  "review": "same-family"
+}

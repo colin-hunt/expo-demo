@@ -1,6 +1,6 @@
 // node --test .eas/scripts/app-version.test.mjs
 //
-// The rules from docs/release-pipeline-plan.md, exercised on the pure
+// The rules from LLP 0001#versions, exercised on the pure
 // function. Nothing here talks to EAS.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

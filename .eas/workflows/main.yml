@@ -28,7 +28,8 @@ name: main-deploy
 #   preview build      new runtime -> next minor, .0; released runtime -> next patch
 #   production update  next patch on the runtime get-build matched
 # Every update message on "production" starts `vX.Y.Z:` so the script can read
-# the patches back. See docs/release-pipeline-plan.md.
+# the patches back.
+# @ref LLP 0001#versions — how the version is worked out
 #
 # Staged rollouts are deliberately NOT done here. A per-update rollout below
 # 100% locks the branch: EAS rejects any further publish for the same runtime

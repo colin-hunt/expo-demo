@@ -6,8 +6,8 @@
 #   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (a file path)           Google Play
 #
 # The iOS listing itself is EAS Metadata's job (store.config.js, pushed between
-# the two iOS lanes). Here deliver only creates the App Store version, selects
-# the build, and submits. On Android, supply owns the listing and the release
+# the two iOS lanes). Here deliver creates the App Store version, uploads the
+# screenshots (fastlane/screenshots/<locale>), selects the build, and submits. On Android, supply owns the listing and the release
 # notes (store/play/metadata) and the go-live, in one edit.
 #
 # Never run these against the real apps by hand. @ref LLP 0001#agent-limits — never against the real apps by hand
@@ -38,6 +38,23 @@ platform :ios do
       skip_binary_upload: true,
       skip_metadata: true,
       skip_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Replace the screenshots on App Store version `version` with fastlane/screenshots/<locale>. Nothing else."
+  lane :upload_screenshots do |options|
+    version = options.fetch(:version)
+    deliver(
+      api_key: asc_key,
+      app_version: version,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      screenshots_path: File.expand_path("screenshots", __dir__),
+      overwrite_screenshots: true,
       submit_for_review: false,
       run_precheck_before_submit: false,
       force: true

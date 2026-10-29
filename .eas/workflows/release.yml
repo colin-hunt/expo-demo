@@ -166,6 +166,8 @@ jobs:
         run: bundle install --quiet
       - name: Create App Store version ${{ env.VERSION }}
         run: bundle exec fastlane ios prepare_version version:"$VERSION"
+      - name: Upload the screenshots
+        run: bundle exec fastlane ios upload_screenshots version:"$VERSION"
       - name: Push the listing and What's New (EAS Metadata)
         run: |
           set -eo pipefail

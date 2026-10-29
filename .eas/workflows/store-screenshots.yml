@@ -1,0 +1,37 @@
+name: Store screenshots
+
+# Uploads fastlane/screenshots/<locale>/*.jpg to the App Store version that is
+# still editable, replacing whatever is there. The files are 6.9" iPhone
+# captures (1320x2868) taken on an EAS Simulator session; App Store Connect
+# scales them for the smaller sizes.
+#
+#   eas workflow:run .eas/workflows/store-screenshots.yml -F version=1.1.0
+#
+# release.yml also runs the same lane on every release, so a new capture only
+# needs a commit here. Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8 in the
+# "production" environment, as release.yml does.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        description: App Store version to attach the screenshots to. Must not be live yet.
+        default: ''
+
+jobs:
+  upload:
+    name: Upload screenshots to App Store Connect
+    type: custom
+    environment: production
+    runs_on: macos-medium
+    env:
+      VERSION: ${{ inputs.version || 'none' }}
+    steps:
+      - uses: eas/checkout
+      - name: Install fastlane
+        run: bundle install --quiet
+      - name: Upload screenshots for ${{ env.VERSION }}
+        run: |
+          set -eo pipefail
+          [ "$VERSION" != none ] || { echo "version input is required" >&2; exit 1; }
+          bundle exec fastlane ios upload_screenshots version:"$VERSION"

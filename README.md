@@ -122,6 +122,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `main-simulator.yml` | Push to `main` | iOS simulator build of `main` (`preview-simulator`), or an OTA update to it on `preview` |
 | `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `hotfix.yml` | Push to `release/*.x` | OTA update on `production` for the runtime that branch shipped, as the next patch on that runtime; nothing else |
+| `store-screenshots.yml` | Manual dispatch | Replaces the App Store screenshots with `fastlane/screenshots`; `release.yml` does the same on every release |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |

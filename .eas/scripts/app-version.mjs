@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Works out the marketing version for a build or an update, from state that
-// lives in EAS. Nothing is committed back to the repo. The rules are in
-// docs/release-pipeline-plan.md, "How the version is worked out":
+// lives in EAS. Nothing is committed back to the repo. The rules:
+// @ref LLP 0001#versions — how the version is worked out
 //
 //   major  changes when asked for (MAJOR=true on a release)
 //   minor  goes up by one per store release that ships a new runtime

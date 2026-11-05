@@ -10,7 +10,6 @@ navigation:
 device:
   name: iPhone 17
 # Each target gets its own report. Targets of one platform share each commit's build.
-# The app does not set ios.supportsTablet, so the iPad shows the iPhone layout scaled up.
 targets:
   iphone: { platform: ios, device: iPhone 17 }
   duo-closed: { platform: ios, device: iPhone Duo, pose: closed }

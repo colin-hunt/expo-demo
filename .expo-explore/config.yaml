@@ -9,13 +9,14 @@ navigation:
   provider: expo-router
 device:
   name: iPhone 17
-# AGENTS.md: a change is not done until it works on iOS and Android.
-platforms:
-  ios: {}
-  android:
-    device: pixel_7
-    bundleId: lol.cloin.expodemo.preview
-    easProfile: preview-simulator
+# Each target gets its own report. Targets of one platform share each commit's build.
+# The app does not set ios.supportsTablet, so the iPad shows the iPhone layout scaled up.
+targets:
+  iphone: { platform: ios, device: iPhone 17 }
+  duo-closed: { platform: ios, device: iPhone Duo, pose: closed }
+  duo-open: { platform: ios, device: iPhone Duo, pose: open }
+  ipad: { platform: ios, device: iPad Pro 13-inch (M5) }
+  android: { platform: android, device: pixel_7, bundleId: lol.cloin.expodemo.preview, easProfile: preview-simulator }
 exploration:
   scope: changes
 capture:
@@ -32,18 +33,19 @@ parameters:
     slug: beach
 setup:
   # Item detail: the first seeded item in name order (src/db/seeds.ts).
+  # Rows carry testID item-row-<name> (src/app/(items)/items.tsx).
   - action: open
     url: expodemo.preview://items
-    ready: { label: Beach towel }
+    ready: { identifier: item-row-beach-towel }
   - action: tap
-    label: Beach towel
+    identifier: item-row-beach-towel
     requiresRoute: /items/[id]
   # Trip detail: create a trip. Create stays disabled until the name is set.
   - action: open
     url: expodemo.preview://trips/new
-    ready: { label: Create }
+    ready: { identifier: trip-name }
   - action: fill
-    label: Iceland Weekend
+    identifier: trip-name
     text: Beach weekend
     ready: { label: Create, enabled: true }
   - action: tap

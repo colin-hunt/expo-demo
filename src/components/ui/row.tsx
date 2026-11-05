@@ -39,6 +39,7 @@ export function Row({
   selectable,
   selected,
   style,
+  testID,
 }: {
   title: string;
   subtitle?: string;
@@ -61,6 +62,12 @@ export function Row({
   selectable?: boolean;
   selected?: boolean;
   style?: ViewStyle;
+  /**
+   * Identifier for UI automation (Expo Explore setup steps). A pressable row
+   * reads as one element whose label joins all of its text, so its title alone
+   * cannot find it.
+   */
+  testID?: string;
 }) {
   const { colors } = useTheme();
   const showChevron = chevron ?? (!!onPress && !accessory && !selectable);
@@ -135,7 +142,7 @@ export function Row({
   }
 
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} testID={testID}>
       {({ pressed, hovered }: any) => body(pressed || hovered)}
     </Pressable>
   );

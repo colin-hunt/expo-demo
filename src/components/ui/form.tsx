@@ -281,7 +281,6 @@ export function TextField({
   maxLength,
   error,
   onSubmitEditing,
-  testID,
 }: {
   label?: string;
   defaultValue?: string;
@@ -295,8 +294,6 @@ export function TextField({
   maxLength?: number;
   error?: string;
   onSubmitEditing?: (text: string) => void;
-  /** Identifier for UI automation (Expo Explore setup steps). */
-  testID?: string;
 }) {
   const { colors } = useTheme();
 
@@ -317,7 +314,6 @@ export function TextField({
         autoFocus={autoFocus}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
-        testID={testID}
       />
       {error ? (
         <Text textStyle={{ fontSize: 12, color: colors.danger }}>{error}</Text>

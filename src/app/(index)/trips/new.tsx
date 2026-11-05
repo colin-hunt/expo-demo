@@ -67,7 +67,6 @@ export default function NewTripScreen() {
         <FieldGroup.Section title="Trip">
           <TextField
             label="Name"
-            testID="trip-name"
             onChangeText={setName}
             autoFocus
             placeholder="Iceland Weekend"

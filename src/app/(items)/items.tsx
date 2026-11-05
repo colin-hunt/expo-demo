@@ -384,8 +384,6 @@ function ItemRow({
   return (
     <Row
       title={item.name}
-      // Item ids are random, so automation finds a row by its name: "Beach towel" -> item-row-beach-towel.
-      testID={`item-row-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
       leading={item.photo_uri ? <ItemThumb photo={item.photo_uri} /> : undefined}
       leadingWidth={THUMB_EDGE}
       // The tags are the item's colour and the reason it lands on a trip, so

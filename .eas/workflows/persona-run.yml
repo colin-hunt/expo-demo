@@ -1,0 +1,81 @@
+name: Persona run
+
+# Called once per persona by persona-swarm.yml. Two jobs:
+#
+#   prompt  reads prompts/persona-test.md, the persona file, and the reference
+#           material the prompt's knowledge table allows, and hands them over
+#           as one prompt. The agent cannot read files, and a job's outputs
+#           together may not exceed 128 KiB, so one persona per job.
+#   drive   an EAS agent job: Claude Code with the Claude connection on the EAS
+#           account and the Expo MCP tools. It writes itself a brief as the
+#           persona, starts a simulator session with the build, drives it,
+#           stops the session, and writes the report in its reply.
+on:
+  workflow_call:
+    inputs:
+      persona:
+        type: string
+        required: true
+      build_id:
+        type: string
+        required: true
+      build_route:
+        type: string
+        default: built
+      commit:
+        type: string
+        default: unknown
+      max_minutes:
+        type: string
+        default: '40'
+
+jobs:
+  prompt:
+    name: Prepare the prompt for ${{ inputs.persona }}
+    type: custom
+    outputs:
+      text: ${{ steps.render.outputs.text }}
+    steps:
+      - uses: eas/checkout
+      - id: render
+        run: |
+          set -eo pipefail
+          PERSONA='${{ inputs.persona }}'
+          GIT_COMMIT='${{ inputs.commit }}'
+          [ -f "personas/$PERSONA.yaml" ] || { echo "No personas/$PERSONA.yaml in this repo" >&2; exit 1; }
+          APP_ID="$(node -p "require('./app.json').expo.extra.eas.projectId")"
+          {
+            cat prompts/persona-test.md
+            printf '\n\n## Run context\n\n'
+            printf -- '- PERSONA_ID: %s\n' "$PERSONA"
+            printf -- '- APP_ID: %s\n' "$APP_ID"
+            printf -- '- BUILD_ID: %s\n' '${{ inputs.build_id }}'
+            printf -- '- GIT_COMMIT: %s\n' "$GIT_COMMIT"
+            printf -- '- BUILD_ROUTE: %s\n' '${{ inputs.build_route }}'
+            printf -- '- MAX_MINUTES: %s\n' '${{ inputs.max_minutes }}'
+            printf -- '- SESSION_NAME: Persona %s at %s\n' "$PERSONA" "$(printf '%s' "$GIT_COMMIT" | cut -c1-7)"
+            printf '\n## personas/%s.yaml\n\n```yaml\n' "$PERSONA"; cat "personas/$PERSONA.yaml"; printf '```\n'
+            printf '\n## personas/_SCHEMA.md\n\n'; cat personas/_SCHEMA.md
+            printf '\n## store.config.json\n\n```json\n'; cat store.config.json; printf '```\n'
+            printf '\n## README.md, first paragraph and "The app"\n\n'
+            sed -n '1,/^## Get started/p' README.md | sed '$d'
+            sed -n '/^## The app/,/^Source layout:/p' README.md | sed '$d'
+          } > prompt.md
+          SIZE="$(wc -c < prompt.md)"
+          echo "prompt: $SIZE bytes"
+          [ "$SIZE" -le 32000 ] || { echo "The prompt is over the 32,768-character agent limit" >&2; exit 1; }
+          set-output text "$(cat prompt.md)"
+
+  drive:
+    name: Persona ${{ inputs.persona }}
+    type: agent
+    needs: [prompt]
+    params:
+      agent_kind: claude-code
+      prompt: ${{ needs.prompt.outputs.text }}
+      # Caps what the job may spend if the agent does not stop its session.
+      limits:
+        builds: 0
+        simulator_minutes: ${{ inputs.max_minutes }}
+        sandbox_minutes: 0
+        concurrent_sandboxes: 0

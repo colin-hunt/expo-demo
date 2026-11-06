@@ -123,10 +123,10 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `hotfix.yml` | Push to `release/*.x` | OTA update on `production` for the runtime that branch shipped, as the next patch on that runtime; nothing else |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
-| `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS runner |
+| `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS agent job |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
-| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code, and logs every session in a doc job |
+| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
 | `issue-repro.yml` | `needs-repro` label on an issue (via a GitHub Action), or manual dispatch | Investigates a bug report on an EAS Simulator session and posts reproduction steps and an `agent_repro` handoff block |
 | `issue-fix.yml` | `assign-agent` label on an issue (via a GitHub Action), or manual dispatch | Replays an `agent_repro` reproduction on a dev client, fixes it, replays it again, and opens a PR that closes the issue |
 
@@ -219,17 +219,19 @@ eas workflow:run .eas/workflows/persona-swarm.yml
 ```
 
 Five personas (`personas/*.yaml`, schema in `personas/_SCHEMA.md`) each get a
-fresh cloud simulator with the same build installed. In every session Claude
-Code follows `prompts/persona-test.md`: it briefs a driver subagent with only
-what that persona is allowed to know, the driver taps through the app from a
-directory holding no source, and the lead writes `report.md`, `handoff.yaml`,
-and the step screenshots to the job's artifact. The final doc job lists every
-session with its outcome and a link to its page on expo.dev, which keeps the
-screen recording.
+fresh cloud simulator with the same build installed. Each persona is an EAS
+agent job: Claude Code with the Expo tools and no shell, following
+`prompts/persona-test.md`. A small job first hands it the prompt, the persona
+file, and the reference material, since the agent cannot read files. The agent
+writes itself a brief holding only what that persona is allowed to know, starts
+the simulator session, taps through the app, stops the session, and writes the
+report and handoff YAML in its reply, which the job log keeps. The final doc
+job lists every persona job and session; the session page on expo.dev keeps
+the screen recording.
 
-It needs `EXPO_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` in the `preview` EAS
-environment. Cost per run: one repack or build, five billed simulator sessions
-capped at `max_minutes` each (default 40), and five Claude Code runs on Opus.
+It needs a Claude connection on the EAS account that owns the project. Cost
+per run: one repack or build, five billed simulator sessions capped at
+`max_minutes` each (default 40), and five Claude Code runs.
 
 ### Issue agents
 

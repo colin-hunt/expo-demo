@@ -128,7 +128,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
-| `work.yml` | A card dragged to **Ready** on the project board (via `/api/factory/github`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and moves the card. See LLP 0002 |
+| `work.yml` | The `ready` label on an issue (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and moves the card on the project board. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
@@ -235,20 +235,20 @@ per run: one repack or build, five billed simulator sessions capped at
 
 ### The factory
 
-Issues are worked from a GitHub project board. Drag a card to **Ready** and
-`work.yml` starts: Claude Code reproduces the bug or builds the feature on a
-dev client over Metro, proves it on an EAS Simulator session, opens a PR that
-closes the issue, and moves the card to **Review**. When it needs a decision
-it moves the card to **Needs you** with one question; answer in a comment and
-drag the card to Ready again. The board is the only state: no label carries
-workflow state, and the agent never merges.
+Work in this repo is driven by issues: bugs, improvements, new features. Put
+the `ready` label on an open issue and `work.yml` starts: Claude Code
+reproduces the bug or builds the feature on a dev client over Metro, proves it
+on an EAS Simulator session, opens a PR that closes the issue, and moves the
+issue's card to **Review** on the project board. When it needs a decision it
+moves the card to **Needs you** with one question; answer in a comment and add
+`ready` again. The agent removes `ready` when it takes an issue, never adds
+it, and never merges. The first target is a bug issue end to end.
 
-The board, its columns and fields, the webhook, the environment variables and
-the rules are [LLP 0002](llp/0002-factory-board.explainer.md). The pieces in
-this repo: `src/app/api/factory/github+api.ts` (the webhook receiver the web
-deploy serves), `.eas/workflows/work.yml`, `prompts/work.md`, and
-`.eas/scripts/factory.mjs`, which does every GitHub and board write so Claude
-Code never holds a token. A manual run works too:
+The label, the board, the environment variables and the rules are
+[LLP 0002](llp/0002-factory-board.explainer.md). The pieces in this repo:
+`.github/workflows/factory.yml` (label to run), `.eas/workflows/work.yml`,
+`prompts/work.md`, and `.eas/scripts/factory.mjs`, which does every GitHub and
+board write so Claude Code never holds a token. A manual run works too:
 
 ```bash
 eas workflow:run .eas/workflows/work.yml -F issue=42

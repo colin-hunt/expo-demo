@@ -3,7 +3,8 @@
 // makes. Claude Code never runs this and never holds the token.
 //
 //   resolve <issue>                        number or node id -> number, in this repo
-//   take <issue> <run-url> <dir>           card -> Working, one run comment, <dir>/issue.json;
+//   take <issue> <run-url> <dir>           drops the "ready" label, card -> Working, one run
+//                                          comment, <dir>/issue.json;
 //                                          prints {proceed, kind, number, commentId, itemId, reason}
 //   context <issue> <dir>                  the issue and its thread as <dir>/issue.json
 //   finish <issue> <dir> <status> [pr-url] status: done | question | tooling.
@@ -14,17 +15,20 @@
 //   repo                                   {default_branch, private}
 //   field <json-file> <key>                one top-level value
 //
-// Env: GH_TOKEN (issues, pull requests, contents, and organization projects:
-// read and write), GITHUB_REPO owner/name, FACTORY_PROJECT_NODE_ID.
+// Env: GH_TOKEN (issues, pull requests, contents, and projects: read and
+// write), GITHUB_REPO owner/name, FACTORY_PROJECT_NODE_ID.
 //
-// The board is LLP 0002. Column, field and option names live here and
-// nowhere else in code; a renamed column fails loudly.
+// The label, the board and its rules are LLP 0002. The label, column, field
+// and option names live here and nowhere else in code; a rename fails loudly.
 
 import fs from 'node:fs';
 
+// @ref LLP 0002#the-label — the one label that carries workflow state
+export const READY_LABEL = 'ready';
+
 // @ref LLP 0002#the-board — column, field and option names are the contract
 export const BOARD = {
-  status: { field: 'Status', ready: 'Ready', working: 'Working', needsYou: 'Needs you', review: 'Review' },
+  status: { field: 'Status', working: 'Working', needsYou: 'Needs you', review: 'Review' },
   waitingOn: { field: 'Waiting on', you: 'You', agent: 'Agent' },
   kind: { field: 'Kind', bug: 'Bug', feature: 'Feature' },
   run: { field: 'Run' },
@@ -205,6 +209,11 @@ const commands = {
     if (data.pull_request) fail(`#${number} is a pull request.`);
     if (data.state !== 'open') return out({ proceed: false, number, reason: `#${number} is ${data.state}` });
 
+    // The label is consumed whether or not this run proceeds, so adding it
+    // again later starts a fresh run.
+    const dropped = await api(`/issues/${number}/labels/${READY_LABEL}`, { method: 'DELETE' });
+    if (!dropped.ok && dropped.status !== 404) fail(`GitHub DELETE label returned ${dropped.status}: ${await dropped.text()}`);
+
     const item = await card(data.node_id);
     if (item.status === BOARD.status.working) return out({ proceed: false, number, reason: `#${number} is already in ${BOARD.status.working}` });
 
@@ -248,7 +257,7 @@ const commands = {
     } else {
       await move(itemId, BOARD.status.needsYou, BOARD.waitingOn.you);
       word = 'Needs you';
-      body = 'The run failed before it could work on the issue. The run log says why. Drag the card to Ready to try again.';
+      body = `The run failed before it could work on the issue. The run log says why. Add the \`${READY_LABEL}\` label to try again.`;
     }
     await editComment(dir, `${header(word, runUrl, prUrl && prUrl !== 'none' ? prUrl : null)}\n\n${body}\n`);
     out({ number, status, word });
@@ -262,7 +271,7 @@ const commands = {
     await move(item.id, BOARD.status.needsYou, BOARD.waitingOn.you);
     await json(`/issues/${number}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body: `${header('Needs you', runUrl)}\n\nThe run ended without a result. The run log says why. Drag the card to Ready to try again.\n` }),
+      body: JSON.stringify({ body: `${header('Needs you', runUrl)}\n\nThe run ended without a result. The run log says why. Add the \`${READY_LABEL}\` label to try again.\n` }),
     });
     out({ number, rescued: true });
   },
@@ -290,10 +299,9 @@ const commands = {
     });
     const isTest = (f) => /(^|\/)__tests__\/|\.(test|spec)\.[jt]sx?$|^\.maestro\//.test(f);
     const isLock = (f) => /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(f);
-    // Dependencies, native and build config, CI, secrets, and the API routes
-    // (the factory's own doorbell lives there).
+    // Dependencies, native and build config, CI and secrets.
     const forbidden = (f) =>
-      /^(package\.json|app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env|src\/app\/api\/)/.test(f);
+      /^(package\.json|app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env)/.test(f);
 
     const problems = [];
     if (!rows.length) problems.push('the agent reported a change but the tree has no changes');

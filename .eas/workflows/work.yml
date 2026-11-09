@@ -1,10 +1,11 @@
 name: Work
 
-# The factory's one agent. A card dragged to "Ready" on the project board
-# starts this run through /api/factory/github with the issue's node id. A
-# person can also start it: eas workflow:run .eas/workflows/work.yml -F issue=42
+# The factory's one agent. The "ready" label on an issue starts this run
+# through .github/workflows/factory.yml. A person can also start it:
+# eas workflow:run .eas/workflows/work.yml -F issue=42
 #
-# take    card -> Working, one run comment, the issue and its thread as context
+# take    drops the label, card -> Working, one run comment, the issue and its
+#         thread as context
 # build   a development-client simulator build, reused on a fingerprint match
 # work    Metro over a tunnel on a branch from main, one simulator session:
 #         a bug is reproduced (red), fixed, replayed (green); a feature is
@@ -15,11 +16,12 @@ name: Work
 #
 # Claude Code (prompts/work.md) never sees a GitHub token. The shell does
 # every GitHub and board write (.eas/scripts/factory.mjs) and enforces the
-# size limit on the diff itself. The board and its rules are LLP 0002.
+# size limit on the diff itself. The label, the board and the rules are
+# LLP 0002.
 #
 # REQUIRES, in the "production" EAS environment:
 #   GH_TOKEN                 issues, pull requests, contents: read and write,
-#                            and the organization's projects: read and write
+#                            and projects: read and write
 #   GITHUB_REPO              owner/name
 #   FACTORY_PROJECT_NODE_ID  the board's node id (PVT_…)
 #   EXPO_TOKEN               a real access token (simulator:start rejects the
@@ -30,7 +32,7 @@ on:
     inputs:
       issue:
         type: string
-        description: Issue number, or its GraphQL node id from the board webhook.
+        description: Issue number.
         required: true
       max_minutes:
         type: string

@@ -1,7 +1,7 @@
 # Work: prove the problem, make the change, prove the change
 
 You are running inside the `work` job of the `work` EAS workflow. A person
-dragged this issue to **Ready** on the project board. Now:
+put the `ready` label on this issue. Now:
 
 - A cloud iOS simulator is booted with a **development-client** build
   installed and launched.
@@ -175,8 +175,8 @@ run, `git stash pop`), note it and leave it.
 
 For `question`: revert your edits (`git checkout -- .`, remove files you
 added) and write `$OUT_DIR/comment.md`: two or three sentences on what you
-found, then **one** question, then the line "Answer here and drag the card to
-Ready." The job puts it on the issue and moves the card to Needs you. For
+found, then **one** question, then the line "Answer here and add the `ready`
+label." The job puts it on the issue and moves the card to Needs you. For
 `tooling`, write no comment.
 
 For `done`, leave the change in the working tree and write:

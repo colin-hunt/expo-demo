@@ -25,7 +25,7 @@ test('a feature gets the wider limit', () => {
 });
 
 test('config, CI, native and the API routes are never allowed', () => {
-  for (const file of ['package.json', 'app.config.ts', 'eas.json', '.eas/workflows/work.yml', '.github/x.yml', 'ios/Podfile', 'src/app/api/factory/github+api.ts', 'package-lock.json']) {
+  for (const file of ['package.json', 'app.config.ts', 'eas.json', '.eas/workflows/work.yml', '.github/x.yml', 'ios/Podfile', 'package-lock.json']) {
     assert.match(guard('Feature', `1\t0\t${file}\n`), /touches/, file);
   }
 });

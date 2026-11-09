@@ -351,7 +351,5 @@ jobs:
     env:
       APP_VARIANT: production
       APP_VERSION: ${{ needs.production_version.outputs.web_version }}
-      # Export API routes; see app.config.ts.
-      EXPO_WEB_OUTPUT: server
     params:
       prod: true

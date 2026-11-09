@@ -35,7 +35,7 @@ if [ "$STATUS" = done ]; then
     {
       echo "The change is proven on the simulator but over the size limit: $GUARD."
       echo
-      echo "A change this size is a design decision. The diff is \`rejected.patch\` in the run's \`work\` artifact. Should I open it as a PR anyway, split it, or is there a smaller fix you have in mind? Answer here and drag the card to Ready."
+      echo "A change this size is a design decision. The diff is \`rejected.patch\` in the run's \`work\` artifact. Should I open it as a PR anyway, split it, or is there a smaller fix you have in mind? Answer here and add the \`ready\` label."
     } > out/comment.md
   fi
 fi

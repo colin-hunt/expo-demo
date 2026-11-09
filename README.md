@@ -128,8 +128,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
-| `issue-repro.yml` | `needs-repro` label on an issue (via a GitHub Action), or manual dispatch | Investigates a bug report on an EAS Simulator session and posts reproduction steps and an `agent_repro` handoff block |
-| `issue-fix.yml` | `assign-agent` label on an issue (via a GitHub Action), or manual dispatch | Replays an `agent_repro` reproduction on a dev client, fixes it, replays it again, and opens a PR that closes the issue |
+| `work.yml` | A card dragged to **Ready** on the project board (via `/api/factory/github`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and moves the card. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
@@ -234,52 +233,26 @@ It needs a Claude connection on the EAS account that owns the project. Cost
 per run: one repack or build, five billed simulator sessions capped at
 `max_minutes` each (default 40), and five Claude Code runs.
 
-### Issue agents
+### The factory
+
+Issues are worked from a GitHub project board. Drag a card to **Ready** and
+`work.yml` starts: Claude Code reproduces the bug or builds the feature on a
+dev client over Metro, proves it on an EAS Simulator session, opens a PR that
+closes the issue, and moves the card to **Review**. When it needs a decision
+it moves the card to **Needs you** with one question; answer in a comment and
+drag the card to Ready again. The board is the only state: no label carries
+workflow state, and the agent never merges.
+
+The board, its columns and fields, the webhook, the environment variables and
+the rules are [LLP 0002](llp/0002-factory-board.explainer.md). The pieces in
+this repo: `src/app/api/factory/github+api.ts` (the webhook receiver the web
+deploy serves), `.eas/workflows/work.yml`, `prompts/work.md`, and
+`.eas/scripts/factory.mjs`, which does every GitHub and board write so Claude
+Code never holds a token. A manual run works too:
 
 ```bash
-eas workflow:run .eas/workflows/issue-repro.yml -F issue=42
-eas workflow:run .eas/workflows/issue-fix.yml -F issue=42
+eas workflow:run .eas/workflows/work.yml -F issue=42
 ```
-
-Two agents, two human gates. Label an issue `needs-repro` and `issue-repro`
-reads the report and the source, forms hypotheses, tests them on a cloud
-simulator, and comments with the steps, the cause, and a fenced
-`agent_repro: 1` YAML block. Nothing it does starts the other one: a person
-reads the report and labels the issue `assign-agent`. Then `issue-fix` replays
-that block on a dev client against Metro, watches it fail, writes the fix,
-relaunches, watches it pass, and opens a PR from `agent-fix/issue-<n>` with
-before/after captures on an unmerged `agent-proof/…` branch.
-
-EAS workflows have no GitHub issue trigger, so a small GitHub Action,
-`.github/workflows/issue-agents.yml`, watches for the two labels and starts the
-matching EAS workflow on `main` with `eas workflow:run --ref`. It needs an
-`EXPO_TOKEN` repository secret. A manual run with `-F issue=<n>` works too. GitHub writes live in `.eas/scripts/issue-agent.mjs`, and
-Claude Code (`prompts/issue-*.md`) never sees the GitHub token. The fix
-workflow enforces its scope guard on the diff itself: at most 5 files and about
-150 lines, and nothing in `package.json`, app config, `eas.json`, `.eas/`,
-`.github/`, or native directories.
-
-The project board is a third way in. A GitHub organization webhook posts every
-change to a card on the **Baggins factory** project to `/api/factory/github`,
-an API route in `src/app/api/` that the web deploy serves (`main.yml` exports
-the web build with `EXPO_WEB_OUTPUT=server` for that; the setting stays off
-`app.json`, because `web` is part of the fingerprint). A drag into
-**Reproducing** starts `issue-repro`, a drag into **Ready for agent** starts
-`issue-fix`, with the issue's node id as the `issue` input. Every other column
-starts nothing, and the agents never move a card into those two columns. The
-route verifies GitHub's signature and holds no GitHub token; it needs
-`FACTORY_WEBHOOK_SECRET`, `FACTORY_EXPO_TOKEN` (an Expo robot user with the
-Developer role, so it can only run workflows) and `FACTORY_PROJECT_NODE_ID` as
-*sensitive* variables in the `production` environment, since EAS Hosting
-cannot deploy secrets. The fix agent's scope guard excludes `src/app/api/`, so
-no agent can change the receiver.
-
-Labels: `repro-running` and `fix-running` are claims; the outcomes are
-`repro-confirmed`, `repro-candidate`, `repro-none`, `repro-inconclusive`,
-`needs-info`, `agent-fixed`, and `agent-needs-human`. They are created on first
-use. Both need `GH_TOKEN`, `GITHUB_REPO`, `EXPO_TOKEN`, and
-`CLAUDE_CODE_OAUTH_TOKEN` in the `production` environment; `issue-fix` also
-needs the token to have contents and pull-request write access.
 
 ### Prove it
 

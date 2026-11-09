@@ -33,7 +33,7 @@ afterEach(() => {
 function payload(overrides = {}) {
   return {
     action: 'edited',
-    changes: { field_value: { field_type: 'single_select', field_name: 'Status', to: { name: 'Ready for agent' } } },
+    changes: { field_value: { field_type: 'single_select', field_name: 'Status', to: { name: 'Ready' } } },
     projects_v2_item: {
       project_node_id: PROJECT,
       content_node_id: 'I_kwDOtest',
@@ -52,23 +52,16 @@ function request(body, { event = 'projects_v2_item', sign = true, secret = SECRE
   return new Request(URL_, { method: 'POST', headers, body: text });
 }
 
-test('a drag into Ready for agent starts issue-fix with the node id', async () => {
+test('a drag into Ready starts the work workflow with the node id', async () => {
   const res = await POST(request(payload()));
   assert.equal(res.status, 202);
   const json = await res.json();
-  assert.equal(json.started, '.eas/workflows/issue-fix.yml');
+  assert.equal(json.started, '.eas/workflows/work.yml');
   assert.equal(json.run, 'https://expo.dev/accounts/cloin/projects/expo-demo/workflows/run-1');
   assert.equal(calls.length, 2);
   assert.equal(calls[0].auth, 'Bearer robot-token');
-  assert.deepEqual(calls[0].body.variables, { appId: '0579b877-aefa-4f74-a6eb-b6470f0ec12b', fileName: '.eas/workflows/issue-fix.yml', gitRef: 'main' });
+  assert.deepEqual(calls[0].body.variables, { appId: '0579b877-aefa-4f74-a6eb-b6470f0ec12b', fileName: '.eas/workflows/work.yml', gitRef: 'main' });
   assert.deepEqual(calls[1].body.variables, { revisionId: 'rev-1', gitRef: 'main', inputs: { issue: 'I_kwDOtest' } });
-});
-
-test('a drag into Reproducing starts issue-repro', async () => {
-  const p = payload();
-  p.changes.field_value.to.name = 'Reproducing';
-  const res = await POST(request(p));
-  assert.equal((await res.json()).started, '.eas/workflows/issue-repro.yml');
 });
 
 test('a bad or missing signature is 401 and calls nothing', async () => {
@@ -84,7 +77,8 @@ test('ping is answered', async () => {
 });
 
 for (const [name, mutate] of Object.entries({
-  'another column': (p) => (p.changes.field_value.to.name = 'In review'),
+  'another column': (p) => (p.changes.field_value.to.name = 'Review'),
+  'the Working column': (p) => (p.changes.field_value.to.name = 'Working'),
   'another project': (p) => (p.projects_v2_item.project_node_id = 'PVT_other'),
   'another field': (p) => (p.changes.field_value.field_name = 'Waiting on'),
   'a draft issue': (p) => (p.projects_v2_item.content_type = 'DraftIssue'),

@@ -17,6 +17,7 @@ This document replaces `docs/release-pipeline-plan.md` and `docs/release-pipelin
 
 - Every push to a PR that changes app code gives installable previews for iOS, Android, and the iOS simulator. The links are posted on the PR. (`pr-previews.yml`) [confirmed] (Colin Hunt, 2026-10-28)
 - A reviewer can ask for more: `/preview` gives a simulator in the browser, and `/prove-it` has an agent test the PR on a simulator and post a proof page. (`pr-preview-simulator.yml`, `prove-it.yml`) [confirmed] (Colin Hunt, 2026-10-28)
+- Issues are worked by one agent from a project board; its PRs come through the same path as anyone's. LLP 0002. [confirmed] (Colin Hunt, 2026-11-09)
 - A PR labeled `explore` gets an [Expo Explore](https://github.com/expo/explore) visual review: the screens it changes, before and after, on iOS and Android, posted as a PR comment. Explore runs only on labeled PRs, never on every PR or every merge. (`.github/workflows/explore-review.yml`, `.expo-explore/config.yaml`) [confirmed] (Colin Hunt, 2026-11-04)
 
 ## Tests

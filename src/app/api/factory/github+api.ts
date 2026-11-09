@@ -2,11 +2,11 @@
 //
 // The doorbell for the project board. A GitHub organization webhook posts
 // every change to an item on the "Baggins factory" project here. When a
-// person drags an issue into a column that means "start an agent", this
-// route starts the matching EAS workflow on `main`, with the issue's node id
-// as the `issue` input. .eas/scripts/issue-agent.mjs resolves the node id,
-// claims the issue, and does every GitHub write from there. This route writes
-// nothing to GitHub and holds no GitHub token.
+// person drags an issue to "Ready", this route starts the work workflow on
+// `main`, with the issue's node id as the `issue` input. .eas/scripts/
+// factory.mjs resolves the node id, takes the card, and does every GitHub
+// write from there. This route writes nothing to GitHub and holds no GitHub
+// token.
 //
 // Why a webhook and not a GitHub Action: project item events exist only as an
 // organization webhook, and GitHub Actions has no trigger for them.
@@ -29,11 +29,11 @@ const GIT_REF = 'main';
 const EXPO_GRAPHQL = 'https://api.expo.dev/graphql';
 
 // Column name on the board -> workflow it starts. Any other column is a
-// human move that starts nothing. The agents never write these two columns
-// themselves, so a card can only land here by a drag.
+// human move that starts nothing. The agent never writes this column itself,
+// so a card can only land here by a drag.
+// @ref LLP 0002#the-three-flows — only a drag to Ready starts a run
 const COLUMNS: Record<string, string> = {
-  Reproducing: '.eas/workflows/issue-repro.yml',
-  'Ready for agent': '.eas/workflows/issue-fix.yml',
+  Ready: '.eas/workflows/work.yml',
 };
 
 // A delivery older than this is a replay or a very late retry. Deliveries are

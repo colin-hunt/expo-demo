@@ -32,7 +32,7 @@ Merging to `main` ships. There is no manual step. Every merge does two things, s
 1. **Every merge updates preview.** If the native code is unchanged, the JavaScript goes over the air to the `preview` channel. If the native code changed, a new preview build goes to TestFlight and Play internal testing. [confirmed] (Colin Hunt, 2026-10-28)
 2. **Every merge updates production if it can, or says that it cannot.** If a store build can run the new JavaScript, it goes over the air on the `production` channel to all store users at once (100%, no staged rollout). If the native code changed, production gets nothing, and the run reports "Production OTA paused" to say that a store release is needed. [confirmed] (Colin Hunt, 2026-10-28)
 
-Also on every merge: the website deploys. A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28)
+Also on every merge: the website deploys, with its API routes, which serve the factory board's webhook receiver (LLP 0002). A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28)
 
 ## Releases
 

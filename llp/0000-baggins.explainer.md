@@ -20,13 +20,13 @@ How to build, run, and release the app is in [`README.md`](../README.md). Coding
 
 | Subsystem | Where | What it holds |
 |---|---|---|
-| Routes | `src/app/` | Four tabs, each a group with its own stack: `(index)` trips, `(items)`, `(tags)`, `(settings)` with `developer/` under it. [observed] |
+| Routes | `src/app/` | Four tabs, each a group with its own stack: `(index)` trips, `(items)`, `(tags)`, `(settings)` with `developer/` under it. Beside the tabs, `api/` holds server-only API routes: the factory board's webhook receiver (LLP 0002). They exist only in the web deploy, which exports with `EXPO_WEB_OUTPUT=server`. [observed] |
 | Data layer | `src/db/` | Schema, migrations, queries, JSON backup. [observed] |
 | Packing domain | `src/domain/`, `src/db/queries/` | Tag expansion, trip build/lock/complete, quantity scaling. [observed] |
 | UI system | `src/components/`, `src/components/ui/`, `src/constants/` | Theme, `@expo/ui` form rows, list screens. [observed] |
 | App variants and config | `app.config.ts`, `app.json`, `eas.json` | Three side-by-side builds chosen by `APP_VARIANT`; version from `APP_VERSION`. [observed] |
 | Release pipeline | `.eas/workflows/`, `.eas/scripts/`, `fastlane/`, `store/` | PR previews, merge-to-main shipping, store releases, hotfixes. See [LLP 0001](./0001-release-pipeline.explainer.md). |
-| Agent automation | `.eas/workflows/`, `prompts/`, `personas/` | Issue repro/fix agents, `/prove-it`, persona swarm. Described in `README.md`. [observed] |
+| Agent automation | `.eas/workflows/`, `prompts/`, `personas/`, `.eas/scripts/factory.mjs`, `src/app/api/factory/` | One agent worked from a GitHub project board (`work.yml`, LLP 0002), `/prove-it` on pull requests, and the persona swarm. Described in `README.md`. [observed] |
 | Observability | `src/app/_layout.tsx` | `expo-observe` configuration. [observed] |
 
 ## Constraints
@@ -64,7 +64,7 @@ How to build, run, and release the app is in [`README.md`](../README.md). Coding
 
 LLP was adopted on 2026-10-28 with `llp-adopt` (retrofit, with a maintainer interview). This first pass wrote this document and [LLP 0001](./0001-release-pipeline.explainer.md) only. Every document is `Draft`.
 
-**Not written yet** (write with `llp-create` when the area changes): the data layer and backup format; the packing domain (tag implications, lock/complete lifecycle); the UI system; agent automation.
+**Not written yet** (write with `llp-create` when the area changes): the data layer and backup format; the packing domain (tag implications, lock/complete lifecycle); the UI system.
 
 **Proposed `@ref` annotations** (not applied; apply only after approval):
 

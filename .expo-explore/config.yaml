@@ -1,0 +1,41 @@
+mode: deterministic
+app:
+  name: Baggins (Preview)
+  platform: ios
+  bundleId: lol.cloin.expodemo.preview
+  easProfile: preview-simulator
+  scheme: expodemo.preview
+navigation:
+  provider: expo-router
+device:
+  name: iPhone 17
+# Each target gets its own report. Targets of one platform share each commit's build.
+targets:
+  iphone: { platform: ios, device: iPhone 17 }
+  duo-closed: { platform: ios, device: iPhone Duo, pose: closed }
+  duo-open: { platform: ios, device: iPhone Duo, pose: open }
+  ipad: { platform: ios, device: iPad Pro 13-inch (M5) }
+  android: { platform: android, device: pixel_7, bundleId: lol.cloin.expodemo.preview, easProfile: preview-simulator }
+exploration:
+  scope: changes
+  # Trip and item IDs are random UUIDs (src/db/seeds.ts, src/db/queries/*.ts).
+  # Deterministic capture needs a real ID in the app link, so these two
+  # screens cannot be captured. Agent mode could reach them through the UI.
+  exclude:
+    - /trips/[id]
+    - /items/[id]
+capture:
+  maxMinutes: 30
+  maxActions: 500
+  appearance: auto
+  launch: screenshot
+  reset: root-link
+  unattributed: publish
+# Tag slugs are fixed in src/db/seeds.ts.
+parameters:
+  /tags/[slug]:
+    slug: beach
+report:
+  preview:
+    hosting: eas
+    owner: cloin

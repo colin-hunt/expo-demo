@@ -4,7 +4,7 @@ name: Factory
 # this job turns the "ready" label on an open issue into one run of
 # .eas/workflows/work.yml and does nothing else. The agent removes the label
 # when it takes the issue, so adding it again starts a fresh run. The label,
-# the board and the rules are LLP 0002.
+# the two state labels and the rules are LLP 0002.
 #
 # Adding a label needs triage access to the repository, so only collaborators
 # can start a run. The agent never adds the label itself.

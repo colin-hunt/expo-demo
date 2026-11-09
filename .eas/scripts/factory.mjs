@@ -1,44 +1,36 @@
 #!/usr/bin/env node
-// The factory's hands: every GitHub and project-board write that work.yml
-// makes. Claude Code never runs this and never holds the token.
+// The factory's hands: every GitHub write that work.yml makes. Claude Code
+// never runs this and never holds the token.
 //
 //   resolve <issue>                        number or node id -> number, in this repo
-//   take <issue> <run-url> <dir>           drops the "ready" label, card -> Working, one run
-//                                          comment, <dir>/issue.json;
-//                                          prints {proceed, kind, number, commentId, itemId, reason}
+//   take <issue> <run-url> <dir>           ready -> working, one run comment, <dir>/issue.json;
+//                                          prints {proceed, kind, number, commentId, reason}
 //   context <issue> <dir>                  the issue and its thread as <dir>/issue.json
 //   finish <issue> <dir> <status> [pr-url] status: done | question | tooling.
-//                                          Edits the run comment, moves the card.
-//   rescue <issue> <run-url>               a dead run: card -> Needs you if still Working
+//                                          Drops working, adds needs-you unless done,
+//                                          edits the run comment.
+//   rescue <issue> <run-url>               a dead run: working -> needs-you, one comment
 //   open-pr <branch> <base> <title> <body> prints the PR url
 //   scope-guard <kind>                     numstat on stdin -> why it is out of scope
 //   repo                                   {default_branch, private}
 //   field <json-file> <key>                one top-level value
 //
-// Env: GH_TOKEN (issues, pull requests, contents, and projects: read and
-// write), GITHUB_REPO owner/name, FACTORY_PROJECT_NODE_ID.
+// Env: GH_TOKEN (issues, pull requests, contents: read and write),
+// GITHUB_REPO owner/name.
 //
-// The label, the board and its rules are LLP 0002. The label, column, field
-// and option names live here and nowhere else in code; a rename fails loudly.
+// The labels and the rules are LLP 0002. The label names live here and
+// nowhere else in code.
 
 import fs from 'node:fs';
 
-// @ref LLP 0002#the-label — the one label that carries workflow state
-export const READY_LABEL = 'ready';
-
-// @ref LLP 0002#the-board — column, field and option names are the contract
-export const BOARD = {
-  status: { field: 'Status', working: 'Working', needsYou: 'Needs you', review: 'Review' },
-  waitingOn: { field: 'Waiting on', you: 'You', agent: 'Agent' },
-  kind: { field: 'Kind', bug: 'Bug', feature: 'Feature' },
-  run: { field: 'Run' },
-};
+// @ref LLP 0002#the-labels — three labels carry all workflow state
+export const LABELS = { ready: 'ready', working: 'working', needsYou: 'needs-you' };
 
 // Size limits on the agent's diff, enforced on the real diff in publish.sh.
 // @ref LLP 0002#rules — over the limit the agent asks, it does not open a PR
 export const LIMITS = { Bug: { files: 5, lines: 150 }, Feature: { files: 15, lines: 600 } };
 
-const { GH_TOKEN, GITHUB_REPO, FACTORY_PROJECT_NODE_ID } = process.env;
+const { GH_TOKEN, GITHUB_REPO } = process.env;
 
 function fail(message) {
   console.error(message);
@@ -99,61 +91,19 @@ async function resolveIssue(value) {
   return node.number;
 }
 
-// --- The board --------------------------------------------------------------
+// --- Labels ------------------------------------------------------------------
 
-let fieldsCache;
-async function fields() {
-  if (!FACTORY_PROJECT_NODE_ID) fail('FACTORY_PROJECT_NODE_ID is not set in this job\'s EAS environment.');
-  if (fieldsCache) return fieldsCache;
-  const { node } = await gql(
-    `query($id: ID!) { node(id: $id) { ... on ProjectV2 { fields(first: 40) { nodes {
-      ... on ProjectV2FieldCommon { id name dataType }
-      ... on ProjectV2SingleSelectField { options { id name } } } } } } }`,
-    { id: FACTORY_PROJECT_NODE_ID }
-  );
-  if (!node?.fields) fail(`${FACTORY_PROJECT_NODE_ID} is not a project this token can read.`);
-  fieldsCache = new Map(node.fields.nodes.map((f) => [f.name, f]));
-  return fieldsCache;
+async function addLabel(number, name) {
+  await json(`/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [name] }) });
 }
 
-/** The issue's card on the board, added if it has none. */
-async function card(issueNodeId) {
-  const { node } = await gql(
-    `query($id: ID!, $status: String!) { node(id: $id) { ... on Issue { projectItems(first: 20) { nodes {
-      id project { id } fieldValueByName(name: $status) { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }`,
-    { id: issueNodeId, status: BOARD.status.field }
-  );
-  const existing = node?.projectItems?.nodes?.find((i) => i.project.id === FACTORY_PROJECT_NODE_ID);
-  if (existing) return { id: existing.id, status: existing.fieldValueByName?.name ?? null };
-  const added = await gql(
-    'mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } } }',
-    { project: FACTORY_PROJECT_NODE_ID, content: issueNodeId }
-  );
-  return { id: added.addProjectV2ItemById.item.id, status: null };
+/** Removing a label the issue does not have is not an error. */
+async function removeLabel(number, name) {
+  const res = await api(`/issues/${number}/labels/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) fail(`GitHub DELETE label "${name}" returned ${res.status}: ${await res.text()}`);
 }
 
-async function setField(itemId, fieldName, value) {
-  const field = (await fields()).get(fieldName);
-  if (!field) fail(`The board has no field "${fieldName}". See LLP 0002.`);
-  let v;
-  if (field.options) {
-    const option = field.options.find((o) => o.name === value);
-    if (!option) fail(`The board's "${fieldName}" field has no option "${value}". See LLP 0002.`);
-    v = { singleSelectOptionId: option.id };
-  } else {
-    v = { text: String(value) };
-  }
-  await gql(
-    `mutation($project: ID!, $item: ID!, $field: ID!, $value: ProjectV2FieldValue!) {
-      updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: $value }) { projectV2Item { id } } }`,
-    { project: FACTORY_PROJECT_NODE_ID, item: itemId, field: field.id, value: v }
-  );
-}
-
-async function move(itemId, status, waitingOn) {
-  await setField(itemId, BOARD.status.field, status);
-  await setField(itemId, BOARD.waitingOn.field, waitingOn);
-}
+const names = (data) => data.labels.map((l) => l.name);
 
 // --- The one comment per run -----------------------------------------------
 
@@ -165,6 +115,8 @@ async function editComment(dir, body) {
   const id = fs.readFileSync(`${dir}/comment-id.txt`, 'utf8').trim();
   await json(`/issues/comments/${id}`, { method: 'PATCH', body: JSON.stringify({ body }) });
 }
+
+const retry = `Add the \`${LABELS.ready}\` label to try again.`;
 
 // --- Commands --------------------------------------------------------------
 
@@ -181,7 +133,7 @@ async function writeContext(number, data, dir) {
         number,
         title: data.title,
         author: data.user?.login,
-        labels: data.labels.map((l) => l.name),
+        labels: names(data),
         body: data.body ?? '',
         comments: comments.map((c) => ({ author: c.user?.login, created_at: c.created_at, body: c.body ?? '' })),
       },
@@ -207,57 +159,48 @@ const commands = {
     fs.mkdirSync(dir, { recursive: true });
     const data = await json(`/issues/${number}`);
     if (data.pull_request) fail(`#${number} is a pull request.`);
+
+    // The command label is consumed whether or not this run proceeds, so
+    // adding it again later starts a fresh run.
+    await removeLabel(number, LABELS.ready);
     if (data.state !== 'open') return out({ proceed: false, number, reason: `#${number} is ${data.state}` });
-
-    // The label is consumed whether or not this run proceeds, so adding it
-    // again later starts a fresh run.
-    const dropped = await api(`/issues/${number}/labels/${READY_LABEL}`, { method: 'DELETE' });
-    if (!dropped.ok && dropped.status !== 404) fail(`GitHub DELETE label returned ${dropped.status}: ${await dropped.text()}`);
-
-    const item = await card(data.node_id);
-    if (item.status === BOARD.status.working) return out({ proceed: false, number, reason: `#${number} is already in ${BOARD.status.working}` });
+    // @ref LLP 0002#rules — one run per issue
+    if (names(data).includes(LABELS.working)) return out({ proceed: false, number, reason: `#${number} is already ${LABELS.working}` });
 
     await writeContext(number, data, dir);
+    const labels = names(data);
+    const kind = labels.includes('bug') ? 'Bug' : labels.includes('enhancement') ? 'Feature' : 'Unknown';
 
-    const labels = data.labels.map((l) => l.name);
-    const kind = labels.includes('bug') ? BOARD.kind.bug : labels.includes('enhancement') ? BOARD.kind.feature : 'Unknown';
-
-    await move(item.id, BOARD.status.working, BOARD.waitingOn.agent);
-    await setField(item.id, BOARD.run.field, runUrl);
-    if (kind !== 'Unknown') await setField(item.id, BOARD.kind.field, kind);
+    await removeLabel(number, LABELS.needsYou);
+    await addLabel(number, LABELS.working);
 
     const comment = await json(`/issues/${number}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body: `${header(BOARD.status.working, runUrl)}\n\nStarted ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. This comment is updated when the run ends.` }),
+      body: JSON.stringify({ body: `${header('Working', runUrl)}\n\nStarted ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. This comment is updated when the run ends.` }),
     });
     fs.writeFileSync(`${dir}/comment-id.txt`, `${comment.id}\n`);
-    fs.writeFileSync(`${dir}/item-id.txt`, `${item.id}\n`);
     fs.writeFileSync(`${dir}/run-url.txt`, `${runUrl}\n`);
-    out({ proceed: true, number, kind, commentId: comment.id, itemId: item.id });
+    out({ proceed: true, number, kind, commentId: comment.id });
   },
 
   async finish(issueArg, dir, status, prUrl) {
     const number = await resolveIssue(issueArg);
-    const itemId = fs.readFileSync(`${dir}/item-id.txt`, 'utf8').trim();
     const runUrl = fs.readFileSync(`${dir}/run-url.txt`, 'utf8').trim();
     const text = fs.existsSync(`${dir}/comment.md`) ? fs.readFileSync(`${dir}/comment.md`, 'utf8').trim() : '';
 
-    const kind = fs.existsSync(`${dir}/result.json`) ? JSON.parse(fs.readFileSync(`${dir}/result.json`, 'utf8')).kind : null;
-    if (kind === BOARD.kind.bug || kind === BOARD.kind.feature) await setField(itemId, BOARD.kind.field, kind);
-
+    await removeLabel(number, LABELS.working);
     let word, body;
     if (status === 'done') {
-      await move(itemId, BOARD.status.review, BOARD.waitingOn.you);
       word = 'Review';
       body = text || 'A pull request with the proof is open.';
     } else if (status === 'question') {
-      await move(itemId, BOARD.status.needsYou, BOARD.waitingOn.you);
+      await addLabel(number, LABELS.needsYou);
       word = 'Needs you';
-      body = text || 'The agent stopped and left no question. Read the run log.';
+      body = text || `The agent stopped and left no question. Read the run log. ${retry}`;
     } else {
-      await move(itemId, BOARD.status.needsYou, BOARD.waitingOn.you);
+      await addLabel(number, LABELS.needsYou);
       word = 'Needs you';
-      body = `The run failed before it could work on the issue. The run log says why. Add the \`${READY_LABEL}\` label to try again.`;
+      body = `The run failed before it could work on the issue. The run log says why. ${retry}`;
     }
     await editComment(dir, `${header(word, runUrl, prUrl && prUrl !== 'none' ? prUrl : null)}\n\n${body}\n`);
     out({ number, status, word });
@@ -266,12 +209,12 @@ const commands = {
   async rescue(issueArg, runUrl) {
     const number = await resolveIssue(issueArg);
     const data = await json(`/issues/${number}`);
-    const item = await card(data.node_id);
-    if (item.status !== BOARD.status.working) return out({ number, rescued: false });
-    await move(item.id, BOARD.status.needsYou, BOARD.waitingOn.you);
+    if (!names(data).includes(LABELS.working)) return out({ number, rescued: false });
+    await removeLabel(number, LABELS.working);
+    await addLabel(number, LABELS.needsYou);
     await json(`/issues/${number}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body: `${header('Needs you', runUrl)}\n\nThe run ended without a result. The run log says why. Add the \`${READY_LABEL}\` label to try again.\n` }),
+      body: JSON.stringify({ body: `${header('Needs you', runUrl)}\n\nThe run ended without a result. The run log says why. ${retry}\n` }),
     });
     out({ number, rescued: true });
   },

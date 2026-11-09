@@ -12,8 +12,8 @@ put the `ready` label on this issue. Now:
 
 Your job: understand the issue, show the problem on the device, make the
 change, relaunch, show the result on the device, run the project's checks, and
-write the pull request. The job commits, pushes, opens the PR and moves the
-card from what you write.
+write the pull request. The job commits, pushes, opens the PR and swaps the
+labels from what you write.
 
 **The "before" is the proof.** A green run after your change means nothing
 without a red run before it, from the same session. For a bug, "red" is the
@@ -176,7 +176,7 @@ run, `git stash pop`), note it and leave it.
 For `question`: revert your edits (`git checkout -- .`, remove files you
 added) and write `$OUT_DIR/comment.md`: two or three sentences on what you
 found, then **one** question, then the line "Answer here and add the `ready`
-label." The job puts it on the issue and moves the card to Needs you. For
+label." The job puts it on the issue and swaps `working` for `needs-you`. For
 `tooling`, write no comment.
 
 For `done`, leave the change in the working tree and write:

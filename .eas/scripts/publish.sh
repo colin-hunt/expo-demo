@@ -2,7 +2,7 @@
 # The last step of work.yml, run on every path. Reads the agent's
 # out/result.json, enforces the size limit on the real diff, and for a proven
 # change: commits, pushes the work branch and the proof branch, and opens the
-# PR. Then moves the card and finishes the run comment.
+# PR. Then swaps the labels and finishes the run comment.
 #
 # Pushes only factory/issue-<n> and factory-proof/issue-<n>-<sha>, never with
 # --force. The token goes in a header, never in a URL git might print.

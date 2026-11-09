@@ -1,0 +1,89 @@
+# LLP 0002: Factory
+
+**Type:** Explainer
+**Status:** Draft
+**Systems:** Agents, CI
+**Author:** Colin Hunt / Claude
+**Date:** 2026-11-09
+**Related:** LLP 0001
+
+## Summary
+
+Work on Baggins is driven by issues: bugs, improvements, new features. Three labels carry all workflow state. `ready` hands an issue to one agent. `working` means a run owns it. `needs-you` means the agent stopped with one question. A pull request in review shows on the issue through its "Closes" link, and the merge closes the issue. There is no board and nothing to sync. This replaces the two label-driven issue agents (`issue-repro`, `issue-fix`), their GitHub Action doorbell, and their fifteen state labels, deleted on 2026-11-09. Git history keeps them. [confirmed] (Colin Hunt, 2026-11-09)
+
+The first target is a bug issue through the whole path: label, reproduction, fix, proof, PR, review, merge. Features go through the same agent and are tightened after that. [confirmed] (Colin Hunt, 2026-11-09)
+
+Two earlier versions of this design, both on 2026-11-09, used a GitHub project board. The first started the agent from a drag on the board, which GitHub exposes only as an organization webhook; that forced a second GitHub owner, a webhook receiver in the web deploy, a robot token and three secrets. The second kept the board as a view the agent wrote to through the Projects GraphQL API, a third of the script. Colin judged both too much machinery and chose labels alone. [confirmed] (Colin Hunt, 2026-11-09)
+
+## The labels
+
+| Label | Who adds it | Who removes it | Meaning |
+|---|---|---|---|
+| `ready` | You | The agent, first thing in a run | Start the agent now. The only command. |
+| `working` | The agent | The agent, when the run ends | A run owns this issue. The run comment links the run. |
+| `needs-you` | The agent | The agent, when the next run starts | Stopped with one question. Answer in a comment, add `ready`. |
+
+An issue with none of the three is either new or in review. In review, GitHub shows the linked pull request on the issue, and the run comment carries the PR link. Done is the issue closed, by the merge or by you. [confirmed] (Colin Hunt, 2026-11-09)
+
+All other labels keep their ordinary meaning: `bug`, `enhancement`, `accessibility`, `testflight-feedback`, `testflight-crash`. The agent reads `bug` and `enhancement` to pick the size limit. Only collaborators can add labels, so only collaborators can start a run, and the agent never adds `ready` itself. [confirmed] (Colin Hunt, 2026-11-09)
+
+The names are the contract. `.eas/scripts/factory.mjs` holds them in one place and nowhere else in code. `.github/workflows/factory.yml` matches `ready` by name. [confirmed] (Colin Hunt, 2026-11-09)
+
+## The three flows
+
+```
+new issue ──(you add ready)──► working ──► PR open, no label ──(you merge)──► closed
+                                  │
+                                  └──► needs-you ──(you answer, add ready)──► working
+```
+
+1. **Issue to PR.** You read a new issue and add `ready`. `.github/workflows/factory.yml` starts `work.yml`. The agent drops `ready`, adds `working`, posts one comment with the run link, reproduces the bug or walks to where the feature goes, makes the change on a branch from `main`, relaunches, replays, runs the checks, and opens a PR that closes the issue. `working` comes off and the comment is updated with the PR link. [confirmed] (Colin Hunt, 2026-11-09)
+2. **The agent needs you.** It stops for one of three reasons: it cannot reproduce the report, the diff is over the size limit, or the issue leaves a product decision open. `working` becomes `needs-you` and the comment holds one question. You answer in a comment and add `ready`. The next run reads the whole thread, so your answer is its instruction. [confirmed] (Colin Hunt, 2026-11-09)
+3. **You send a PR back.** Close the PR without merging. Comment on the issue with what to change and add `ready`; the agent starts over from `main`. Review comments on the PR itself are not read in this version. [inferred]
+
+One agent handles bugs and features. The earlier design had a human gate between reproduction and fix; the one agent keeps the reproduction as the proof inside one run and stops in `needs-you` when it cannot reproduce. [confirmed] (Colin Hunt, 2026-11-09)
+
+## Rules
+
+- Only `ready` starts a run. The agent never adds it. [confirmed] (Colin Hunt, 2026-11-09)
+- One run per issue. The agent consumes `ready` first, then checks for `working`: if present, the run stops and does nothing. [confirmed] (Colin Hunt, 2026-11-09)
+- One comment per run, edited as the run goes: run link, then result. [confirmed] (Colin Hunt, 2026-11-09)
+- The agent never merges. The merge is yours, and `main.yml` ships it (LLP 0001). [confirmed] (Colin Hunt, 2026-11-09)
+- Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never `package.json`, app config, `eas.json`, `.eas/`, `.github/`, native directories or a lockfile. Tests and Maestro flows do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
+- Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session capped at `max_minutes` (default 60), one Claude Code run. [observed]
+
+## The pieces
+
+| Piece | Where | What it does |
+|---|---|---|
+| Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run work.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
+| Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `work.sh`, `publish.sh`, `start-simulator.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
+| Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
+
+### Why the token stays in the shell
+
+`GH_TOKEN` has contents write on the whole repository, and the repository is private on the Free plan, where branch protection is not available. A push to `main` starts `main.yml`, which publishes an update or starts a store release with nothing in between (LLP 0001). The issue body and every comment are the agent's instructions, and anyone who can file an issue writes them. So the shell owns the token: it pushes only to `factory/issue-<n>`, measures the diff itself, and opens the PR. Claude Code steers the code change and nothing else. [confirmed] (Colin Hunt, 2026-11-09)
+
+### Why a GitHub Action
+
+GitHub Actions can trigger on an issue label; EAS workflows cannot. The Action is the smallest bridge: one job, one command. It runs from the default branch, so a change to it takes effect on merge. [observed] (GitHub docs, Expo docs, 2026-11-09)
+
+## Configured on GitHub
+
+Done once, by hand. This list is the record.
+
+1. **The labels.** `ready` (`#1f6feb`, "Start the factory agent on this issue. Removed when a run takes it."), `working` (`#fbca04`, "A factory run owns this issue."), `needs-you` (`#d93f0b`, "The factory agent stopped with one question. Answer, then add ready."). Created 2026-11-09. [observed]
+2. **The repository secret.** `EXPO_TOKEN` for Actions, already present, used by `factory.yml` to start the run. [observed] (2026-11-09)
+
+## Environment
+
+| Variable | Where | Used by |
+|---|---|---|
+| `GH_TOKEN` | `production` | `factory.mjs`. Issues, pull requests and contents: read and write. |
+| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `work.yml`, as before. |
+
+## Open questions
+
+- Whether review comments on the PR should feed a revision run (flow 3) instead of a comment on the issue. Not built.
+- Whether the PR verification gate (LLP 0001 §Tests) runs on the agent's PRs before they reach review. Not built; a goal.
+- The feature path is untried. After the first bug goes through, run one `enhancement` issue and tighten the feature limit and the prompt from what it does. [inferred]

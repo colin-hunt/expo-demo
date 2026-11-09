@@ -57,7 +57,7 @@ fi
 export MANIFEST_URL METRO_LOG="$OUT_DIR/metro.log"
 
 # Claude never gets the GitHub token. A failure is recorded, not propagated,
-# so publish.sh still moves the card.
+# so publish.sh still swaps the labels.
 set +e
 env -u GH_TOKEN timeout 50m claude -p \
   --model opus \

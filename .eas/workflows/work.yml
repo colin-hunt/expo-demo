@@ -4,26 +4,23 @@ name: Work
 # through .github/workflows/factory.yml. A person can also start it:
 # eas workflow:run .eas/workflows/work.yml -F issue=42
 #
-# take    drops the label, card -> Working, one run comment, the issue and its
-#         thread as context
+# take    ready -> working, one run comment, the issue and its thread as
+#         context
 # build   a development-client simulator build, reused on a fingerprint match
 # work    Metro over a tunnel on a branch from main, one simulator session:
 #         a bug is reproduced (red), fixed, replayed (green); a feature is
 #         built, walked on the device, and given a Maestro flow. Then the size
-#         limit, the commit, the proof branch, the PR, and the card -> Review,
-#         or the card -> Needs you with one question.
-# rescue  a run that died holding the card puts it in Needs you.
+#         limit, the commit, the proof branch, the PR, and working comes off;
+#         or working -> needs-you with one question.
+# rescue  a run that died holding the issue puts it in needs-you.
 #
 # Claude Code (prompts/work.md) never sees a GitHub token. The shell does
-# every GitHub and board write (.eas/scripts/factory.mjs) and enforces the
-# size limit on the diff itself. The label, the board and the rules are
-# LLP 0002.
+# every GitHub write (.eas/scripts/factory.mjs) and enforces the size limit
+# on the diff itself. The labels and the rules are LLP 0002.
 #
 # REQUIRES, in the "production" EAS environment:
-#   GH_TOKEN                 issues, pull requests, contents: read and write,
-#                            and projects: read and write
+#   GH_TOKEN                 issues, pull requests, contents: read and write
 #   GITHUB_REPO              owner/name
-#   FACTORY_PROJECT_NODE_ID  the board's node id (PVT_…)
 #   EXPO_TOKEN               a real access token (simulator:start rejects the
 #                            job-scoped one)
 #   CLAUDE_CODE_OAUTH_TOKEN  headless Claude Code
@@ -41,7 +38,7 @@ on:
 
 jobs:
   take:
-    name: Take the card
+    name: Take the issue
     type: custom
     environment: production
     runs_on: linux-medium
@@ -53,7 +50,6 @@ jobs:
       go: ${{ steps.take.outputs.go }}
       kind: ${{ steps.take.outputs.kind }}
       comment_id: ${{ steps.take.outputs.comment_id }}
-      item_id: ${{ steps.take.outputs.item_id }}
     steps:
       - uses: eas/checkout
       - id: take
@@ -69,7 +65,6 @@ jobs:
             set-output go true
             set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"
             set-output comment_id "$(node .eas/scripts/factory.mjs field take.json commentId)"
-            set-output item_id "$(node .eas/scripts/factory.mjs field take.json itemId)"
           fi
       - uses: eas/upload_artifact
         if: ${{ always() }}
@@ -124,7 +119,6 @@ jobs:
       ISSUE: ${{ after.take.outputs.issue }}
       KIND_HINT: ${{ after.take.outputs.kind }}
       COMMENT_ID: ${{ after.take.outputs.comment_id }}
-      ITEM_ID: ${{ after.take.outputs.item_id }}
       BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
       BUILD_STATUS: ${{ after.build.status }}
       APP_VARIANT: development
@@ -152,9 +146,8 @@ jobs:
           npm ci --no-audit --no-fund
 
           mkdir -p out/proof
-          # The take job's card and comment, so publish.sh can finish them.
+          # The take job's comment, so publish.sh can finish it.
           printf '%s\n' "$COMMENT_ID" > out/comment-id.txt
-          printf '%s\n' "$ITEM_ID" > out/item-id.txt
           printf '%s\n' "$WORKFLOW_URL" > out/run-url.txt
           node /tmp/agent/factory.mjs context "$ISSUE" out
           node /tmp/agent/factory.mjs repo > out/repo.json
@@ -181,7 +174,7 @@ jobs:
           npx --yes eas-cli@latest simulator:stop --non-interactive || true
           printf '# managed by eas-cli\n' > .env.eas-simulator
 
-      - name: Size limit, commit, PR, and card
+      - name: Size limit, commit, PR, and labels
         id: publish
         if: ${{ always() }}
         run: |
@@ -198,7 +191,7 @@ jobs:
           ignore_error: true
 
   rescue:
-    name: Rescue the card
+    name: Rescue the issue
     type: custom
     after: [take, fingerprint, get_build, build, work]
     if: ${{ after.take.outputs.go == 'true' }}

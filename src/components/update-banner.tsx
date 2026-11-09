@@ -1,7 +1,6 @@
 import * as Updates from 'expo-updates';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, SlideInUp, SlideOutUp } from 'react-native-reanimated';
+import { Animated, AppState, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/components/theme-provider';
@@ -46,6 +45,41 @@ function useCheckOnForeground() {
   }, []);
 }
 
+const OFFSCREEN = 160;
+
+/**
+ * Slides the banner in while `visible` and out after it, and returns null once
+ * it is fully out, so the banner unmounts.
+ *
+ * React Native's `Animated`, not Reanimated: worklets 0.13 can crash in
+ * `cleanupRuntimeAware` while `reloadAsync` tears the runtime down
+ * (software-mansion/react-native-reanimated#11018), and this banner is what
+ * calls `reloadAsync`. The native driver is not available on the web.
+ */
+function useSlide(visible: boolean) {
+  const [progress] = useState(() => new Animated.Value(0));
+  const [mounted, setMounted] = useState(false);
+  // Mount in the same render that shows the banner, so the slide in starts
+  // from the first frame. Unmounting waits for the slide out to finish.
+  if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    // Eased, not sprung: a notice should settle, not bounce.
+    const animation = Animated.timing(progress, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 280 : 200,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+    return () => animation.stop();
+  }, [visible, progress]);
+
+  return mounted ? progress : null;
+}
+
 /**
  * A banner that drops in from the top once an update has been downloaded.
  * Tapping it reloads onto the update; the close button hides it until the next
@@ -64,6 +98,7 @@ export function UpdateBanner() {
   const [dismissedKey, setDismissedKey] = useState<number | null>(null);
 
   const visible = isUpdatePending && dismissedKey !== updateKey;
+  const progress = useSlide(visible);
 
   const reload = () => {
     Updates.reloadAsync({
@@ -73,16 +108,22 @@ export function UpdateBanner() {
 
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + SPACING.sm }]}>
-      {visible && (
+      {progress && (
         <Animated.View
-          // Eased, not sprung: a notice should settle, not bounce.
-          entering={SlideInUp.duration(280).easing(Easing.out(Easing.cubic))}
-          exiting={SlideOutUp.duration(200).easing(Easing.in(Easing.cubic))}
           style={{
             alignSelf: 'center',
             width: '100%',
             maxWidth: 520,
             paddingHorizontal: SPACING.md,
+            transform: [
+              {
+                translateY: progress.interpolate({
+                  inputRange: [0, 1],
+                  // Far enough up to clear the status bar and the shadow.
+                  outputRange: [-(insets.top + OFFSCREEN), 0],
+                }),
+              },
+            ],
           }}>
           <View
             style={{

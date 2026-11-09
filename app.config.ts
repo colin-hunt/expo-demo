@@ -40,6 +40,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // the local-dev fallback only.
   version: process.env.APP_VERSION ?? config.version,
   scheme: (config.scheme as string) + (variant.schemeSuffix ?? ''),
+  // The web deploy exports with API routes (`server`) so the factory's
+  // webhook receiver in src/app/api/ is served. It is set only on the deploy
+  // job, because `web` is part of the fingerprint: setting it in app.json
+  // would read as a native change and start a store release.
+  web: {
+    ...config.web,
+    output: (process.env.EXPO_WEB_OUTPUT as ExpoConfig['web'] extends infer W ? (W extends { output?: infer O } ? O : never) : never) ?? config.web?.output,
+  },
   ios: {
     ...config.ios,
     bundleIdentifier: config.ios!.bundleIdentifier + (variant.idSuffix ?? ''),

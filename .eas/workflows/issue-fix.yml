@@ -51,7 +51,7 @@ on:
     inputs:
       issue:
         type: string
-        description: Issue number. Leave empty to take the oldest open issue labelled assign-agent.
+        description: Issue number, or its GraphQL node id from the project board webhook. Leave empty to take the oldest open issue labelled assign-agent.
         default: ''
       max_minutes:
         type: string

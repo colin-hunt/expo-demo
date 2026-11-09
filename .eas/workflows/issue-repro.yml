@@ -41,7 +41,7 @@ on:
     inputs:
       issue:
         type: string
-        description: Issue number. Leave empty to take the oldest open issue labelled needs-repro.
+        description: Issue number, or its GraphQL node id from the project board webhook. Leave empty to take the oldest open issue labelled needs-repro.
         default: ''
       max_minutes:
         type: string

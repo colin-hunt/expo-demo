@@ -94,6 +94,26 @@ function issueNumber(value) {
   return Number(value);
 }
 
+/**
+ * The issue number behind a GraphQL node id, checked to be an issue in this
+ * repository. Fails for anything else, so a webhook cannot point the agent at
+ * another repository's issue.
+ */
+async function issueFromNodeId(nodeId) {
+  const res = await api('https://api.github.com/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: 'query($id: ID!) { node(id: $id) { ... on Issue { number repository { nameWithOwner } } } }',
+      variables: { id: nodeId },
+    }),
+  });
+  if (!res.ok) fail(`GitHub GraphQL returned ${res.status}: ${await res.text()}`);
+  const node = (await res.json()).data?.node;
+  if (!node?.number) fail(`${nodeId} is not an issue.`);
+  if (node.repository?.nameWithOwner !== GITHUB_REPO) fail(`${nodeId} is #${node.number} in ${node.repository?.nameWithOwner}, not ${GITHUB_REPO}.`);
+  return node.number;
+}
+
 async function api(path, init = {}) {
   if (!GH_TOKEN) fail('GH_TOKEN is not set in this job\'s EAS environment.');
   if (!/^[\w.-]+\/[\w.-]+$/.test(GITHUB_REPO ?? '')) fail('GITHUB_REPO is not set to <owner>/<name>.');
@@ -235,7 +255,9 @@ const commands = {
     const agent = agentConfig(agentName);
     // The workflows pass `none` for an empty input; a job env value cannot be empty.
     if (given && given !== 'none') {
-      const issue = issueNumber(given);
+      // The project board's webhook knows the issue only by its GraphQL node
+      // id (I_…); a person passes the number.
+      const issue = /^I_/.test(given) ? await issueFromNodeId(given) : issueNumber(given);
       const data = await json(`/issues/${issue}`);
       if (data.pull_request) fail(`#${issue} is a pull request, not an issue.`);
       if (data.state !== 'open') {
@@ -453,10 +475,11 @@ const commands = {
     });
     const isTest = (f) => /(^|\/)__tests__\/|\.(test|spec)\.[jt]sx?$/.test(f);
     const isLock = (f) => /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(f);
-    // Dependencies, native and build config, CI, and secrets. Most of these
-    // also move the fingerprint, which a Fast Refresh proof cannot cover.
+    // Dependencies, native and build config, CI, secrets, and the API routes
+    // (the factory's webhook receiver lives there). Most of these also move
+    // the fingerprint, which a Fast Refresh proof cannot cover.
     const forbidden = (f) =>
-      /^(package\.json|app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env)/.test(f);
+      /^(package\.json|app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env|src\/app\/api\/)/.test(f);
 
     const problems = [];
     if (!rows.length) problems.push('the agent reported a fix but the tree has no changes');

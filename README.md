@@ -259,6 +259,21 @@ workflow enforces its scope guard on the diff itself: at most 5 files and about
 150 lines, and nothing in `package.json`, app config, `eas.json`, `.eas/`,
 `.github/`, or native directories.
 
+The project board is a third way in. A GitHub organization webhook posts every
+change to a card on the **Baggins factory** project to `/api/factory/github`,
+an API route in `src/app/api/` that the web deploy serves (`main.yml` exports
+the web build with `EXPO_WEB_OUTPUT=server` for that; the setting stays off
+`app.json`, because `web` is part of the fingerprint). A drag into
+**Reproducing** starts `issue-repro`, a drag into **Ready for agent** starts
+`issue-fix`, with the issue's node id as the `issue` input. Every other column
+starts nothing, and the agents never move a card into those two columns. The
+route verifies GitHub's signature and holds no GitHub token; it needs
+`FACTORY_WEBHOOK_SECRET`, `FACTORY_EXPO_TOKEN` (an Expo robot user with the
+Developer role, so it can only run workflows) and `FACTORY_PROJECT_NODE_ID` as
+*sensitive* variables in the `production` environment, since EAS Hosting
+cannot deploy secrets. The fix agent's scope guard excludes `src/app/api/`, so
+no agent can change the receiver.
+
 Labels: `repro-running` and `fix-running` are claims; the outcomes are
 `repro-confirmed`, `repro-candidate`, `repro-none`, `repro-inconclusive`,
 `needs-info`, `agent-fixed`, and `agent-needs-human`. They are created on first

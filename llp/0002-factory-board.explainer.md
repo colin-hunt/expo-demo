@@ -83,7 +83,7 @@ Done once, by hand. This list is the record.
 
 1. **The project.** Owned by the organization `cloin-labs`, named "Baggins factory": https://github.com/orgs/cloin-labs/projects/1, node id `PVT_kwDOFSOyD84Bq6Pn`. Status options exactly: Inbox, Ready, Working, Needs you, Review, Done. Fields: Waiting on (You, Agent), Kind (Bug, Feature), Run (text). Two board views: "Board" by Status, and "Lanes" by Status grouped by Waiting on. The grouping is set by hand: the API's view configuration only sets visible fields. The repository stays at `colin-hunt/expo-demo`; an organization project holds issues from a user-owned repository. [observed] (2026-11-09)
 2. **Built-in automations**, on the project's Workflows page: auto-add issues from `colin-hunt/expo-demo` with Status Inbox; "Item closed" and "Pull request merged" set Status to Done. These have no API. [observed] (GitHub docs, 2026-11-09)
-3. **The organization webhook.** Payload URL `https://<web deploy host>/api/factory/github`, content type JSON, a secret, and only the **Project items** event.
+3. **The organization webhook.** On `cloin-labs`, id 709601714, created 2026-11-09. Payload URL `https://cloin-expo-demo.expo.app/api/factory/github`, content type JSON, the secret stored as `FACTORY_WEBHOOK_SECRET`, and only the **Project items** event. [observed] (2026-11-09)
 4. **The token.** `GH_TOKEN` in the `production` EAS environment needs organization project read and write beside issues, pull requests and contents.
 
 ## Environment

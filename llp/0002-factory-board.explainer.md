@@ -62,7 +62,7 @@ One agent handles bugs and features. The earlier design had a human gate between
 | Piece | Where | What it does |
 |---|---|---|
 | Board | GitHub Projects, organization-owned | Six Status columns, three fields, two built-in automations. |
-| Doorbell | `src/app/api/factory/github+api.ts`, served by the web deploy | Verifies the webhook signature. A Status change to Ready starts `work.yml` on `main` with the issue's node id. Everything else is ignored, including bot senders and deliveries older than ten minutes. Holds no GitHub token. |
+| Doorbell | `src/app/api/factory/github+api.ts`, served by the web deploy at `https://cloin-expo-demo.expo.app` | Verifies the webhook signature. A Status change to Ready starts `work.yml` on `main` with the issue's node id. Everything else is ignored, including bot senders and deliveries older than ten minutes. Holds no GitHub token. The Expo API takes the workflow file name relative to `.eas/workflows/`. [observed] (2026-11-09) |
 | Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `work.sh`, `publish.sh`, `start-simulator.sh` | Takes the card, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, moves the card. Every GitHub and board write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
 | Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
 
@@ -81,7 +81,7 @@ One agent handles bugs and features. The earlier design had a human gate between
 
 Done once, by hand. This list is the record.
 
-1. **The project.** Organization-owned, named "Baggins factory". Status options exactly: Inbox, Ready, Working, Needs you, Review, Done. Fields: Waiting on (You, Agent), Kind (Bug, Feature), Run (text). Two views: a board by Status, and a board by Status grouped by Waiting on.
+1. **The project.** Owned by the organization `cloin-labs`, named "Baggins factory": https://github.com/orgs/cloin-labs/projects/1, node id `PVT_kwDOFSOyD84Bq6Pn`. Status options exactly: Inbox, Ready, Working, Needs you, Review, Done. Fields: Waiting on (You, Agent), Kind (Bug, Feature), Run (text). Two board views: "Board" by Status, and "Lanes" by Status grouped by Waiting on. The grouping is set by hand: the API's view configuration only sets visible fields. The repository stays at `colin-hunt/expo-demo`; an organization project holds issues from a user-owned repository. [observed] (2026-11-09)
 2. **Built-in automations**, on the project's Workflows page: auto-add issues from `colin-hunt/expo-demo` with Status Inbox; "Item closed" and "Pull request merged" set Status to Done. These have no API. [observed] (GitHub docs, 2026-11-09)
 3. **The organization webhook.** Payload URL `https://<web deploy host>/api/factory/github`, content type JSON, a secret, and only the **Project items** event.
 4. **The token.** `GH_TOKEN` in the `production` EAS environment needs organization project read and write beside issues, pull requests and contents.
@@ -92,7 +92,7 @@ Done once, by hand. This list is the record.
 |---|---|---|---|
 | `FACTORY_PROJECT_NODE_ID` | `production` | plain | The doorbell, to ignore other projects, and `factory.mjs`, to know which board to move cards on |
 | `FACTORY_WEBHOOK_SECRET` | `production` | sensitive | The doorbell. EAS Hosting cannot deploy secrets, so sensitive. [observed] (Expo docs, 2026-11-09) |
-| `FACTORY_EXPO_TOKEN` | `production` | sensitive | The doorbell, to start the workflow. An Expo robot user with the Developer role, so the token can only run workflows. |
+| `FACTORY_EXPO_TOKEN` | `production` | sensitive | The doorbell, to start the workflow. The token of the Expo robot "Factory doorbell" on the `cloin` account, role Runner (permissions View and Run). That is enough to create a workflow revision from a git ref; the first card run confirms it is enough to start a run. [observed] (2026-11-09) |
 | `GH_TOKEN`, `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | as before | `work.yml` |
 
 ## Labels
@@ -101,6 +101,5 @@ Labels keep their ordinary meaning: `bug`, `enhancement`, `accessibility`, `test
 
 ## Open questions
 
-- Which organization owns the project. Colin's GitHub account `colin-hunt` is a user; the project must live in an organization he administers. The repo may be able to stay where it is: GitHub says an organization project can include issues from any organization, which is not yet tried against a user-owned repository. [inferred]
 - Whether review comments on the PR should feed a revision run (flow 3) instead of a comment on the issue. Not built.
 - Whether the PR verification gate (LLP 0001 §Tests) runs on the agent's PRs before they reach Review. Not built; a goal.

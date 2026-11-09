@@ -56,11 +56,11 @@ test('a drag into Ready starts the work workflow with the node id', async () => 
   const res = await POST(request(payload()));
   assert.equal(res.status, 202);
   const json = await res.json();
-  assert.equal(json.started, '.eas/workflows/work.yml');
+  assert.equal(json.started, 'work.yml');
   assert.equal(json.run, 'https://expo.dev/accounts/cloin/projects/expo-demo/workflows/run-1');
   assert.equal(calls.length, 2);
   assert.equal(calls[0].auth, 'Bearer robot-token');
-  assert.deepEqual(calls[0].body.variables, { appId: '0579b877-aefa-4f74-a6eb-b6470f0ec12b', fileName: '.eas/workflows/work.yml', gitRef: 'main' });
+  assert.deepEqual(calls[0].body.variables, { appId: '0579b877-aefa-4f74-a6eb-b6470f0ec12b', fileName: 'work.yml', gitRef: 'main' });
   assert.deepEqual(calls[1].body.variables, { revisionId: 'rev-1', gitRef: 'main', inputs: { issue: 'I_kwDOtest' } });
 });
 

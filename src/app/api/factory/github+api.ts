@@ -31,9 +31,10 @@ const EXPO_GRAPHQL = 'https://api.expo.dev/graphql';
 // Column name on the board -> workflow it starts. Any other column is a
 // human move that starts nothing. The agent never writes this column itself,
 // so a card can only land here by a drag.
+// The file name is relative to .eas/workflows/, as the Expo API expects it.
 // @ref LLP 0002#the-three-flows — only a drag to Ready starts a run
 const COLUMNS: Record<string, string> = {
-  Ready: '.eas/workflows/work.yml',
+  Ready: 'work.yml',
 };
 
 // A delivery older than this is a replay or a very late retry. Deliveries are

@@ -6,7 +6,7 @@ stem is the persona id: `first-timer.yaml` is the persona the swarm runs as
 
 The swarm is `.eas/workflows/persona-swarm.yml`. It runs every persona listed
 there in parallel against one build, each in its own EAS Simulator session,
-driven by Claude Code following `prompts/persona-test.md`. Adding a persona is
+driven by Claude Code on an EAS agent job, following `prompts/persona-test.md`. Adding a persona is
 two edits: a file here, and a job in the workflow.
 
 Keep a persona to behaviour and knowledge. Do not write demographic colour that

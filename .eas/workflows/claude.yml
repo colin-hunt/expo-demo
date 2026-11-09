@@ -1,4 +1,12 @@
 name: Claude Code
+
+# Manual. Runs one markdown prompt from prompts/ on an EAS agent job.
+#
+# An agent job runs Claude Code with the Claude connection on the EAS account
+# (expo.dev > account settings > Connections), so no token is needed. The agent
+# has no shell and no checkout; its tools are the Expo MCP tools (builds,
+# workflows, simulator sessions, sandboxes). The prompt file is read by a small
+# custom job first, because the agent cannot read files itself.
 on:
   workflow_dispatch:
     inputs:
@@ -7,19 +15,18 @@ on:
         required: true
         description: Path to a markdown prompt file
 jobs:
-  claude:
-    environment: production
+  prompt:
+    name: Read the prompt file
     outputs:
-      result: ${{ steps.result.outputs.result }}
+      text: ${{ steps.read.outputs.text }}
     steps:
       - uses: eas/checkout
-      - run: npm install -g @anthropic-ai/claude-code
-      - run: claude -p --dangerously-skip-permissions < "${{ inputs.prompt }}"
-      - id: result
-        run: if [ -f out/result.json ]; then set-output result "$(cat out/result.json)"; fi
-      - uses: eas/upload_artifact
-        with:
-          type: other
-          name: result
-          path: out/result.json
-          ignore_error: true
+      - id: read
+        run: set-output text "$(cat '${{ inputs.prompt }}')"
+  claude:
+    name: Claude Code
+    type: agent
+    needs: [prompt]
+    params:
+      agent_kind: claude-code
+      prompt: ${{ needs.prompt.outputs.text }}

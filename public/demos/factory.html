@@ -169,7 +169,7 @@
       <li>Only <code>ready</code> starts a run. <code>bug</code>, <code>enhancement</code> and the other labels keep their ordinary meaning; the agent reads <code>bug</code> and <code>enhancement</code> to pick the size limit.</li>
       <li>One run per issue. <code>ready</code> is consumed first; if <code>working</code> is already on, the new run stops and does nothing.</li>
       <li>One comment per run, edited as the run goes: the run link, then the result.</li>
-      <li>Size limit on the diff, checked on the real diff: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature. Never dependencies, app config, native folders, CI or secrets. Tests and Maestro flows do not count. Over the limit the agent asks instead of opening a PR.</li>
+      <li>Size limit on the diff, checked on the real diff: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature. Never app config, native folders, CI or secrets. Dependencies are allowed: <code>package.json</code> counts, the lockfile does not. Tests and Maestro flows do not count. Over the limit the agent asks instead of opening a PR.</li>
       <li>The GitHub token stays in the shell. Claude Code steers the code change; the shell pushes only to <code>factory/issue-&lt;n&gt;</code>, measures the diff, opens the PR and swaps the labels. A push to <code>main</code> would ship, so Claude Code cannot make one.</li>
       <li>Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session, one Claude Code run.</li>
     </ul>

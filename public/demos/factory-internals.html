@@ -337,8 +337,8 @@
   <section>
     <h2>4. What publish.sh refuses</h2>
     <ul>
-      <li><strong>Over the size limit.</strong> 5 files and 150 lines for a bug, 15 and 600 for a feature, measured on the staged diff. Tests and Maestro flows do not count. The change becomes a question and the diff is saved as <code>rejected.patch</code>.</li>
-      <li><strong>Forbidden paths.</strong> <code>package.json</code>, app config, <code>eas.json</code>, <code>metro.config.js</code>, <code>.eas/</code>, <code>.github/</code>, <code>ios/</code>, <code>android/</code>, <code>plugins/</code>, <code>.env</code>, lockfiles.</li>
+      <li><strong>Over the size limit.</strong> 5 files and 150 lines for a bug, 15 and 600 for a feature, measured on the staged diff. Tests, Maestro flows and lockfiles do not count. The change becomes a question and the diff is saved as <code>rejected.patch</code>.</li>
+      <li><strong>Forbidden paths.</strong> App config, <code>eas.json</code>, <code>metro.config.js</code>, <code>.eas/</code>, <code>.github/</code>, <code>ios/</code>, <code>android/</code>, <code>plugins/</code>, <code>.env</code>. Dependencies are allowed: <code>package.json</code> counts toward the limit, the lockfile is not counted.</li>
       <li><strong>Deleted tests.</strong> Any removed test or Maestro file is reported the same way.</li>
       <li><strong>Pushing anywhere else.</strong> It pushes only <code>factory/issue-N</code> and <code>factory-proof/issue-N-&lt;sha&gt;</code>, never with force. The token travels in an HTTP header, not in a URL git might print. A second run's push fails as non-fast-forward.</li>
     </ul>

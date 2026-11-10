@@ -13,7 +13,8 @@ import { Text } from '@/components/ui/text';
 
 /**
  * The web tab bar. `NativeTabs` has no web renderer, so the same four tabs are
- * drawn here as a bar of links pinned to the top of the page.
+ * drawn here as a bar of links pinned to the top of the page, plus a link to
+ * the static demo pages.
  */
 export default function AppTabs() {
   return (
@@ -81,7 +82,30 @@ function WebTabList(props: TabListProps) {
         Baggins
       </Text>
       {props.children}
+      <DemosLink />
     </View>
+  );
+}
+
+/**
+ * The demo pages are static HTML under public/demos/, outside the router, so
+ * this is a plain anchor rather than a tab trigger.
+ */
+function DemosLink() {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <a
+      href="/demos/index.html"
+      style={{
+        textDecoration: 'none',
+        paddingBlock: spacing.xs,
+        paddingInline: spacing.md,
+        borderRadius: radius.sm,
+      }}>
+      <Text variant="label" color={colors.textMuted}>
+        Demos
+      </Text>
+    </a>
   );
 }
 

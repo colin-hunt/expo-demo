@@ -1,35 +1,13 @@
 name: Work
-
-# The factory's one agent. The "ready" label on an issue starts this run
-# through .github/workflows/factory.yml. A person can also start it:
-# eas workflow:run .eas/workflows/work.yml -F issue=42
-#
-# take    ready -> working, one run comment, the issue and its thread as
-#         context
-# build   a development-client simulator build, reused on a fingerprint match
-# work    Metro over a tunnel on a branch from main, one simulator session:
-#         a bug is reproduced (red), fixed, replayed (green); a feature is
-#         built, walked on the device, and given a Maestro flow. Then the size
-#         limit, the commit, the proof branch, the PR, and working comes off;
-#         or working -> needs-you with one question.
-# rescue  a run that died holding the issue puts it in needs-you.
-#
-# Claude Code (prompts/work.md) never sees a GitHub token. The shell does
-# every GitHub write (.eas/scripts/factory.mjs) and enforces the size limit
-# on the diff itself. The labels and the rules are LLP 0002.
-#
-# REQUIRES, in the "production" EAS environment:
-#   GH_TOKEN                 issues, pull requests, contents: read and write
-#   GITHUB_REPO              owner/name
-#   EXPO_TOKEN               a real access token (simulator:start rejects the
-#                            job-scoped one)
-#   CLAUDE_CODE_OAUTH_TOKEN  headless Claude Code
+# The factory's one agent. Started by the "ready" label on an issue
+# (.github/workflows/factory.yml) or by hand. Labels, rules and the reasons
+# behind each job are LLP 0002.
 on:
   workflow_dispatch:
     inputs:
       issue:
         type: string
-        description: Issue number.
+        description: Issue number
         required: true
       max_minutes:
         type: string
@@ -38,15 +16,13 @@ on:
 
 jobs:
   take:
-    name: Take the issue
     type: custom
     environment: production
     runs_on: linux-medium
     env:
-      ISSUE_INPUT: ${{ inputs.issue }}
+      ISSUE: ${{ inputs.issue }}
       WORKFLOW_URL: ${{ workflow.url }}
     outputs:
-      issue: ${{ steps.take.outputs.issue }}
       go: ${{ steps.take.outputs.go }}
       kind: ${{ steps.take.outputs.kind }}
       comment_id: ${{ steps.take.outputs.comment_id }}
@@ -54,30 +30,15 @@ jobs:
       - uses: eas/checkout
       - id: take
         run: |
-          set -eo pipefail
-          set-output go false
-          set-output issue none
-          set-output kind Unknown
-          node .eas/scripts/factory.mjs take "$ISSUE_INPUT" "$WORKFLOW_URL" out > take.json
-          cat take.json
-          set-output issue "$(node .eas/scripts/factory.mjs field take.json number)"
-          if [ "$(node .eas/scripts/factory.mjs field take.json proceed)" = "true" ]; then
-            set-output go true
-            set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"
-            set-output comment_id "$(node .eas/scripts/factory.mjs field take.json commentId)"
-          fi
-      - uses: eas/upload_artifact
-        if: ${{ always() }}
-        with:
-          type: other
-          name: take
-          path: out/**/*
-          ignore_error: true
+          node .eas/scripts/factory.mjs take "$ISSUE" "$WORKFLOW_URL" out | tee take.json
+          set-output go "$(node .eas/scripts/factory.mjs field take.json proceed)"
+          set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"
+          set-output comment_id "$(node .eas/scripts/factory.mjs field take.json commentId)"
 
-  # --- A development-client simulator build. A dev build carries only the
-  # native layer, so a fingerprint match is reusable however far the JS moved.
+  # A dev client carries only the native layer, so one build serves every
+  # change until the fingerprint moves. When it moves, repack the latest dev
+  # client rather than build: this is not a release.
   fingerprint:
-    name: Fingerprint
     type: fingerprint
     needs: [take]
     if: ${{ needs.take.outputs.go == 'true' }}
@@ -86,7 +47,6 @@ jobs:
       APP_VARIANT: development
 
   get_build:
-    name: Look for an iOS dev-client simulator build
     type: get-build
     needs: [fingerprint]
     environment: development
@@ -97,11 +57,30 @@ jobs:
       fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       wait_for_in_progress: true
 
-  build:
-    name: Build iOS dev-client simulator app (if necessary)
-    type: build
+  get_any_build:
+    type: get-build
     needs: [get_build]
     if: ${{ !needs.get_build.outputs.build_id }}
+    environment: development
+    params:
+      platform: ios
+      profile: development-simulator
+      simulator: true
+
+  repack:
+    type: repack
+    needs: [get_any_build]
+    if: ${{ needs.get_any_build.outputs.build_id }}
+    environment: development
+    params:
+      build_id: ${{ needs.get_any_build.outputs.build_id }}
+      profile: development-simulator
+      message: 'factory dev client, repacked'
+
+  build:
+    type: build
+    needs: [get_any_build]
+    if: ${{ !needs.get_any_build.outputs.build_id }}
     environment: development
     params:
       platform: ios
@@ -109,79 +88,30 @@ jobs:
       message: 'factory dev client'
 
   work:
-    name: Work on the issue
     type: custom
-    after: [take, get_build, build]
-    if: ${{ after.get_build.outputs.build_id || after.build.status == 'success' }}
+    after: [take, get_build, repack, build]
+    if: ${{ after.get_build.outputs.build_id || after.repack.outputs.build_id || after.build.outputs.build_id }}
     environment: production
     runs_on: linux-medium
     env:
-      ISSUE: ${{ after.take.outputs.issue }}
+      ISSUE: ${{ inputs.issue }}
+      BRANCH: factory/issue-${{ inputs.issue }}
       KIND_HINT: ${{ after.take.outputs.kind }}
       COMMENT_ID: ${{ after.take.outputs.comment_id }}
-      BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
-      BUILD_STATUS: ${{ after.build.status }}
-      APP_VARIANT: development
-      MAX_MINUTES: ${{ inputs.max_minutes || '60' }}
+      MATCHED_BUILD: ${{ after.get_build.outputs.build_id }}
+      BUILD_ID: ${{ after.get_build.outputs.build_id || after.repack.outputs.build_id || after.build.outputs.build_id }}
+      MAX_MINUTES: ${{ inputs.max_minutes }}
       WORKFLOW_URL: ${{ workflow.url }}
-      BRANCH: factory/issue-${{ after.take.outputs.issue }}
-    outputs:
-      status: ${{ steps.publish.outputs.status }}
-      pr_url: ${{ steps.publish.outputs.pr_url }}
+      APP_VARIANT: development
     steps:
       - uses: eas/checkout
-
-      - name: Prepare the branch and the context
-        run: |
-          set -eo pipefail
-          mkdir -p /tmp/agent
-          cp .eas/scripts/* prompts/work.md /tmp/agent/
-          export BASE_SHA="$(git rev-parse HEAD)"
-          set-env BASE_SHA "$BASE_SHA"
-          git switch --quiet -c "$BRANCH"
-          git config user.name "Baggins factory"
-          git config user.email "factory@users.noreply.github.com"
-          # Neither the job's output nor the session token may ever be committed.
-          printf 'out/\n.env.eas-simulator\n' >> .git/info/exclude
-          npm ci --no-audit --no-fund
-
-          mkdir -p out/proof
-          # The take job's comment, so publish.sh can finish it.
-          printf '%s\n' "$COMMENT_ID" > out/comment-id.txt
-          printf '%s\n' "$WORKFLOW_URL" > out/run-url.txt
-          node /tmp/agent/factory.mjs context "$ISSUE" out
-          node /tmp/agent/factory.mjs repo > out/repo.json
-          npx expo config --type public --json > out/expo-config.json
-          node -e '
-            const c = JSON.parse(require("fs").readFileSync("out/expo-config.json", "utf8"));
-            console.log(c.ios.bundleIdentifier);
-            console.log(Array.isArray(c.scheme) ? c.scheme[0] : c.scheme);
-          ' > out/ids.txt
-          rm out/expo-config.json
-          if [ "${BUILD_STATUS:-}" = "success" ]; then echo false > out/build-reused.txt; else echo true > out/build-reused.txt; fi
-          npm install -g @anthropic-ai/claude-code >/dev/null
-          npx --yes eas-cli@latest whoami --non-interactive
-
-      - name: Start the simulator session
-        run: bash /tmp/agent/start-simulator.sh "Issue $ISSUE" factory "$MAX_MINUTES"
-
-      - name: Work with Claude Code
-        run: KIND="$KIND_HINT" bash /tmp/agent/work.sh
-
-      - name: Stop the simulator session
-        if: ${{ always() }}
-        run: |
-          npx --yes eas-cli@latest simulator:stop --non-interactive || true
-          printf '# managed by eas-cli\n' > .env.eas-simulator
-
-      - name: Size limit, commit, PR, and labels
-        id: publish
-        if: ${{ always() }}
-        run: |
-          bash /tmp/agent/publish.sh
-          set-output status "$(cat out/final-status.txt)"
-          set-output pr_url "$(cat out/pr-url.txt)"
-
+      - run: set-env BASE_SHA "$(git rev-parse HEAD)" && bash .eas/scripts/prepare.sh
+      - run: bash /tmp/agent/start-simulator.sh "Issue $ISSUE" factory "$MAX_MINUTES"
+      - run: KIND="$KIND_HINT" bash /tmp/agent/work.sh
+      - if: ${{ always() }}
+        run: npx --yes eas-cli@latest simulator:stop --non-interactive || true
+      - if: ${{ always() }}
+        run: bash /tmp/agent/publish.sh
       - uses: eas/upload_artifact
         if: ${{ always() }}
         with:
@@ -190,15 +120,15 @@ jobs:
           path: out/**/*
           ignore_error: true
 
+  # A run that died holding the issue: working -> needs-you.
   rescue:
-    name: Rescue the issue
     type: custom
-    after: [take, fingerprint, get_build, build, work]
+    after: [take, fingerprint, get_build, get_any_build, repack, build, work]
     if: ${{ after.take.outputs.go == 'true' }}
     environment: production
     runs_on: linux-medium
     env:
-      ISSUE: ${{ after.take.outputs.issue }}
+      ISSUE: ${{ inputs.issue }}
       WORKFLOW_URL: ${{ workflow.url }}
     steps:
       - uses: eas/checkout

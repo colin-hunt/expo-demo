@@ -52,7 +52,7 @@ One agent handles bugs and features. The earlier design had a human gate between
 - One comment per run, edited as the run goes: run link, then result. [confirmed] (Colin Hunt, 2026-11-09)
 - The agent never merges. The merge is yours, and `main.yml` ships it (LLP 0001). [confirmed] (Colin Hunt, 2026-11-09)
 - Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never `package.json`, app config, `eas.json`, `.eas/`, `.github/`, native directories or a lockfile. Tests and Maestro flows do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
-- Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session capped at `max_minutes` (default 60), one Claude Code run. [observed]
+- Cost cap per run: one simulator session capped at `max_minutes` (default 60), one Claude Code run, and for the dev client: reuse on a fingerprint match, otherwise a repack of the latest dev client, and a full build only when no dev client exists at all. A repack replaces the JavaScript and metadata without a native rebuild, so it can miss a native change; Colin accepts that because this is not a release motion. The release path (LLP 0001) still builds. [confirmed] (Colin Hunt, 2026-11-09)
 
 ## Owner only
 
@@ -68,8 +68,12 @@ The agent runs in the `production` environment, next to the store credentials, w
 | Piece | Where | What it does |
 |---|---|---|
 | Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run work.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
-| Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `work.sh`, `publish.sh`, `start-simulator.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
+| Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
 | Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
+
+### Why the workflow file is thin
+
+`work.yml` names the jobs and the order; every shell step is one line that calls a script in `.eas/scripts/`. Comments in the workflow point here instead of repeating the reasons. Colin asked for workflow files a reader can take in at a glance, with the explanation in the LLP rather than in heredocs and comment blocks. [confirmed] (Colin Hunt, 2026-11-09)
 
 ### Why the token stays in the shell
 

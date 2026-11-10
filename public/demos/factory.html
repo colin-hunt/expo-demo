@@ -4,127 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baggins Factory</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  /* Layout: one reading column; the three labels drawn as the real GitHub pills, the flow as a row of states that wraps on a phone. */
-  :root {
-    --bg: #f7f6f2;
-    --panel: #ffffff;
-    --fg: #1f2320;
-    --muted: #5d655f;
-    --line: #d9d7cf;
-    --ready: #1f6feb;  --ready-fg: #ffffff;
-    --working: #fbca04; --working-fg: #1f2320;
-    --needs: #d93f0b;  --needs-fg: #ffffff;
-    --ok: #1a7f37;
-    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-      --ready: #58a6ff; --ready-fg: #0b1220; --working: #d8c54a; --working-fg: #1a1a12; --needs: #f0905c; --needs-fg: #1f1008; --ok: #4cc26b;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-    --ready: #58a6ff; --ready-fg: #0b1220; --working: #d8c54a; --working-fg: #1a1a12; --needs: #f0905c; --needs-fg: #1f1008; --ok: #4cc26b;
-    color-scheme: dark;
-  }
-  body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.55; }
-  .wrap {
-    max-width: 860px; margin: 0 auto;
-    padding-block: 40px 64px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: grid; gap: 40px;
-  }
-  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
-  h1 { font-size: 2rem; font-weight: 600; }
-  h2 { font-size: 1.25rem; font-weight: 600; }
-  h3 { font-size: 1rem; font-weight: 600; }
-  p { margin: 0; max-width: 66ch; }
-  section { display: grid; gap: 14px; }
-  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .lede { font-size: 1.1rem; color: var(--muted); }
-  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
-  .pill { font-family: var(--mono); display: inline-block; border-radius: 999px; padding: .05em .65em; font-weight: 500; font-size: .85em; white-space: nowrap; }
-  .pill.ready { background: var(--ready); color: var(--ready-fg); }
-  .pill.working { background: var(--working); color: var(--working-fg); }
-  .pill.needs { background: var(--needs); color: var(--needs-fg); }
-
-  .labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .lab { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-  .lab .who { font-size: .85rem; color: var(--muted); }
-  .lab .who b { font-weight: 600; color: var(--fg); }
-  @media (max-width: 640px) { .labels { grid-template-columns: 1fr; } }
-
-  .flows { display: grid; gap: 12px; }
-  .flow { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: grid; gap: 8px; }
-  .flow h3 { display: flex; gap: 10px; align-items: baseline; }
-  .flow .n { font-family: var(--mono); color: var(--muted); font-weight: 400; font-size: .85rem; }
-  .steps { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; font-size: .9rem; }
-  .step { border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; background: var(--bg); white-space: nowrap; }
-  .step.you { border-style: dashed; }
-  .arrow { color: var(--muted); }
-
-  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .scroll { overflow-x: auto; min-width: 0; }
-  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 66ch; }
-  .note { font-size: .85rem; color: var(--muted); }
-  a { color: var(--ready); }
-</style>
-<style>
-  body { margin: 0; }
-  .back a { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-decoration: none; }
-  .back a:hover { color: var(--fg); }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
   <nav class="back"><a href="./index.html">← All demos</a></nav>
-  <header style="display:grid;gap:12px">
-    <div class="eyebrow">Baggins · colin-hunt/expo-demo · LLP 0002</div>
+  <header class="page">
+    <div class="eyebrow">Software factory · LLP 0002</div>
     <h1>Three labels run the factory</h1>
-    <p class="lede">Work on Baggins is driven by issues: bugs, improvements, new features. You add <span class="pill ready">ready</span> to an issue. One agent reproduces the problem, makes the change, proves it on a cloud simulator, and opens a pull request that closes the issue. Two more labels show where it stands. No board, nothing to sync.</p>
+    <p class="lede">Add <span class="pill ready">ready</span> to an issue. One agent reproduces the problem, makes the change, proves it on a cloud simulator, and opens a pull request that closes the issue. <b>No board, nothing to sync.</b></p>
   </header>
 
-  <section>
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">You add</div><b><span class="pill ready">ready</span></b><span>the only command</span></div>
+    <div class="fact"><div class="eyebrow">The agent holds</div><b><span class="pill working">working</span></b><span>while a run owns the issue</span></div>
+    <div class="fact"><div class="eyebrow">The agent asks</div><b><span class="pill needs">needs-you</span></b><span>one question in the run comment</span></div>
+    <div class="fact"><div class="eyebrow">The result</div><b>A PR with proof</b><span>merge it and the issue closes</span></div>
+  </div>
+
+  <section class="card">
     <h2>What you do</h2>
-    <ul>
-      <li><strong>Start work.</strong> Add <span class="pill ready">ready</span> to an open issue. Within a minute the agent swaps it for <span class="pill working">working</span> and posts one comment with the run link.</li>
-      <li><strong>Answer a question.</strong> When an issue shows <span class="pill needs">needs-you</span>, read the one question in the run comment. Reply in a comment on the issue, then add <span class="pill ready">ready</span> again. The next run reads the whole thread.</li>
-      <li><strong>Review a PR.</strong> When the labels come off and the run comment links a PR, open it. It carries before-and-after proof. Merge it and the issue closes. Or close the PR, comment on the issue with what to change, and add <span class="pill ready">ready</span> again.</li>
-    </ul>
-    <p class="note">The agent never adds <code>ready</code> and never merges. Only collaborators can add labels, so only collaborators can start a run. A filter on <code>label:needs-you</code> is your inbox.</p>
+    <ol class="steps">
+      <li><b>Start work</b><span>Add <code>ready</code> to an open issue. Within a minute it becomes <code>working</code> and one comment carries the run link.</span></li>
+      <li><b>Answer a question</b><span>On <code>needs-you</code>, reply on the issue and add <code>ready</code> again. The next run reads the whole thread.</span></li>
+      <li><b>Review the PR</b><span>It carries before-and-after screenshots. Merge it, or close it, say what to change on the issue, and add <code>ready</code>.</span></li>
+    </ol>
+    <p class="note">The agent never adds <code>ready</code> and never merges. Only collaborators can add labels. A filter on <code>label:needs-you</code> is your inbox.</p>
   </section>
 
-  <section>
-    <h2>The labels</h2>
-    <div class="labels">
-      <div class="lab">
-        <h3><span class="pill ready">ready</span></h3>
-        <div class="who"><b>You</b> add it. <b>The agent</b> removes it first thing in a run.</div>
-        <div class="who">The only command. Adding it again after an answer starts a fresh run.</div>
-      </div>
-      <div class="lab">
-        <h3><span class="pill working">working</span></h3>
-        <div class="who"><b>The agent</b> adds it when a run takes the issue and removes it when the run ends.</div>
-        <div class="who">While it is on, a second <code>ready</code> does nothing.</div>
-      </div>
-      <div class="lab">
-        <h3><span class="pill needs">needs-you</span></h3>
-        <div class="who"><b>The agent</b> adds it when it stops with a question and removes it when the next run starts.</div>
-        <div class="who">The question is in the run comment.</div>
-      </div>
-    </div>
-    <p>An issue with none of the three is new, or in review. In review, GitHub shows the linked pull request on the issue. Done is the issue closed by the merge.</p>
-  </section>
-
-  <section>
+  <section class="card">
     <h2>Three flows</h2>
     <div class="flows">
       <div class="flow">
@@ -132,23 +41,22 @@
         <div class="steps">
           <span class="step you">you add ready</span><span class="arrow">→</span>
           <span class="step"><span class="pill working">working</span></span><span class="arrow">→</span>
-          <span class="step">reproduce, or walk the surface</span><span class="arrow">→</span>
+          <span class="step">reproduce</span><span class="arrow">→</span>
           <span class="step">change on a branch</span><span class="arrow">→</span>
           <span class="step">replay, checks</span><span class="arrow">→</span>
           <span class="step">PR that closes the issue</span><span class="arrow">→</span>
           <span class="step you">you review</span>
         </div>
-        <p>The PR body carries the before and after screenshots and the commands that ran. The run comment on the issue gets the PR link.</p>
       </div>
       <div class="flow">
         <h3><span class="n">2</span>The agent needs you</h3>
         <div class="steps">
-          <span class="step">cannot reproduce, diff too large, or an open product decision</span><span class="arrow">→</span>
+          <span class="step">cannot reproduce, diff too large, or a product decision</span><span class="arrow">→</span>
           <span class="step"><span class="pill needs">needs-you</span></span><span class="arrow">→</span>
           <span class="step you">you answer, add ready</span><span class="arrow">→</span>
           <span class="step"><span class="pill working">working</span></span>
         </div>
-        <p>One question per stop. Your answer in the thread is the next run's instruction.</p>
+        <p>One question per stop. Your answer is the next run's instruction.</p>
       </div>
       <div class="flow">
         <h3><span class="n">3</span>You send a PR back</h3>
@@ -158,47 +66,47 @@
           <span class="step you">add ready</span><span class="arrow">→</span>
           <span class="step">starts over from main</span>
         </div>
-        <p>Review comments on the PR itself are not read yet. Say it on the issue.</p>
+        <p>Review comments on the PR are not read yet. Say it on the issue.</p>
       </div>
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>Rules</h2>
-    <ul>
-      <li>Only <code>ready</code> starts a run. <code>bug</code>, <code>enhancement</code> and the other labels keep their ordinary meaning; the agent reads <code>bug</code> and <code>enhancement</code> to pick the size limit.</li>
-      <li>One run per issue. <code>ready</code> is consumed first; if <code>working</code> is already on, the new run stops and does nothing.</li>
-      <li>One comment per run, edited as the run goes: the run link, then the result.</li>
-      <li>Size limit on the diff, checked on the real diff: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature. Never app config, native folders, CI or secrets. Dependencies are allowed: <code>package.json</code> counts, the lockfile does not. Tests and Maestro flows do not count. Over the limit the agent asks instead of opening a PR.</li>
-      <li>The GitHub token stays in the shell. Claude Code steers the code change; the shell pushes only to <code>factory/issue-&lt;n&gt;</code>, measures the diff, opens the PR and swaps the labels. A push to <code>main</code> would ship, so Claude Code cannot make one.</li>
-      <li>Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session, one Claude Code run.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>The pieces</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Piece</th><th>Where</th><th>What it does</th></tr></thead>
-        <tbody>
-          <tr><td>Doorbell</td><td><code>.github/workflows/factory.yml</code></td><td>On <code>ready</code> added to an open issue, runs <code>work.yml</code> on EAS with the issue number. Comments on the issue if the dispatch itself fails.</td></tr>
-          <tr><td>Agent</td><td><code>.eas/workflows/work.yml</code>, <code>prompts/work.md</code>, <code>.eas/scripts/factory.mjs</code></td><td>Takes the issue, builds or reuses a dev client, runs Claude Code against a cloud simulator with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels.</td></tr>
-          <tr><td>Ship</td><td><code>main.yml</code>, <code>release.yml</code></td><td>Unchanged. A merge publishes an update or starts a store release, as in LLP 0001.</td></tr>
-        </tbody>
-      </table>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">One run per issue</div><p><code>ready</code> is consumed first. If <code>working</code> is already on, the new run stops.</p></div>
+      <div class="mini"><div class="eyebrow">Size limit</div><p>Bug: 5 files, 150 lines. Feature: 15 files, 600 lines. Tests, Maestro flows and lockfiles do not count. Over it, the agent asks.</p></div>
+      <div class="mini"><div class="eyebrow">Off limits</div><p>App config, native folders, CI, secrets. Dependencies are allowed.</p></div>
+      <div class="mini"><div class="eyebrow">Token stays in the shell</div><p>Claude Code edits code. The shell pushes only to <code>factory/issue-&lt;n&gt;</code>, opens the PR, swaps the labels.</p></div>
+      <div class="mini"><div class="eyebrow">One comment per run</div><p>Edited as the run goes: the run link, then the result.</p></div>
+      <div class="mini"><div class="eyebrow">Cost cap</div><p>One build only when no dev client matches, one simulator session, one Claude Code run.</p></div>
     </div>
-    <p class="note">First target: one bug issue through the whole path. Features use the same agent and get tightened after that. Rebuilt 2026-11-09, PR #125. The full record is <code>llp/0002-factory.explainer.md</code>.</p>
   </section>
 
-  <section>
+  <section class="card">
+    <h2>The pieces</h2>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Doorbell</div><p><code>.github/workflows/factory.yml</code>. On <code>ready</code>, starts <code>work.yml</code> on EAS with the issue number.</p></div>
+      <div class="mini"><div class="eyebrow">Agent</div><p><code>work.yml</code>, <code>prompts/work.md</code>, <code>factory.mjs</code>. Dev client, cloud simulator, Claude Code, size limit, PR, labels.</p></div>
+      <div class="mini"><div class="eyebrow">Ship</div><p><code>main.yml</code>, <code>release.yml</code>. Unchanged. A merge publishes, as in LLP 0001.</p></div>
+    </div>
+    <div class="chips"><a class="chip" href="factory-internals.html">How a run moves through the files →</a></div>
+  </section>
+
+  <section class="card">
     <h2>Real runs, 2026-11-10</h2>
-    <p>Three issues went through the factory the same night. Each issue's run comment links the run and the PR; each PR carries the before-and-after proof.</p>
-    <ul>
-      <li><strong>Bug.</strong> <a href="https://github.com/colin-hunt/expo-demo/issues/133">#133 Trip length is one day short</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134</a>, merged. Thirteen minutes, dev client reused. <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3cc-a3fe-70a2-b063-b4a420b8e47f">Run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3ce-c628-7461-a30b-de14027dc91e">session</a>.</li>
-      <li><strong>Feature with a question.</strong> <a href="https://github.com/colin-hunt/expo-demo/issues/135">#135 Show the trip length on the trip list</a>. The <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3db-45bd-7672-9a9d-e31295f340d7">first run</a> stopped with <span class="pill needs">needs-you</span>: the fix for #133 was not merged yet. One answer on the issue and <span class="pill ready">ready</span> again; the <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3e4-b30c-7d60-9ab8-65603582acb5">second run</a> opened <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> in twelve minutes. <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3e6-db47-77dd-9d44-d37f8f4ab68e">Session</a>.</li>
-      <li><strong>Bug.</strong> <a href="https://github.com/colin-hunt/expo-demo/issues/128">#128 Unpacked filter shows the wrong items</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/129">PR #129</a>, merged. <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c31a-6b4c-730c-abeb-d16850c344fb">Run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c31c-a523-7083-8c67-50e92ef1c425">session</a>.</li>
+    <ul class="clean">
+      <li><b>Bug.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/133">#133 Trip length is one day short</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134</a>, merged. 13 minutes, dev client reused.</li>
+      <li><b>Feature with a question.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/135">#135 Show the trip length on the trip list</a>. Run 1 stopped with <span class="pill needs">needs-you</span>. One answer, <span class="pill ready">ready</span> again, run 2 opened <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> in 12 minutes.</li>
+      <li><b>Bug.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/128">#128 Unpacked filter shows the wrong items</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/129">PR #129</a>, merged.</li>
     </ul>
-    <p class="note">The full list is on <a href="runs.html">the runs page</a>.</p>
+    <div class="chips">
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3cc-a3fe-70a2-b063-b4a420b8e47f" target="_blank" rel="noopener">Run for #133</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3db-45bd-7672-9a9d-e31295f340d7" target="_blank" rel="noopener">#135 run 1</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3e4-b30c-7d60-9ab8-65603582acb5" target="_blank" rel="noopener">#135 run 2</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c31a-6b4c-730c-abeb-d16850c344fb" target="_blank" rel="noopener">Run for #128</a>
+      <a class="chip" href="runs.html">All runs →</a>
+    </div>
   </section>
 </div>
 </body>

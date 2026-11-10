@@ -4,141 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baggins Demos</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  /* A bento of the demos in this repository. Three tiles open presentation
-     pages in this folder; the rest open the workflow or README section on
-     GitHub. Edit the tiles below; nothing else to maintain. */
-  :root {
-    --bg: #f7f6f2; --panel: #ffffff; --fg: #1f2320; --muted: #5d655f; --line: #d9d7cf;
-    --accent: #1f6feb; --hover: #fbfbf8;
-    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d; --accent: #58a6ff; --hover: #232729;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d; --accent: #58a6ff; --hover: #232729;
-    color-scheme: dark;
-  }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.5; }
-  .wrap {
-    max-width: 1200px; margin: 0 auto;
-    padding-block: 40px 64px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: grid; gap: 28px;
-  }
-  header { display: grid; gap: 10px; }
-  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  h1 { margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
-  .lede { margin: 0; max-width: 66ch; color: var(--muted); font-size: 1.05rem; }
-  .lede a { color: var(--accent); }
-
-  .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); gap: 12px; }
-  .tile {
-    grid-column: span 2; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-width: 0;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px;
-    color: inherit; text-decoration: none; transition: background-color 160ms ease;
-  }
-  .tile:hover { background: var(--hover); }
-  .tile.hero { grid-column: span 3; grid-row: span 2; }
-  .tile.one { grid-column: span 1; }
-  .tile h2 { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
-  .tile.hero h2 { font-size: 1.75rem; }
-  .tile p { margin: 0; color: var(--muted); font-size: .92rem; max-width: 52ch; }
-  .tile.one p { display: none; }
-  .tile .where { font-family: var(--mono); font-size: .72rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
-  .tile .where b { font-weight: 500; color: var(--accent); }
-  .tile.hero p { font-size: 1rem; }
-
-  @media (max-width: 1000px) {
-    .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .tile.hero { grid-column: span 4; grid-row: span 1; }
-    .tile.one { grid-column: span 2; }
-    .tile.one p { display: block; }
-  }
-  @media (max-width: 600px) {
-    .bento { grid-template-columns: 1fr; grid-auto-rows: auto; }
-    .tile, .tile.hero, .tile.one { grid-column: span 1; }
-  }
-  .note { margin: 0; font-size: .85rem; color: var(--muted); }
-  code { font-family: var(--mono); font-size: .9em; }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header class="page">
     <div class="eyebrow">Baggins · colin-hunt/expo-demo</div>
     <h1>The demos in this repository</h1>
-    <p class="lede">Baggins is a packing-list app. The repository around it is the demo: how a change ships, how an issue becomes a pull request without a person, and what a reviewer can ask for. Each tile is one of those pieces. The rules of record are the explainers under <a href="https://github.com/colin-hunt/expo-demo/tree/main/llp">llp/</a>.</p>
+    <p class="lede">Baggins is a packing-list app. The repository around it is the demo: <b>how a change ships</b>, <b>how an issue becomes a pull request without a person</b>, and <b>what a reviewer can ask for</b>.</p>
   </header>
 
   <nav class="bento" aria-label="Demos">
     <a class="tile hero" href="release.html">
       <div class="eyebrow">Release pipeline</div>
-      <div><h2>Merging to main ships</h2><p>Every merge updates the preview testers and, when a store build can run the new JavaScript, every store user. A store release is the one thing you start by hand. Nobody picks version numbers.</p></div>
-      <div class="where"><span>main.yml · release.yml · hotfix.yml · LLP 0001</span><b>Open →</b></div>
+      <div><h2>Merging to main ships</h2></div>
+      <p>Every merge updates testers and, when it can, every store user. A store release is the one thing you start by hand.</p>
+      <div class="where"><span>main.yml · release.yml · LLP 0001</span><b>Open →</b></div>
     </a>
     <a class="tile hero" href="factory.html">
       <div class="eyebrow">Software factory</div>
-      <div><h2>Three labels run the factory</h2><p>Add <code>ready</code> to an issue. One agent reproduces the problem, makes the change, proves it on a cloud simulator, and opens a pull request that closes the issue. Two more labels show where it stands.</p></div>
+      <div><h2>Three labels run the factory</h2></div>
+      <p>Add <code>ready</code> to an issue. An agent fixes it on a cloud simulator and opens a PR with proof.</p>
       <div class="where"><span>work.yml · factory.yml · LLP 0002</span><b>Open →</b></div>
     </a>
-
     <a class="tile" href="factory-internals.html">
       <div class="eyebrow">Factory internals</div>
-      <div><h2>What runs when you add <code>ready</code></h2><p>The six files behind a run, where the GitHub token is and is not, and how the labels change.</p></div>
+      <div><h2>What runs when you add <code>ready</code></h2></div>
+      <p>Six files, where the token is, how the labels move.</p>
       <div class="where"><span>.eas/scripts/</span><b>Open →</b></div>
     </a>
     <a class="tile" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/pr-previews.yml" target="_blank" rel="noopener">
       <div class="eyebrow">PR previews</div>
-      <div><h2>Every push to a PR gets installable previews</h2><p>iOS, Android and the iOS simulator. The fingerprint decides between a new dev client and an update to the one that exists. Links land on the PR.</p></div>
+      <div><h2>Every push gets installable previews</h2></div>
+      <p>iOS, Android and simulator. Links land on the PR.</p>
       <div class="where"><span>pr-previews.yml</span><b>GitHub ↗</b></div>
     </a>
     <a class="tile" href="prove-it.html">
       <div class="eyebrow">Prove it</div>
-      <div><h2>Comment <code>/prove-it</code> and an agent tests the PR</h2><p>Claude Code works through everything the PR changes on a cloud iOS simulator and posts an evidence page: verdict, screenshots, timeline, recording.</p></div>
-      <div class="where"><span>prove-it.yml · prompts/prove-it.md</span><b>Open →</b></div>
+      <div><h2>Comment <code>/prove-it</code>, an agent tests the PR</h2></div>
+      <p>Verdict, a screenshot per check, recording.</p>
+      <div class="where"><span>prove-it.yml</span><b>Open →</b></div>
     </a>
-
     <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/pr-preview-simulator.yml" target="_blank" rel="noopener">
       <div class="eyebrow">Preview simulator</div>
-      <div><h2><code>/preview</code> on a PR</h2><p>A browser URL running the PR's code on an iOS simulator hosted by EAS. Repacked in minutes when a build matches.</p></div>
-      <div class="where"><span>pr-preview-simulator.yml</span><b>↗</b></div>
+      <div><h2><code>/preview</code> on a PR</h2></div>
+      <p>The PR on an iOS simulator in your browser.</p>
+      <div class="where"><span>pr-preview-simulator.yml</span><b>GitHub ↗</b></div>
     </a>
     <a class="tile" href="https://github.com/colin-hunt/expo-demo/blob/main/README.md#persona-swarm" target="_blank" rel="noopener">
       <div class="eyebrow">Persona swarm</div>
-      <div><h2>Five personas use the app at once</h2><p>Each on its own EAS Simulator session, driven by Claude Code on an EAS agent job. One summary lists every session so the recordings can be reviewed.</p></div>
-      <div class="where"><span>persona-swarm.yml · personas/</span><b>GitHub ↗</b></div>
+      <div><h2>Five personas use the app at once</h2></div>
+      <p>Each on its own simulator, driven by Claude Code.</p>
+      <div class="where"><span>persona-swarm.yml</span><b>GitHub ↗</b></div>
     </a>
     <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/testflight-feedback.yml" target="_blank" rel="noopener">
       <div class="eyebrow">TestFlight to GitHub</div>
-      <div><h2>Feedback becomes an issue</h2><p>A tester's screenshot or crash report opens a GitHub issue with the file attached.</p></div>
-      <div class="where"><span>testflight-feedback.yml · testflight-crash.yml</span><b>↗</b></div>
+      <div><h2>Feedback becomes an issue</h2></div>
+      <p>Screenshot or crash in, issue out.</p>
+      <div class="where"><span>testflight-feedback.yml</span><b>GitHub ↗</b></div>
     </a>
     <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/store-screenshots.yml" target="_blank" rel="noopener">
       <div class="eyebrow">Store screenshots</div>
-      <div><h2>Captured on a simulator, uploaded to the store</h2><p>Replaces the App Store screenshots with the ones under fastlane/screenshots. Every release does the same.</p></div>
-      <div class="where"><span>store-screenshots.yml</span><b>↗</b></div>
+      <div><h2>Captured, then uploaded to the store</h2></div>
+      <p>Every release does the same.</p>
+      <div class="where"><span>store-screenshots.yml</span><b>GitHub ↗</b></div>
     </a>
     <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.github/workflows/explore-review.yml" target="_blank" rel="noopener">
       <div class="eyebrow">Explore review</div>
-      <div><h2>Label <code>explore</code>, get a visual review</h2><p>The screens a PR changes, before and after, on iOS and Android, as a PR comment.</p></div>
-      <div class="where"><span>explore-review.yml</span><b>↗</b></div>
+      <div><h2>Label <code>explore</code>, get a visual review</h2></div>
+      <p>Changed screens, before and after.</p>
+      <div class="where"><span>explore-review.yml</span><b>GitHub ↗</b></div>
     </a>
-    <a class="tile" href="runs.html" style="grid-column:1/-1">
+    <a class="tile wide" href="runs.html">
       <div class="eyebrow">Shown 2026-11-10</div>
-      <div><h2>The real runs</h2><p>Two bugs and one feature through the factory, a <code>/prove-it</code> and an Explore review on the feature PR, and a store release from its merge. Every run, session and proof page, with the issue and PR titles marked Demo.</p></div>
+      <div><h2>The real runs</h2></div>
+      <p>Two bugs and a feature through the factory, Prove it and Explore on the feature PR, and a store release from its merge.</p>
       <div class="where"><span>runs.html</span><b>Open →</b></div>
     </a>
   </nav>
 
-  <p class="note">These pages live in <code>public/demos/</code> and deploy with the website on every merge to <code>main</code>. The app itself is <a href="../" style="color:var(--accent)">one level up</a>.</p>
+  <p class="note">These pages live in <code>public/demos/</code> and deploy with the website on every merge to <code>main</code>. The app is <a href="../">one level up</a>.</p>
 </div>
 </body>
 </html>

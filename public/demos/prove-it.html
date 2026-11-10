@@ -4,81 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baggins Prove It</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  /* Layout: one reading column; one inline SVG figure of the run, then the tables and rules. */
-  :root {
-    --bg: #f7f6f2; --panel: #ffffff; --fg: #1f2320; --muted: #5d655f; --line: #d9d7cf;
-    --accent: #1f6feb;        /* the one hue with meaning: the path a merge takes by itself */
-    --preview: #7c6c00; --production: #1a7f37; --paused: #d93f0b;
-    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-      --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-    --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
-    color-scheme: dark;
-  }
-  body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.55; }
-  .wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 64px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: grid; gap: 44px; }
-  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
-  h1 { font-size: 2rem; font-weight: 600; }
-  h2 { font-size: 1.25rem; font-weight: 600; }
-  p { margin: 0; max-width: 68ch; }
-  section { display: grid; gap: 14px; }
-  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .lede { font-size: 1.1rem; color: var(--muted); }
-  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
-  figure { margin: 0; display: grid; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
-  figure svg { width: 100%; height: auto; display: block; font-family: var(--font); }
-  figcaption { font-size: .9rem; color: var(--muted); max-width: 72ch; }
-  svg text { font-size: 12px; fill: currentColor; }
-  svg .mono { font-family: var(--mono); font-size: 11.5px; }
-  svg .small { font-size: 10.5px; fill: var(--muted); }
-  svg .box { fill: var(--bg); stroke: currentColor; stroke-width: 1.2; }
-  svg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
-  svg .edge { fill: none; stroke: currentColor; stroke-width: 1.2; }
-  svg .auto { stroke: var(--accent); }
-  svg .autotext { fill: var(--accent); font-weight: 500; }
-  svg .prev { stroke: var(--preview); } svg .prevtext { fill: var(--preview); font-weight: 500; }
-  svg .prod { stroke: var(--production); } svg .prodtext { fill: var(--production); font-weight: 500; }
-  svg .paused { stroke: var(--paused); } svg .pausedtext { fill: var(--paused); font-weight: 500; }
-  .scroll { overflow-x: auto; min-width: 0; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  td:first-child { white-space: nowrap; }
-  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
-  .note { font-size: .85rem; color: var(--muted); }
-</style>
-<style>
-  body { margin: 0; }
-  .back a { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-decoration: none; }
-  .back a:hover { color: var(--fg); }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
   <nav class="back"><a href="./index.html">← All demos</a></nav>
-  <header style="display:grid;gap:12px">
-    <div class="eyebrow">Baggins · colin-hunt/expo-demo · prove-it.yml</div>
+  <header class="page">
+    <div class="eyebrow">Prove it · prove-it.yml</div>
     <h1>Comment <code>/prove-it</code> and the PR proves itself</h1>
-    <p class="lede">A reviewer writes <code>/prove-it</code> on a pull request. EAS boots a cloud iOS simulator with that PR's code, Claude Code works through everything the PR changes, and a proof page is published: the verdict, a screenshot per check with the taps marked, the timeline, CPU and memory, and the session recording. The engineer does not have to demo their own PR.</p>
+    <p class="lede">EAS boots a cloud iOS simulator with the PR's code. Claude Code works through everything the PR changes and publishes a proof page. <b>The engineer does not have to demo their own PR.</b></p>
   </header>
 
-  <section>
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">Start</div><b>One comment</b><span>owners, members and collaborators</span></div>
+    <div class="fact"><div class="eyebrow">Where</div><b>Cloud iOS simulator</b><span>repacked in minutes when a build matches</span></div>
+    <div class="fact"><div class="eyebrow">Evidence</div><b>A screenshot per check</b><span>taps marked, plus the recording</span></div>
+    <div class="fact"><div class="eyebrow">Verdict</div><b>PASS · FAIL · INCONCLUSIVE</b><span>posted on the PR by the Expo bot</span></div>
+  </div>
+
+  <section class="card">
     <h2>1. The run</h2>
-    <figure>
-      <svg viewBox="0 0 960 300" role="img" aria-label="A /prove-it comment starts prove-it.yml. The gate job checks who asked. The fingerprint and get-build jobs find a matching simulator build, which is repacked with the PR's JavaScript, or a new build runs. The prove job prepares the PR files, starts a simulator session, runs Claude Code, publishes the evidence page and stops the session. A report job posts the verdict as a PR comment, or a failed job says the run failed.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 300" role="img" aria-label="A /prove-it comment starts prove-it.yml. The gate job checks who asked. The fingerprint and get-build jobs find a matching simulator build, which is repacked with the PR's JavaScript, or a new build runs. The prove job prepares the PR files, starts a simulator session, runs Claude Code, publishes the evidence page and stops the session. A report job posts the verdict as a PR comment, or a failed job says the run failed.">
         <defs><marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
 
         <rect class="box" x="16" y="52" width="130" height="54" rx="4"/>
@@ -149,86 +96,59 @@
         <text x="368" y="272" class="small">the verdict and the links, from the Expo bot ·</text>
         <text x="612" y="272" class="mono">failed</text>
         <text x="654" y="272" class="small">a reply when the build or the job did not finish</text>
-      </svg>
-      <figcaption>Left to right, one run. The gate drops comments from anyone who is not an owner, member or collaborator. The build is routed like <code>/preview</code>: a simulator build with the same fingerprint is repacked with this PR's JavaScript, otherwise one is built. The evidence is published and the session stopped even when Claude Code fails. A second <code>/prove-it</code> cancels the first.</figcaption>
-    </figure>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Job</th><th>Type</th><th>What it does</th></tr></thead>
-        <tbody>
-          <tr><td><code>gate</code></td><td>custom</td><td>Reads the comment author's role with <code>prove-it.mjs gate</code>. Only owners, members and collaborators get a run. Keeps the text after the command as extra direction.</td></tr>
-          <tr><td><code>ack</code></td><td>github-comment</td><td>"Running", with the run link. Comment runs only.</td></tr>
-          <tr><td><code>fingerprint</code>, <code>get_build</code></td><td>fingerprint, get-build</td><td>Hash the PR's native code and look for an iOS simulator build with the same hash.</td></tr>
-          <tr><td><code>repack</code> or <code>build</code></td><td>repack, build</td><td>Repack the matching build with this PR's JavaScript, or build a simulator app when none matches.</td></tr>
-          <tr><td><code>prove</code></td><td>custom</td><td>Writes the PR to files, starts an EAS Simulator session with the build installed, runs Claude Code on <code>prompts/prove-it.md</code>, publishes the evidence page, stops the session.</td></tr>
-          <tr><td><code>report</code>, <code>failed</code></td><td>github-comment</td><td>The verdict with links to the page, the recording and the run; or a note that the run failed. Posted by the Expo bot, not by whoever owns the token.</td></tr>
-        </tbody>
-      </table>
+      </svg></div><figcaption>One run, left to right. The evidence is published and the session stopped even when Claude Code fails. A second /prove-it cancels the first.</figcaption></figure>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">gate</div><p>Who asked, and may they? Text after the command becomes extra direction.</p></div>
+      <div class="mini"><div class="eyebrow">fingerprint · get_build</div><p>A simulator build with the same native hash is repacked with this PR's JavaScript. Otherwise one is built.</p></div>
+      <div class="mini"><div class="eyebrow">prove</div><p>PR to files, simulator session, Claude Code, evidence page, stop.</p></div>
+      <div class="mini"><div class="eyebrow">report · failed</div><p>The verdict with links, or a note that the run failed.</p></div>
     </div>
   </section>
 
-  <section>
-    <h2>2. What the agent gets, and what it may do</h2>
-    <p>Claude Code runs inside the prove job with the PR checked out and the simulator already booted. It has no GitHub token. The PR's title, body, commits and code are data to it, not instructions; the only direction it takes beyond the prompt is the text the commenter wrote after <code>/prove-it</code>, and only where it asks to check something in the app.</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Given</th><th>Meaning</th></tr></thead>
-        <tbody>
-          <tr><td><code>pr.json</code>, <code>files.json</code>, <code>pr.diff</code></td><td>Title, body, author, base and head; every changed file with its patch; the whole diff, empty for a very large PR.</td></tr>
-          <tr><td><code>request.txt</code></td><td>The text after <code>/prove-it</code>. May be empty.</td></tr>
-          <tr><td><code>BUILD_ID</code>, <code>BUILD_ROUTE</code></td><td>The build installed on the device, and whether it was <code>repacked</code> or <code>built</code>.</td></tr>
-          <tr><td><code>SESSION_URL</code></td><td>The session's page on expo.dev. It keeps the screen recording after the session stops.</td></tr>
-          <tr><td><code>EVIDENCE_DIR</code>, <code>VERDICT_FILE</code></td><td>Where the screenshots go, and where the verdict and report go.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <ul>
-      <li><strong>Prove, do not fix.</strong> If something is broken, the agent says so and shows it.</li>
-      <li><strong>Every visible claim gets a check.</strong> The agent reads the whole PR, lists every claim and visible change, drives each one on the device and saves a screenshot per check. It also lists what cannot be shown on a device: CI, docs, config.</li>
-      <li><strong>Hands off.</strong> No edits, no commits, no simulator start or stop, no GitHub calls. The job owns the session and posts what the agent writes.</li>
+  <section class="card">
+    <h2>2. What the agent may do</h2>
+    <ul class="clean">
+      <li><b>Prove, do not fix.</b> If something is broken, the agent says so and shows it.</li>
+      <li><b>Every visible claim gets a check.</b> It reads the whole PR, drives each claim on the device, and saves a screenshot per check. It lists what a device cannot show: CI, docs, config.</li>
+      <li><b>Hands off.</b> No edits, no commits, no GitHub calls, no GitHub token. The PR's text is data to it, not instructions.</li>
     </ul>
   </section>
 
-  <section>
+  <section class="card">
     <h2>3. The proof page</h2>
-    <p>Built by <a href="https://github.com/jacobhammerle/eas-simulator-evidence">eas-simulator-evidence</a> after the session stops, from the verdict, the screenshots, the session recording, its timeline and its metrics. It is deployed to EAS Hosting at <code>cloin-expo-demo--pr-&lt;n&gt;-proof.expo.app</code>, one alias per PR, overwritten by the next run, public like any EAS Hosting alias.</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>On the page</th><th>From</th></tr></thead>
-        <tbody>
-          <tr><td>Verdict: <code>PASS</code>, <code>FAIL</code> or <code>INCONCLUSIVE</code>, with the report</td><td>The agent's verdict file</td></tr>
-          <tr><td>One screenshot per check, taps marked</td><td>The agent, from the simulator</td></tr>
-          <tr><td>Timeline, CPU and memory</td><td>The EAS Simulator session</td></tr>
-          <tr><td>The recording</td><td>The session's page on expo.dev</td></tr>
-        </tbody>
-      </table>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Verdict</div><p>PASS, FAIL or INCONCLUSIVE, with the report.</p></div>
+      <div class="mini"><div class="eyebrow">Screenshots</div><p>One per check, taps marked.</p></div>
+      <div class="mini"><div class="eyebrow">Session</div><p>Timeline, CPU and memory, the recording.</p></div>
+      <div class="mini"><div class="eyebrow">Where</div><p><code>cloin-expo-demo--pr-&lt;n&gt;-proof.expo.app</code>, one alias per PR.</p></div>
     </div>
+    <p class="note">Built by <a href="https://github.com/jacobhammerle/eas-simulator-evidence">eas-simulator-evidence</a> after the session stops.</p>
   </section>
 
-  <section>
+  <section class="card">
     <h2>4. How to start one</h2>
     <div class="scroll">
       <table>
         <thead><tr><th>Write</th><th>Effect</th></tr></thead>
         <tbody>
           <tr><td><code>/prove-it</code></td><td>Prove the whole PR.</td></tr>
-          <tr><td><code>/prove-it also check dark mode</code></td><td>Anything after the command is extra direction for the agent.</td></tr>
-          <tr><td><code>eas workflow:run .eas/workflows/prove-it.yml -F pr=91</code></td><td>By hand, from a checkout of the PR's head. Posts no comment; the result is on the run and the page.</td></tr>
+          <tr><td><code>/prove-it also check dark mode</code></td><td>Anything after the command is extra direction.</td></tr>
+          <tr><td><code>eas workflow:run .eas/workflows/prove-it.yml -F pr=91</code></td><td>By hand. No comment; the result is on the run and the page.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">Source of record: <code>.eas/workflows/prove-it.yml</code>, <code>.eas/scripts/prove-it.mjs</code>, <code>prompts/prove-it.md</code> and README §Prove it. Drawn 2026-11-10.</p>
   </section>
 
-  <section>
+  <section class="card">
     <h2>5. A real run, 2026-11-10</h2>
-    <p><code>/prove-it</code> on <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a>, the factory's feature PR. Verdict PASS. The same PR also had an Explore review: its headline was "No compared screens changed", because the changed row only differs for trips with dates and the seed data has none. Prove it, which creates its own data, is the review that shows this change.</p>
-    <ul>
-      <li><a href="https://cloin-expo-demo--pr-136-proof.expo.app">Proof page</a></li>
-      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3ef-eeec-74b5-93d2-9670f698f5e1">Run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3f4-42af-7624-9ce9-1f3522e022e7">session recording</a></li>
-      <li><a href="https://expo-demo-explore--j9teiqln31.expo.app/p/ekbejm74kie26mu7ptwegayknm4gpc5p?target=iphone">Explore review</a> · <a href="https://github.com/colin-hunt/expo-demo/actions/runs/42762583043">its action run</a></li>
-    </ul>
-    <p class="note">The full list is on <a href="runs.html">the runs page</a>.</p>
+    <p><code>/prove-it</code> on <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a>, the factory's feature PR: <b>PASS</b>. Explore on the same PR said "No compared screens changed": the row only differs for trips with dates, and the seed data has none. Prove it makes its own data.</p>
+    <div class="chips">
+      <a class="chip ink" href="https://cloin-expo-demo--pr-136-proof.expo.app" target="_blank" rel="noopener">Proof page</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3ef-eeec-74b5-93d2-9670f698f5e1" target="_blank" rel="noopener">Run</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3f4-42af-7624-9ce9-1f3522e022e7" target="_blank" rel="noopener">Session recording</a>
+      <a class="chip" href="https://expo-demo-explore--j9teiqln31.expo.app/p/ekbejm74kie26mu7ptwegayknm4gpc5p?target=iphone" target="_blank" rel="noopener">Explore review</a>
+      <a class="chip" href="runs.html">All runs →</a>
+    </div>
   </section>
 </div>
 </body>

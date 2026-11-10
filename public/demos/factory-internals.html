@@ -4,84 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baggins Factory Internals</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  /* Layout: one reading column; three inline SVG figures (the run, the token boundary, the label states), each followed by the table it explains. */
-  :root {
-    --bg: #f7f6f2; --panel: #ffffff; --fg: #1f2320; --muted: #5d655f; --line: #d9d7cf;
-    --accent: #1f6feb;                 /* the one hue that carries meaning: where the token is */
-    --working: #fbca04; --working-fg: #1f2320;
-    --needs: #d93f0b; --needs-fg: #ffffff;
-    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-      --accent: #58a6ff; --working: #d8c54a; --working-fg: #1a1a12; --needs: #f0905c; --needs-fg: #1f1008;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-    --accent: #58a6ff; --working: #d8c54a; --working-fg: #1a1a12; --needs: #f0905c; --needs-fg: #1f1008;
-    color-scheme: dark;
-  }
-  body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.55; }
-  .wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 64px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: grid; gap: 44px; }
-  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
-  h1 { font-size: 2rem; font-weight: 600; }
-  h2 { font-size: 1.25rem; font-weight: 600; }
-  p { margin: 0; max-width: 68ch; }
-  section { display: grid; gap: 14px; }
-  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .lede { font-size: 1.1rem; color: var(--muted); }
-  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
-  figure { margin: 0; display: grid; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
-  figure svg { width: 100%; height: auto; display: block; font-family: var(--font); }
-  figcaption { font-size: .9rem; color: var(--muted); max-width: 72ch; }
-  svg text { font-size: 12px; fill: currentColor; }
-  svg .mono { font-family: var(--mono); font-size: 11.5px; }
-  svg .small { font-size: 10.5px; fill: var(--muted); }
-  svg .box { fill: var(--bg); stroke: currentColor; stroke-width: 1.2; }
-  svg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
-  svg .edge { fill: none; stroke: currentColor; stroke-width: 1.2; }
-  svg .key { fill: var(--accent); }
-  svg .keyline { stroke: var(--accent); stroke-width: 1.4; }
-  svg .keytext { fill: var(--accent); font-weight: 500; }
-  .scroll { overflow-x: auto; min-width: 0; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  td:first-child { white-space: nowrap; }
-  .pill { font-family: var(--mono); display: inline-block; border-radius: 999px; padding: .02em .6em; font-size: .85em; }
-  .pill.working { background: var(--working); color: var(--working-fg); }
-  .pill.needs { background: var(--needs); color: var(--needs-fg); }
-  .pill.ready { background: var(--accent); color: #fff; }
-  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
-  .note { font-size: .85rem; color: var(--muted); }
-</style>
-<style>
-  body { margin: 0; }
-  .back a { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-decoration: none; }
-  .back a:hover { color: var(--fg); }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
   <nav class="back"><a href="./index.html">← All demos</a></nav>
-  <header style="display:grid;gap:12px">
-    <div class="eyebrow">Baggins · colin-hunt/expo-demo · the scripts behind LLP 0002</div>
+  <header class="page">
+    <div class="eyebrow">Factory internals · the scripts behind LLP 0002</div>
     <h1>What runs when you add <span class="pill ready">ready</span></h1>
-    <p class="lede">Six files do the work: one GitHub Action, one EAS workflow, three shell scripts, one Node script, and the prompt. This page shows how a run moves through them, which of them hold the GitHub token, and how the labels change along the way.</p>
+    <p class="lede">Six files do the work: one GitHub Action, one EAS workflow, three shell scripts, one Node script and the prompt. <b>Where the token is, and how the labels move.</b></p>
   </header>
 
-  <section>
+  <section class="card">
     <h2>1. The run</h2>
-    <figure>
-      <svg viewBox="0 0 960 310" role="img" aria-label="A ready label on GitHub starts work.yml on EAS. Its jobs run take, fingerprint, get build, build if needed, then work. The work job runs five steps: prepare, start the simulator, work.sh with Claude Code, stop the simulator, publish.sh. A rescue job runs after everything.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 310" role="img" aria-label="A ready label on GitHub starts work.yml on EAS. Its jobs run take, fingerprint, get build, build if needed, then work. The work job runs five steps: prepare, start the simulator, work.sh with Claude Code, stop the simulator, publish.sh. A rescue job runs after everything.">
         <defs>
           <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
         </defs>
@@ -166,10 +103,8 @@
         <rect class="box" x="226" y="262" width="150" height="26" rx="4" stroke-dasharray="4 3"/>
         <text x="301" y="279" text-anchor="middle" class="mono">rescue · after all jobs</text>
         <text x="392" y="279" class="small">if the issue is still labeled working, it becomes needs-you</text>
-      </svg>
-      <figcaption>One run, left to right. The Action only starts the workflow. The take job claims the issue before any build. The build is skipped when a dev client with the same fingerprint already exists; when the fingerprint moved, the latest dev client is repacked instead of rebuilt. The publish step and the rescue job run even when Claude Code fails, so the labels never stay on <code>working</code>.</figcaption>
-    </figure>
-    <div class="scroll">
+      </svg></div><figcaption>The Action only starts the workflow. The take job claims the issue before any build. Publish and rescue run even when Claude Code fails, so the labels never stay on working.</figcaption></figure>
+<div class="scroll">
       <table>
         <thead><tr><th>File</th><th>Called by</th><th>What it does</th></tr></thead>
         <tbody>
@@ -186,10 +121,9 @@
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>2. Where the token is</h2>
-    <figure>
-      <svg viewBox="0 0 900 300" role="img" aria-label="Shell scripts on the left hold the GitHub token and write and read files in the out folder. Claude Code on the right has no token; it reads the out folder, drives the simulator, and writes result files back into the out folder. A boundary line between them is labeled env minus GH_TOKEN.">
+    <figure><div class="figwrap"><svg viewBox="0 0 900 300" role="img" aria-label="Shell scripts on the left hold the GitHub token and write and read files in the out folder. Claude Code on the right has no token; it reads the out folder, drives the simulator, and writes result files back into the out folder. A boundary line between them is labeled env minus GH_TOKEN.">
         <defs>
           <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
         </defs>
@@ -255,10 +189,8 @@
         <text x="581" y="104" text-anchor="middle" class="small">reads</text>
         <path class="edge" d="M602 140 H562" marker-end="url(#a2)"/>
         <text x="581" y="156" text-anchor="middle" class="small">writes</text>
-      </svg>
-      <figcaption>The only thing that crosses the boundary is files in <code>out/</code>. The shell writes the issue thread and the device ids before Claude Code starts, and reads the result files after it stops. Claude Code gets the Expo session for the device but never the GitHub token, so it cannot push, comment or label. The blue dots mark where the token is used.</figcaption>
-    </figure>
-    <div class="scroll">
+      </svg></div><figcaption>Only files in out/ cross the boundary. Claude Code gets the device, never the GitHub token. Blue dots mark where the token is used.</figcaption></figure>
+<div class="scroll">
       <table>
         <thead><tr><th>File in out/</th><th>Written by</th><th>Read by</th></tr></thead>
         <tbody>
@@ -276,10 +208,9 @@
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>3. How the labels change</h2>
-    <figure>
-      <svg viewBox="0 0 900 230" role="img" aria-label="An issue with no label becomes working when you add ready and the take command runs. From working, a done result leads to no label with a PR linked, and a question, a tooling failure or a rescue leads to needs-you. From needs-you, answering and adding ready returns to working. Merging the PR closes the issue.">
+    <figure><div class="figwrap"><svg viewBox="0 0 900 230" role="img" aria-label="An issue with no label becomes working when you add ready and the take command runs. From working, a done result leads to no label with a PR linked, and a question, a tooling failure or a rescue leads to needs-you. From needs-you, answering and adding ready returns to working. Merging the PR closes the issue.">
         <defs>
           <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
         </defs>
@@ -315,10 +246,8 @@
 
         <path class="edge" d="M705 195 V212 H395 V132" marker-end="url(#a3)"/>
         <text x="550" y="226" text-anchor="middle" class="small">you answer, add ready · take: needs-you off, working on</text>
-      </svg>
-      <figcaption>Every arrow is one subcommand of factory.mjs, or you. The take command consumes <code>ready</code> first, so a second <code>ready</code> while <code>working</code> is on does nothing. Review needs no label: GitHub shows the linked pull request on the issue, and the run comment holds the link.</figcaption>
-    </figure>
-    <div class="scroll">
+      </svg></div><figcaption>Every arrow is one subcommand of factory.mjs, or you. Review needs no label: GitHub shows the linked PR on the issue.</figcaption></figure>
+<div class="scroll">
       <table>
         <thead><tr><th>Subcommand</th><th>When</th><th>GitHub writes</th></tr></thead>
         <tbody>
@@ -334,15 +263,15 @@
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>4. What publish.sh refuses</h2>
-    <ul>
-      <li><strong>Over the size limit.</strong> 5 files and 150 lines for a bug, 15 and 600 for a feature, measured on the staged diff. Tests, Maestro flows and lockfiles do not count. The change becomes a question and the diff is saved as <code>rejected.patch</code>.</li>
-      <li><strong>Forbidden paths.</strong> App config, <code>eas.json</code>, <code>metro.config.js</code>, <code>.eas/</code>, <code>.github/</code>, <code>ios/</code>, <code>android/</code>, <code>plugins/</code>, <code>.env</code>. Dependencies are allowed: <code>package.json</code> counts toward the limit, the lockfile is not counted.</li>
-      <li><strong>Deleted tests.</strong> Any removed test or Maestro file is reported the same way.</li>
-      <li><strong>Pushing anywhere else.</strong> It pushes only <code>factory/issue-N</code> and <code>factory-proof/issue-N-&lt;sha&gt;</code>, never with force. The token travels in an HTTP header, not in a URL git might print. A second run's push fails as non-fast-forward.</li>
-    </ul>
-    <p class="note">Source of record: <code>llp/0002-factory.explainer.md</code>, PR #125. The thin workflow with <code>prepare.sh</code> and repack is PR #126. Drawn 2026-11-09.</p>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Over the limit</div><p>5 files and 150 lines for a bug, 15 and 600 for a feature. Tests, Maestro flows and lockfiles do not count. The diff is saved as <code>rejected.patch</code>.</p></div>
+      <div class="mini"><div class="eyebrow">Forbidden paths</div><p>App config, <code>eas.json</code>, <code>metro.config.js</code>, <code>.eas/</code>, <code>.github/</code>, <code>ios/</code>, <code>android/</code>, <code>plugins/</code>, <code>.env</code>. Dependencies are allowed.</p></div>
+      <div class="mini"><div class="eyebrow">Deleted tests</div><p>Any removed test or Maestro file is reported the same way.</p></div>
+      <div class="mini"><div class="eyebrow">Pushing anywhere else</div><p>Only <code>factory/issue-N</code> and the proof branch, never with force.</p></div>
+    </div>
+    <p class="note">Source of record: <code>llp/0002-factory.explainer.md</code>.</p>
   </section>
 </div>
 </body>

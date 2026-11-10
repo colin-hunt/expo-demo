@@ -4,81 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baggins Release Pipeline</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  /* Layout: one reading column; three inline SVG figures (what a merge does, what a release does, how versions move), each followed by the table it explains. */
-  :root {
-    --bg: #f7f6f2; --panel: #ffffff; --fg: #1f2320; --muted: #5d655f; --line: #d9d7cf;
-    --accent: #1f6feb;        /* the one hue with meaning: the path a merge takes by itself */
-    --preview: #7c6c00; --production: #1a7f37; --paused: #d93f0b;
-    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-      --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
-    --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
-    color-scheme: dark;
-  }
-  body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.55; }
-  .wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 64px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: grid; gap: 44px; }
-  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
-  h1 { font-size: 2rem; font-weight: 600; }
-  h2 { font-size: 1.25rem; font-weight: 600; }
-  p { margin: 0; max-width: 68ch; }
-  section { display: grid; gap: 14px; }
-  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .lede { font-size: 1.1rem; color: var(--muted); }
-  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
-  figure { margin: 0; display: grid; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
-  figure svg { width: 100%; height: auto; display: block; font-family: var(--font); }
-  figcaption { font-size: .9rem; color: var(--muted); max-width: 72ch; }
-  svg text { font-size: 12px; fill: currentColor; }
-  svg .mono { font-family: var(--mono); font-size: 11.5px; }
-  svg .small { font-size: 10.5px; fill: var(--muted); }
-  svg .box { fill: var(--bg); stroke: currentColor; stroke-width: 1.2; }
-  svg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
-  svg .edge { fill: none; stroke: currentColor; stroke-width: 1.2; }
-  svg .auto { stroke: var(--accent); }
-  svg .autotext { fill: var(--accent); font-weight: 500; }
-  svg .prev { stroke: var(--preview); } svg .prevtext { fill: var(--preview); font-weight: 500; }
-  svg .prod { stroke: var(--production); } svg .prodtext { fill: var(--production); font-weight: 500; }
-  svg .paused { stroke: var(--paused); } svg .pausedtext { fill: var(--paused); font-weight: 500; }
-  .scroll { overflow-x: auto; min-width: 0; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  td:first-child { white-space: nowrap; }
-  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
-  .note { font-size: .85rem; color: var(--muted); }
-</style>
-<style>
-  body { margin: 0; }
-  .back a { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-decoration: none; }
-  .back a:hover { color: var(--fg); }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
   <nav class="back"><a href="./index.html">← All demos</a></nav>
-  <header style="display:grid;gap:12px">
-    <div class="eyebrow">Baggins · colin-hunt/expo-demo · LLP 0001</div>
+  <header class="page">
+    <div class="eyebrow">Release pipeline · LLP 0001</div>
     <h1>Merging to main ships</h1>
-    <p class="lede">There is no release button for everyday changes. Every merge to <code>main</code> updates the preview testers and, when a store build can run the new JavaScript, every store user at once. A store release is the one thing you start by hand, and only when a merge says it is needed. Nobody picks version numbers.</p>
+    <p class="lede">Every merge updates the testers. When a store build can run the new JavaScript, it updates <b>every store user</b> too. A store release is the one thing you start by hand.</p>
   </header>
 
-  <section>
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">Every merge</div><b>Preview update</b><span>or new preview builds when native code changed</span></div>
+    <div class="fact"><div class="eyebrow">Every merge</div><b>Production update</b><span>or "paused" when a store release is needed</span></div>
+    <div class="fact"><div class="eyebrow">By hand</div><b>release.yml</b><span>builds, both stores, the tag</span></div>
+    <div class="fact"><div class="eyebrow">Nobody</div><b>picks a version</b><span>the pipeline works it out</span></div>
+  </div>
+
+  <section class="card">
     <h2>1. What a merge does</h2>
-    <figure>
-      <svg viewBox="0 0 960 330" role="img" aria-label="A merge to main runs main.yml. The fingerprint job checks whether native code changed. On the preview lane, an unchanged fingerprint sends an over-the-air update to the preview channel; a changed one builds and distributes to TestFlight and Play internal testing. On the production lane, an unchanged fingerprint sends an over-the-air update to all store users; a changed one posts Production OTA paused, which means you run a release. The website deploys on every merge.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 330" role="img" aria-label="A merge to main runs main.yml. The fingerprint job checks whether native code changed. On the preview lane, an unchanged fingerprint sends an over-the-air update to the preview channel; a changed one builds and distributes to TestFlight and Play internal testing. On the production lane, an unchanged fingerprint sends an over-the-air update to all store users; a changed one posts Production OTA paused, which means you run a release. The website deploys on every merge.">
         <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
 
         <rect class="box" x="16" y="130" width="120" height="50" rx="4"/>
@@ -142,24 +89,16 @@
         <path class="edge auto" d="M265 180 V300 H376" marker-end="url(#m1)"/>
         <rect class="box" x="378" y="284" width="150" height="26" rx="4"/>
         <text x="453" y="301" text-anchor="middle" class="mono">deploy · web, always</text>
-      </svg>
-      <figcaption>The fingerprint is a hash of everything native. The blue arrows are the path a merge takes with no one involved. One merge can send two updates, one to preview and one to production. A merge never builds a store binary; it builds preview binaries for testers when the native code changed, and tells you when production needs a release.</figcaption>
-    </figure>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Native code</th><th>Preview testers get</th><th>Store users get</th><th>You do</th></tr></thead>
-        <tbody>
-          <tr><td>unchanged</td><td>An update on the <code>preview</code> channel</td><td>An update on the <code>production</code> channel, 100%, no staged rollout</td><td>Nothing</td></tr>
-          <tr><td>changed</td><td>New builds on TestFlight and Play internal testing</td><td>Nothing. The run posts "Production OTA paused".</td><td>Run <code>release.yml</code> when ready</td></tr>
-        </tbody>
-      </table>
+      </svg></div><figcaption>Blue arrows are the path a merge takes with no one involved. The fingerprint is a hash of everything native.</figcaption></figure>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Native code unchanged</div><p>Testers get an update on <code>preview</code>. Store users get an update on <code>production</code>, 100%, no staged rollout. You do nothing.</p></div>
+      <div class="mini"><div class="eyebrow">Native code changed</div><p>Testers get new builds on TestFlight and Play internal. Store users get nothing and the run says <b>Production OTA paused</b>. You run a release when ready.</p></div>
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>2. What a release does</h2>
-    <figure>
-      <svg viewBox="0 0 960 250" role="img" aria-label="release.yml, started by hand: fingerprint, then version which bumps the minor number, then production builds for iOS and Android. iOS goes to TestFlight for processing and then an App Store version with listing, as a draft or submitted for review. Android goes to the Play production track as a draft and then gets its listing and release. When both succeed, the tag vX.Y.Z is created and a summary is posted.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 250" role="img" aria-label="release.yml, started by hand: fingerprint, then version which bumps the minor number, then production builds for iOS and Android. iOS goes to TestFlight for processing and then an App Store version with listing, as a draft or submitted for review. Android goes to the Play production track as a draft and then gets its listing and release. When both succeed, the tag vX.Y.Z is created and a summary is posted.">
         <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
         <rect class="frame" x="12" y="14" width="936" height="222" rx="6"/>
         <text x="26" y="34" class="mono">release.yml · you start it · inputs: notes, major, submit_for_review, replace_pending</text>
@@ -203,26 +142,18 @@
         <text x="880" y="120" text-anchor="middle" class="mono">tag</text>
         <text x="880" y="138" text-anchor="middle" class="small">vX.Y.Z, both succeeded</text>
         <text x="480" y="226" text-anchor="middle" class="small">summary · a doc job after everything, with the links and what is still a draft</text>
-      </svg>
-      <figcaption>By default both stores are left as drafts and you choose when they go to review. Running the release is cutting the release: the workflow creates the tag, nobody pushes one by hand, and nothing runs when a tag appears. Once the store build is live, the next merges go to production over the air again.</figcaption>
-    </figure>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Input</th><th>Default</th><th>Effect</th></tr></thead>
-        <tbody>
-          <tr><td><code>notes</code></td><td>"Bug fixes and improvements."</td><td>App Store "What's New" and the Play release notes.</td></tr>
-          <tr><td><code>major</code></td><td>off</td><td>Bump X.0.0 instead of the minor number.</td></tr>
-          <tr><td><code>submit_for_review</code></td><td>off</td><td>Submit to App Store review and set the Play release live. Off keeps both as drafts.</td></tr>
-          <tr><td><code>replace_pending</code></td><td>off</td><td>Reuse the latest store version if it has not gone live yet, so this code replaces that submission.</td></tr>
-        </tbody>
-      </table>
+      </svg></div><figcaption>Both stores are left as drafts by default. The workflow creates the tag; nobody pushes one by hand.</figcaption></figure>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">notes</div><p>"What's New" on both stores. Default: "Bug fixes and improvements."</p></div>
+      <div class="mini"><div class="eyebrow">major</div><p>Bump X.0.0 instead of the minor. Default off.</p></div>
+      <div class="mini"><div class="eyebrow">submit_for_review</div><p>Submit to App Store review and set the Play release live. Default off: drafts.</p></div>
+      <div class="mini"><div class="eyebrow">replace_pending</div><p>Reuse the pending store version, so this code replaces that submission. Default off.</p></div>
     </div>
   </section>
 
-  <section>
+  <section class="card">
     <h2>3. How versions move</h2>
-    <figure>
-      <svg viewBox="0 0 960 200" role="img" aria-label="A timeline of versions. A release sets 1.4.0 and a new runtime. Three merges with unchanged native code publish 1.4.1, 1.4.2 and 1.4.3 over the air to the same runtime. A merge with native changes posts Production OTA paused; a release then sets 1.5.0 and a new runtime. A release branch release/1.4.x can still receive 1.4.4 as a hotfix to the users on the 1.4 runtime.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 200" role="img" aria-label="A timeline of versions. A release sets 1.4.0 and a new runtime. Three merges with unchanged native code publish 1.4.1, 1.4.2 and 1.4.3 over the air to the same runtime. A merge with native changes posts Production OTA paused; a release then sets 1.5.0 and a new runtime. A release branch release/1.4.x can still receive 1.4.4 as a hotfix to the users on the 1.4 runtime.">
         <defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
         <text x="20" y="30" class="small">1.<tspan class="mono">X</tspan>.<tspan class="mono">Y</tspan> — X changes with the native runtime, Y with each production update to it</text>
 
@@ -262,44 +193,42 @@
         <!-- hotfix branch -->
         <path class="edge" d="M480 96 C 520 160, 560 170, 600 170" marker-end="url(#m3)"/>
         <text x="650" y="174" class="mono">1.4.4</text>
-        <text x="700" y="174" class="small">hotfix on <tspan class="mono">release/1.4.x</tspan>, OTA only to runtime A users</text>
-      </svg>
-      <figcaption>The runtime version policy is the fingerprint, so an update can only reach a build whose native code matches. That is why a native merge pauses production: no store build can run it yet. Once 1.5.0 is live, a user still on 1.4 can be fixed from a <code>release/1.4.x</code> branch without touching main's line.</figcaption>
-    </figure>
-    <ul>
-      <li><strong>Hotfix.</strong> Fix on <code>main</code> first, then cherry-pick to <code>release/X.Y.x</code> cut from the tag. A push there runs <code>hotfix.yml</code>, which publishes over the air only to users of that version. A native fix needs a release run from the branch.</li>
-      <li><strong>Rollback.</strong> Republish the previous update with <code>eas update:republish</code>. No build, no store step.</li>
-      <li><strong>Agents.</strong> The factory never starts a release or publishes to production. Its PRs merge like anyone's, and the merge ships.</li>
+        <text x="700" y="174" class="small">hotfix on <tspan class="mono">release/1.4.x</tspan>, runtime A only</text>
+      </svg></div><figcaption>An update can only reach a build whose native code matches. That is why a native merge pauses production.</figcaption></figure>
+    <ul class="clean">
+      <li><b>Hotfix.</b> Fix on <code>main</code>, cherry-pick to <code>release/X.Y.x</code>. A push there goes over the air only to users of that version.</li>
+      <li><b>Rollback.</b> Republish the previous update with <code>eas update:republish</code>. No build, no store step.</li>
+      <li><b>Agents.</b> The factory never starts a release. Its PRs merge like anyone's, and the merge ships.</li>
     </ul>
   </section>
 
-  <section>
+  <section class="card">
     <h2>4. The workflows</h2>
     <div class="scroll">
       <table>
         <thead><tr><th>File</th><th>Trigger</th><th>Outcome</th></tr></thead>
         <tbody>
-          <tr><td><code>main.yml</code></td><td>Push to <code>main</code></td><td>Preview update or preview builds; production update or "paused"; web deploy. Concurrency cancels a superseded run.</td></tr>
-          <tr><td><code>release.yml</code></td><td>You, by hand</td><td>Production builds, TestFlight, App Store and Play drafts or review, tag <code>vX.Y.Z</code>, summary.</td></tr>
-          <tr><td><code>hotfix.yml</code></td><td>Push to <code>release/*.x</code></td><td>Over-the-air fix to the users of that version, or "no store build for this branch".</td></tr>
-          <tr><td><code>pr-previews.yml</code></td><td>Push to a PR that changes app code</td><td>Installable iOS, Android and simulator previews, linked on the PR.</td></tr>
-          <tr><td><code>pr-preview-simulator.yml</code>, <code>prove-it.yml</code></td><td><code>/preview</code> or <code>/prove-it</code> comment on a PR</td><td>A simulator in the browser; an agent's proof page for the PR.</td></tr>
-          <tr><td><code>work.yml</code></td><td>The <code>ready</code> label on an issue</td><td>The factory. One agent, one PR with proof. Its own page: LLP 0002.</td></tr>
+          <tr><td><code>main.yml</code></td><td>Push to <code>main</code></td><td>Preview update or builds. Production update or "paused". Web deploy.</td></tr>
+          <tr><td><code>release.yml</code></td><td>You, by hand</td><td>Production builds, TestFlight, store drafts or review, tag, summary.</td></tr>
+          <tr><td><code>hotfix.yml</code></td><td>Push to <code>release/*.x</code></td><td>Over-the-air fix to the users of that version.</td></tr>
+          <tr><td><code>pr-previews.yml</code></td><td>Push to a PR</td><td>Installable iOS, Android and simulator previews on the PR.</td></tr>
+          <tr><td><code>work.yml</code></td><td><code>ready</code> on an issue</td><td>The factory. One agent, one PR with proof.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">Source of record: <code>llp/0001-release-pipeline.explainer.md</code>, rules confirmed by Colin Hunt on 2026-10-28, and the workflow files under <code>.eas/workflows/</code>. Drawn 2026-11-09.</p>
+    <p class="note">Source of record: <code>llp/0001-release-pipeline.explainer.md</code>, rules confirmed 2026-10-28.</p>
   </section>
 
-  <section>
+  <section class="card">
     <h2>5. A real run, 2026-11-10</h2>
-    <p>PR #136 merged at 12:27 UTC. The merge run reported production paused, because the native fingerprint of <code>main</code> no longer matches the store build. The release run was started by hand from the merge commit with <code>replace_pending=true</code>, so it reuses the pending store version instead of taking a new one.</p>
-    <ul>
-      <li>Merge: <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6">main.yml run</a></li>
-      <li>Release: <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a">release.yml run</a>, every job green in 31 minutes. Version 1.1.10, store drafts on both sides, <a href="https://github.com/colin-hunt/expo-demo/releases/tag/v1.1.10">tag v1.1.10</a>.</li>
-      <li>Earlier the same night: <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3c9-7fe0-73cc-9112-d61f477787e2">a full release run</a> that built a stale commit, because <code>--ref main</code> resolves the local branch. Its release and tag were deleted; this run replaces its store drafts.</li>
-    </ul>
-    <p class="note">All links are to the full list on <a href="runs.html">the runs page</a>.</p>
+    <p>PR #136 merged. The merge run paused production: the native fingerprint of <code>main</code> no longer matched the store build. The release ran from the merge commit with <code>replace_pending</code>. Every job green in 31 minutes. Version 1.1.10, both stores as drafts.</p>
+    <div class="chips">
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6" target="_blank" rel="noopener">Merge run</a>
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a" target="_blank" rel="noopener">Release run</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/releases/tag/v1.1.10" target="_blank" rel="noopener">Tag v1.1.10</a>
+      <a class="chip" href="runs.html">All runs →</a>
+    </div>
+    <p class="note">Earlier that night a full release run was green on a stale commit, because <code>--ref main</code> resolves the local branch. Its tag was deleted and this run replaced its drafts.</p>
   </section>
 </div>
 </body>

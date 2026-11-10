@@ -111,7 +111,7 @@
     <p>Merging PR #136 started the merge run. Production stayed paused: the native fingerprint of <code>main</code> no longer matches the store build. The release was then started by hand from the merge commit with <code>replace_pending=true</code>, so it reuses the pending store version, because nobody has the old binary.</p>
     <ul>
       <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6">Merge run, main.yml</a></li>
-      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a">Release run, release.yml</a> · <a href="https://github.com/colin-hunt/expo-demo/releases">GitHub releases</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a">Release run, release.yml</a>: every job green in 31 minutes. Version 1.1.10, iOS build 33 and Android build 24, both left as store drafts, not submitted for review. <a href="https://github.com/colin-hunt/expo-demo/releases/tag/v1.1.10">Tag v1.1.10</a> on the merge commit. Merges to <code>main</code> now go over the air to this build.</li>
       <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3c9-7fe0-73cc-9112-d61f477787e2">Earlier release run</a>, every job green, but on a stale commit: <code>--ref main</code> resolves the local branch, which was 33 commits behind. Its release and tag were deleted; this run replaces its store drafts.</li>
     </ul>
     <p class="note">Written 2026-11-10 on the <code>demos-bento</code> branch, PR #130.</p>

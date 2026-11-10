@@ -50,8 +50,9 @@ read, print, or copy `.env.eas-simulator`. You have no GitHub token.
 2. **The smallest change that does the job.** A machine-authored PR earns
    review by being short enough to read in full. The job rejects a diff over
    5 files or 150 lines for a bug, 15 files or 600 lines for a feature, or
-   one touching `package.json`, `app.json`, `app.config.ts`, `eas.json`,
-   `.eas/`, `.github/`, `src/app/api/`, `ios/`, `android/`, or a lockfile.
+   one touching `app.json`, `app.config.ts`, `eas.json`, `.eas/`, `.github/`,
+   `src/app/api/`, `ios/` or `android/`. Dependency changes are allowed:
+   `package.json` counts toward the limit, the lockfile does not.
    Over the limit it asks the person instead of opening a PR.
 3. **Finish inside the budget.** Reach the "after" by **35 minutes**. The job
    kills you at 50. A run killed mid-replay publishes nothing.

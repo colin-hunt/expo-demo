@@ -24,10 +24,14 @@ test('a feature gets the wider limit', () => {
   assert.match(guard('Bug', twelve), /limit 5 for a Bug/);
 });
 
-test('config, CI, native and the API routes are never allowed', () => {
-  for (const file of ['package.json', 'app.config.ts', 'eas.json', '.eas/workflows/work.yml', '.github/x.yml', 'ios/Podfile', 'package-lock.json']) {
+test('app config, CI and native are never allowed', () => {
+  for (const file of ['app.config.ts', 'eas.json', '.eas/workflows/work.yml', '.github/x.yml', 'ios/Podfile']) {
     assert.match(guard('Feature', `1\t0\t${file}\n`), /touches/, file);
   }
+});
+
+test('dependencies are allowed: package.json counts, the lockfile does not', () => {
+  assert.equal(guard('Bug', '2\t2\tpackage.json\n900\t900\tpackage-lock.json\n'), '');
 });
 
 test('an empty diff is a problem', () => {

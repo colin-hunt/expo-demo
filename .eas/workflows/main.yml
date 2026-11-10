@@ -1,46 +1,11 @@
 name: main-deploy
+# Every merge to main ships: a preview update or preview builds, a production update or "paused", and the website.
+# @ref LLP 0001#merge-workflow
 
-# Every merge into main. Merging ships; nobody picks a version. The fingerprint
-# decides the route, per platform and per leg:
-#
-#   preview     a matching preview build exists -> OTA update on "preview"
-#               none                            -> build (next version) -> TestFlight /
-#                                                  Play internal
-#   production  a matching store build exists   -> OTA update on "production",
-#                                                  as the next patch
-#               none                            -> nothing. Production OTA is
-#                                                  paused until the next Release
-#                                                  (release.yml). A doc job says so.
-#   web         deploy --prod, every time
-#
-# This workflow never builds a production binary. Only release.yml does.
-#
-# The preview and production profiles stay separate in get-build. The "preview"
-# build profile extends "production" and overrides only the channel, so it
-# produces the same bundle identifier, the same app config and therefore the
-# same fingerprint as a release build. Testers exercise the binary that ships;
-# the profile name exists so this workflow can tell its own TestFlight binary
-# from a store release. Without that, the production leg would match the
-# binary the preview leg sent to TestFlight, decide a release was done, and
-# publish an update nothing in the store could run.
-#
-# Versions come from .eas/scripts/app-version.mjs, which reads EAS state:
-#   preview build      new runtime -> next minor, .0; released runtime -> next patch
-#   production update  next patch on the runtime get-build matched
-# Every update message on "production" starts `vX.Y.Z:` so the script can read
-# the patches back.
-# @ref LLP 0001#versions — how the version is worked out
-#
-# Staged rollouts are deliberately NOT done here. A per-update rollout below
-# 100% locks the branch: EAS rejects any further publish for the same runtime
-# version until the rollout is set to 100% or deleted. To stage a rollout, do
-# it deliberately from a separate manual workflow.
 on:
   push:
     branches: ['main']
 
-# A new merge supersedes a run still in progress for the older commit, so two
-# quick merges never work out the same patch number.
 concurrency:
   group: ${{ workflow.filename }}-${{ github.ref }}
   cancel_in_progress: true
@@ -49,17 +14,9 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
-    # Must match the `environment` *and* the inline `env` of the production
-    # build profile in eas.json, otherwise the hashes won't line up with
-    # existing builds. The preview profile extends production, so one hash
-    # serves both legs.
     environment: production
     env:
       APP_VARIANT: production
-
-  # =========================================================================
-  # Preview leg: TestFlight and Play internal, on the "preview" channel.
-  # =========================================================================
 
   get_ios_preview_build:
     name: Look for a matching iOS preview build
@@ -83,20 +40,11 @@ jobs:
       distribution: store
       fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
 
-  # --- Native changed on at least one platform: work out the version, build ---
-  #
-  # One version for both platforms. A new runtime (the fingerprint differs
-  # from the latest store build on either platform) gets the next minor, so
-  # unreleased native work previews as the version the release will ship. The
-  # released runtime gets the next patch, so TestFlight never sees a version
-  # App Store Connect has already closed.
-
   preview_version:
     name: Work out the preview version
     type: custom
     needs: [fingerprint, get_ios_preview_build, get_android_preview_build]
     if: ${{ !needs.get_ios_preview_build.outputs.build_id || !needs.get_android_preview_build.outputs.build_id }}
-    # EXPO_TOKEN lives here, for eas build:list and eas update:list.
     environment: production
     runs_on: linux-medium
     env:
@@ -108,8 +56,6 @@ jobs:
       base_version: ${{ steps.version.outputs.base_version }}
     steps:
       - uses: eas/checkout
-      # eas-cli evaluates app.config.ts to find the project, and that needs
-      # the config plugins on disk.
       - uses: eas/install_node_modules
       - name: Version
         id: version
@@ -126,8 +72,6 @@ jobs:
     type: build
     needs: [get_ios_preview_build, preview_version]
     if: ${{ !needs.get_ios_preview_build.outputs.build_id }}
-    # Job-level env reaches app config on the builder (checked in the spike
-    # that preceded this workflow: APP_VERSION=9.9.9 built appVersion 9.9.9).
     env:
       APP_VERSION: ${{ needs.preview_version.outputs.version }}
     params:
@@ -153,7 +97,6 @@ jobs:
     needs: [build_ios_preview]
     params:
       build_id: ${{ needs.build_ios_preview.outputs.build_id }}
-      # Submit profile, not a build profile — it only supplies the ascAppId.
       profile: production
       changelog: 'PREVIEW, do not submit for review. main ${{ github.sha }}'
 
@@ -165,12 +108,6 @@ jobs:
       build_id: ${{ needs.build_android_preview.outputs.build_id }}
       profile: preview
 
-  # Google Play allows one open edit per app. release.yml submits the same
-  # package (lol.cloin.expodemo) to the production track, so when both
-  # workflows submit in the same minute one edit replaces the other and the
-  # first fails with "This edit has expired". EAS has no cross-workflow
-  # concurrency group, so retry once after the other submission has had time
-  # to commit (#84).
   play_internal_retry:
     name: Retry the Play internal submission
     type: submit
@@ -183,12 +120,6 @@ jobs:
       before_submit:
         - name: Wait for the other Play edit to close
           run: sleep 180
-
-  # --- Native unchanged: ship the JS over the air on "preview" ---
-  #
-  # Decided per platform. If only iOS needed a rebuild, Android testers still
-  # get the new JS instead of sitting on a stale bundle. The update carries
-  # the version of the build it lands on, so Settings keeps showing it.
 
   publish_ios_preview_update:
     name: Publish iOS update to the preview channel
@@ -216,14 +147,6 @@ jobs:
       channel: preview
       message: 'preview ${{ needs.get_android_preview_build.outputs.app_version }} · main ${{ github.sha }}'
 
-  # =========================================================================
-  # Production leg: OTA only. Never builds.
-  # =========================================================================
-  #
-  # `wait_for_in_progress` matters when a merge lands while a Release build
-  # for the same fingerprint is still running: the merge waits for that build
-  # and then updates it, instead of deciding production is paused.
-
   get_ios_production_build:
     name: Look for a matching iOS store build
     type: get-build
@@ -248,10 +171,6 @@ jobs:
       fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
       wait_for_in_progress: true
 
-  # Runs after both lookups, so it sees the newest store build. With a match
-  # on at least one platform it gives the next patch on that runtime. With no
-  # match it says so (`version` is "none") and reports the latest store
-  # version for the doc job below; the update jobs are skipped by their `if`.
   production_version:
     name: Work out the production version
     type: custom
@@ -261,8 +180,6 @@ jobs:
     env:
       IOS_FINGERPRINT: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
-      # A workflow env value cannot be empty. "none" is not a version, so the
-      # script treats that platform as unmatched.
       IOS_MATCHED_VERSION: ${{ needs.get_ios_production_build.outputs.app_version || 'none' }}
       ANDROID_MATCHED_VERSION: ${{ needs.get_android_production_build.outputs.app_version || 'none' }}
     outputs:
@@ -291,11 +208,8 @@ jobs:
     env:
       APP_VERSION: ${{ needs.production_version.outputs.version }}
     params:
-      # rollout_percentage omitted on purpose: it defaults to 100, and leaving
-      # it out publishes a plain update with no rollout record to unwind.
       platform: ios
       channel: production
-      # The `vX.Y.Z:` prefix is how app-version.mjs reads the patch back.
       message: 'v${{ needs.production_version.outputs.version }}: ${{ github.commit_message }}'
 
   publish_android_production_update:
@@ -311,7 +225,6 @@ jobs:
       channel: production
       message: 'v${{ needs.production_version.outputs.version }}: ${{ github.commit_message }}'
 
-  # The skip shows up in the run instead of failing silently.
   production_paused:
     name: Production OTA paused
     type: doc
@@ -334,14 +247,6 @@ jobs:
         | Android | ${{ needs.get_android_production_build.outputs.build_id && 'matched, updated as ' || 'none — paused' }}${{ needs.get_android_production_build.outputs.build_id && needs.production_version.outputs.version || '' }} |
 
         Preview is unaffected: this run built or updated it.
-
-  # =========================================================================
-  # Web: main is production. No runtime to wait on.
-  # =========================================================================
-  #
-  # The web build has no binary, so Settings shows the config version alone.
-  # It gets the version this run worked out, or the latest store version
-  # while production OTA is paused.
 
   deploy_web:
     name: Deploy the web build to production

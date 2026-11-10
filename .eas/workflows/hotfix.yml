@@ -1,28 +1,7 @@
 name: hotfix
+# A push to release/X.Y.x sends JavaScript over the air to the users of that runtime only.
+# @ref LLP 0001#hotfix-workflow
 
-# Every push to a release branch, named `release/<major>.<minor>.x`. Feature
-# branches under `release/` (release/version-plumbing) do not match. A release
-# branch carries fixes for a runtime that main has moved past: main's native layer no longer matches the binaries
-# most users still run, so merges to main leave them on their last update.
-#
-# The branch is created lazily, from the release tag, when the first hotfix
-# is needed and never before:
-#
-#   git switch -c release/1.1.x v1.1.0
-#
-# Land the fix on main first, then cherry-pick it here. The second hotfix
-# starts from this branch, not the tag, so the first one is never lost.
-#
-# This is main.yml's production leg and nothing else: no preview, no web, no
-# build. The fingerprint of the branch commit finds the store build(s) for
-# that runtime and the JavaScript goes to them over the air as the next patch
-# on that runtime (1.1.2 -> 1.1.3), whatever main is at. Versions come from
-# .eas/scripts/app-version.mjs, which counts patches per runtime, so the two
-# lines never collide.
-#
-# A native hotfix cannot go over the air. Run Release from the branch instead:
-# the store needs a version above everything it already has, so the script
-# numbers that release after the latest store build, not after the branch.
 on:
   push:
     branches: ['release/*.x']
@@ -35,8 +14,6 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
-    # Same environment and inline env as the production build profile, so the
-    # hash lines up with the store builds. See main.yml.
     environment: production
     env:
       APP_VARIANT: production
@@ -74,8 +51,6 @@ jobs:
     env:
       IOS_FINGERPRINT: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
-      # A workflow env value cannot be empty. "none" is not a version, so the
-      # script treats that platform as unmatched.
       IOS_MATCHED_VERSION: ${{ needs.get_ios_store_build.outputs.app_version || 'none' }}
       ANDROID_MATCHED_VERSION: ${{ needs.get_android_store_build.outputs.app_version || 'none' }}
     outputs:
@@ -104,7 +79,6 @@ jobs:
     params:
       platform: ios
       channel: production
-      # The `vX.Y.Z:` prefix is how app-version.mjs reads the patch back.
       message: 'v${{ needs.hotfix_version.outputs.version }}: ${{ github.commit_message }}'
 
   publish_android_update:
@@ -120,8 +94,6 @@ jobs:
       channel: production
       message: 'v${{ needs.hotfix_version.outputs.version }}: ${{ github.commit_message }}'
 
-  # A branch whose native layer never shipped has nothing to hotfix over the
-  # air. Say so instead of failing silently.
   no_store_build:
     name: No store build for this branch
     type: doc

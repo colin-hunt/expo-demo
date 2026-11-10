@@ -1,14 +1,7 @@
 name: testflight-crash-to-github
+# A TestFlight crash report becomes a GitHub issue with the crash log.
+# @ref LLP 0003#testflight-feedback
 
-# The app crashes in a TestFlight build and the tester sends the crash report ->
-# App Store Connect fires a beta_feedback event -> this workflow opens a
-# GitHub issue on colin-hunt/expo-demo with the tester's comment and the crash
-# log. Screenshot feedback is handled by testflight-feedback.yml.
-#
-# Requires the same one-time setup as testflight-feedback.yml: App Store
-# Connect connected to the project, and GH_TOKEN and GITHUB_REPO in the
-# "production" EAS environment. There is no upload here, so GH_TOKEN only needs
-# `Issues: read and write`.
 on:
   app_store_connect:
     beta_feedback:
@@ -19,7 +12,6 @@ jobs:
   create_issue:
     name: File the crash as a GitHub issue
     type: custom
-    # Loads GH_TOKEN and EXPO_TOKEN into the job.
     environment: production
     runs_on: linux-medium
     env:
@@ -28,18 +20,13 @@ jobs:
       FEEDBACK_URL: ${{ app_store_connect.beta_feedback.url }}
       ASC_APP_ID: ${{ app_store_connect.app.id }}
       WORKFLOW_URL: ${{ workflow.url }}
-      # 24.12.0 is the first release whose `testflight:feedback` reads crash
-      # submissions and their logs.
       EAS_CLI_VERSION: 24.12.0
     steps:
       - uses: eas/checkout
 
-      # eas-cli evaluates the app config to resolve the project, and that needs
-      # the config plugins (expo-router) on disk.
       - uses: eas/install_node_modules
 
       - name: Read the crash from App Store Connect
-        # The URL from the trigger encodes both the ID and the feedback type.
         run: |
           npx --yes "eas-cli@${EAS_CLI_VERSION}" testflight:feedback "$FEEDBACK_URL" --json > crash.json
           node -e '

@@ -290,6 +290,17 @@
     </div>
     <p class="note">Source of record: <code>llp/0001-release-pipeline.explainer.md</code>, rules confirmed by Colin Hunt on 2026-10-28, and the workflow files under <code>.eas/workflows/</code>. Drawn 2026-11-09.</p>
   </section>
+
+  <section>
+    <h2>5. A real run, 2026-11-10</h2>
+    <p>PR #136 merged at 12:27 UTC. The merge run reported production paused, because the native fingerprint of <code>main</code> no longer matches the store build. The release run was started by hand from the merge commit with <code>replace_pending=true</code>, so it reuses the pending store version instead of taking a new one.</p>
+    <ul>
+      <li>Merge: <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6">main.yml run</a></li>
+      <li>Release: <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a">release.yml run</a> · <a href="https://github.com/colin-hunt/expo-demo/releases">GitHub releases</a></li>
+      <li>Earlier the same night: <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3c9-7fe0-73cc-9112-d61f477787e2">a full release run</a> that built a stale commit, because <code>--ref main</code> resolves the local branch. Its release and tag were deleted; this run replaces its store drafts.</li>
+    </ul>
+    <p class="note">All links are to the full list on <a href="runs.html">the runs page</a>.</p>
+  </section>
 </div>
 </body>
 </html>

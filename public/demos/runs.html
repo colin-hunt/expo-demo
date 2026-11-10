@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Demo Runs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one reading column of link lists, one section per demo. */
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --fg: #1f2320; --muted: #5d655f; --line: #d9d7cf;
+    --accent: #1f6feb;        /* the one hue with meaning: the path a merge takes by itself */
+    --preview: #7c6c00; --production: #1a7f37; --paused: #d93f0b;
+    --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
+      --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15181a; --panel: #1d2124; --fg: #e8e6df; --muted: #a2a89f; --line: #353a3d;
+    --accent: #58a6ff; --preview: #d8c54a; --production: #4cc26b; --paused: #f0905c;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.55; }
+  .wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 44px; }
+  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
+  h1 { font-size: 2rem; font-weight: 600; }
+  h2 { font-size: 1.25rem; font-weight: 600; }
+  p { margin: 0; max-width: 68ch; }
+  section { display: grid; gap: 14px; }
+  .eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 1.1rem; color: var(--muted); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
+  figure { margin: 0; display: grid; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
+  figure svg { width: 100%; height: auto; display: block; font-family: var(--font); }
+  figcaption { font-size: .9rem; color: var(--muted); max-width: 72ch; }
+  svg text { font-size: 12px; fill: currentColor; }
+  svg .mono { font-family: var(--mono); font-size: 11.5px; }
+  svg .small { font-size: 10.5px; fill: var(--muted); }
+  svg .box { fill: var(--bg); stroke: currentColor; stroke-width: 1.2; }
+  svg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+  svg .edge { fill: none; stroke: currentColor; stroke-width: 1.2; }
+  svg .auto { stroke: var(--accent); }
+  svg .autotext { fill: var(--accent); font-weight: 500; }
+  svg .prev { stroke: var(--preview); } svg .prevtext { fill: var(--preview); font-weight: 500; }
+  svg .prod { stroke: var(--production); } svg .prodtext { fill: var(--production); font-weight: 500; }
+  svg .paused { stroke: var(--paused); } svg .pausedtext { fill: var(--paused); font-weight: 500; }
+  .scroll { overflow-x: auto; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  td:first-child { white-space: nowrap; }
+  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
+  .note { font-size: .85rem; color: var(--muted); }
+</style>
+<style>
+  body { margin: 0; }
+  .back a { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-decoration: none; }
+  .back a:hover { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="back"><a href="./index.html">← All demos</a></nav>
+  <header style="display:grid;gap:12px">
+    <div class="eyebrow">Baggins · colin-hunt/expo-demo · 2026-11-10</div>
+    <h1>The real runs</h1>
+    <p class="lede">Everything on this page ran on 2026-11-10 against this repository. The issue and PR titles start with "Demo:" so they are easy to find later. Each link opens the run, the simulator session recording, the proof page or the GitHub thread.</p>
+  </header>
+
+  <section>
+    <h2>1. Factory: a bug, filed and fixed</h2>
+    <p><a href="https://github.com/colin-hunt/expo-demo/pull/132">PR #132</a> planted the bug: the trip length counted the days between the two dates and not the days of the trip, so Friday to Sunday showed 2 days. <a href="https://github.com/colin-hunt/expo-demo/issues/133">Issue #133</a> reported it. The label <code>ready</code> started one run. Thirteen minutes later <a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134</a> was open with the fix and the before-and-after screenshots. The dev client was reused; no build.</p>
+    <ul>
+      <li><a href="https://github.com/colin-hunt/expo-demo/issues/133">Issue #133 Trip length is one day short</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3cc-a3fe-70a2-b063-b4a420b8e47f">Factory run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3ce-c628-7461-a30b-de14027dc91e">simulator session</a></li>
+      <li><a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134, the fix</a>, merged</li>
+    </ul>
+    <p class="note">Earlier the same night, the same path: <a href="https://github.com/colin-hunt/expo-demo/issues/128">issue #128 Unpacked filter shows the wrong items</a> → <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c31a-6b4c-730c-abeb-d16850c344fb">run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c31c-a523-7083-8c67-50e92ef1c425">session</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/129">PR #129</a>, merged.</p>
+  </section>
+
+  <section>
+    <h2>2. Factory: a feature, with a question on the way</h2>
+    <p><a href="https://github.com/colin-hunt/expo-demo/issues/135">Issue #135</a> asked for the trip length on the Trips list. The first run stopped with <code>needs-you</code>: the list would show the wrong number while the fix for #133 was unmerged. One comment on the issue answered it, <code>ready</code> went back on, and the second run opened <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> in twelve minutes, with a Maestro flow for the new row.</p>
+    <ul>
+      <li><a href="https://github.com/colin-hunt/expo-demo/issues/135">Issue #135 Show the trip length on the trip list</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3db-45bd-7672-9a9d-e31295f340d7">Run 1, stopped with needs-you</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3e4-b30c-7d60-9ab8-65603582acb5">Run 2, opened the PR</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3e6-db47-77dd-9d44-d37f8f4ab68e">simulator session</a></li>
+      <li><a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a>, merged</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. Prove it and Explore on the feature PR</h2>
+    <p><code>/prove-it</code> on PR #136: verdict PASS, with a screenshot per check, the timeline and the recording. The <code>explore</code> label gave a visual review on five targets. Its headline was "No compared screens changed", because the changed row only differs for trips with dates and the seed data has none. Prove it creates its own data, so it is the review that shows this change.</p>
+    <ul>
+      <li><a href="https://cloin-expo-demo--pr-136-proof.expo.app">Proof page</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3ef-eeec-74b5-93d2-9670f698f5e1">run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3f4-42af-7624-9ce9-1f3522e022e7">session recording</a></li>
+      <li><a href="https://expo-demo-explore--j9teiqln31.expo.app/p/ekbejm74kie26mu7ptwegayknm4gpc5p?target=iphone">Explore review</a> · <a href="https://github.com/colin-hunt/expo-demo/actions/runs/42762583043">action run</a> (iPad and the open Duo failed once on a runner package install; the rerun succeeded)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. Merge and store release</h2>
+    <p>Merging PR #136 started the merge run. Production stayed paused: the native fingerprint of <code>main</code> no longer matches the store build. The release was then started by hand from the merge commit with <code>replace_pending=true</code>, so it reuses the pending store version, because nobody has the old binary.</p>
+    <ul>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6">Merge run, main.yml</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a">Release run, release.yml</a> · <a href="https://github.com/colin-hunt/expo-demo/releases">GitHub releases</a></li>
+      <li><a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3c9-7fe0-73cc-9112-d61f477787e2">Earlier release run</a>, every job green, but on a stale commit: <code>--ref main</code> resolves the local branch, which was 33 commits behind. Its release and tag were deleted; this run replaces its store drafts.</li>
+    </ul>
+    <p class="note">Written 2026-11-10 on the <code>demos-bento</code> branch, PR #130.</p>
+  </section>
+</div>
+</body>
+</html>

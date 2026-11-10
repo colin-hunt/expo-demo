@@ -1,0 +1,16 @@
+# The Trips row shows the trip length after the date range (#135).
+# A new trip with dates switched on defaults to a three-day span.
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "New Trip"
+- tapOn: "Iceland Weekend"
+- inputText: "Beach Weekend"
+- tapOn: "Add dates"
+- assertVisible: "3 days — per-day items scale to match."
+- tapOn: "Create"
+- assertVisible: ".* · 3 days"
+- tapOn: "Trips"
+- assertVisible: "Beach Weekend"
+- assertVisible: ".* – .* · 3 days"

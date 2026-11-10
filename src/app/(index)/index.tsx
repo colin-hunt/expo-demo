@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/text";
 import { RADIUS } from "@/constants/theme";
 import { listTrips } from "@/db/queries/trips";
 import type { TripWithTags } from "@/db/types";
+import { formatDays, tripDays } from "@/domain/quantity";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 function fmtDateRange(start: number | null, end: number | null) {
@@ -117,8 +118,10 @@ function TripRow({
   last: boolean;
 }) {
   const range = fmtDateRange(trip.start_date, trip.end_date);
+  // Same count as the trip screen's header; null unless both dates are set.
+  const length = formatDays(tripDays(trip.start_date, trip.end_date));
   const tags = trip.tags.map((t) => t.display_name).join(", ");
-  const subtitle = [range, tags].filter(Boolean).join(" · ");
+  const subtitle = [range, length, tags].filter(Boolean).join(" · ");
 
   return (
     <Row

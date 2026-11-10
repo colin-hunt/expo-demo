@@ -145,7 +145,7 @@ export default function TripDetailScreen() {
   const days = tripDays(trip?.start_date ?? null, trip?.end_date ?? null);
   const hasPerDayItems = entries.some(isPerDay);
   const filtered = useMemo(
-    () => (locked && filter === "unpacked" ? entries.filter((e) => e.packed) : entries),
+    () => (locked && filter === "unpacked" ? entries.filter((e) => !e.packed) : entries),
     [entries, filter, locked]
   );
 

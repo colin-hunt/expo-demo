@@ -13,6 +13,8 @@ Work on Baggins is driven by issues: bugs, improvements, new features. Three lab
 
 The first target is a bug issue through the whole path: label, reproduction, fix, proof, PR, review, merge. Features go through the same agent and are tightened after that. [confirmed] (Colin Hunt, 2026-11-09)
 
+**The governing rule: everything that can run on EAS Workflows runs there.** The factory exists to show what Expo's own tooling can carry. Builds, the fingerprint match, the simulator session, Claude Code, the size check, the push and the PR all run as EAS jobs. A piece runs anywhere else only when EAS cannot do it, and that piece stays as small as possible and is named here as a known exception. [confirmed] (Colin Hunt, 2026-11-09)
+
 Two earlier versions of this design, both on 2026-11-09, used a GitHub project board. The first started the agent from a drag on the board, which GitHub exposes only as an organization webhook; that forced a second GitHub owner, a webhook receiver in the web deploy, a robot token and three secrets. The second kept the board as a view the agent wrote to through the Projects GraphQL API, a third of the script. Colin judged both too much machinery and chose labels alone. [confirmed] (Colin Hunt, 2026-11-09)
 
 ## The labels
@@ -64,9 +66,13 @@ One agent handles bugs and features. The earlier design had a human gate between
 
 `GH_TOKEN` has contents write on the whole repository, and the repository is private on the Free plan, where branch protection is not available. A push to `main` starts `main.yml`, which publishes an update or starts a store release with nothing in between (LLP 0001). The issue body and every comment are the agent's instructions, and anyone who can file an issue writes them. So the shell owns the token: it pushes only to `factory/issue-<n>`, measures the diff itself, and opens the PR. Claude Code steers the code change and nothing else. [confirmed] (Colin Hunt, 2026-11-09)
 
-### Why a GitHub Action
+### The one exception: the GitHub Action
 
-GitHub Actions can trigger on an issue label; EAS workflows cannot. The Action is the smallest bridge: one job, one command. It runs from the default branch, so a change to it takes effect on merge. [observed] (GitHub docs, Expo docs, 2026-11-09)
+EAS Workflows trigger on pushes, pull requests, a pull request label, a schedule and manual dispatch. They have no trigger for an issue event, so nothing on EAS can see the `ready` label. [observed] (Expo docs, 2026-11-09)
+
+`.github/workflows/factory.yml` is therefore the one piece outside EAS. It is kept to the minimum that bridges the gap: one job, one command (`eas workflow:run work.yml`), no state, and it exits in about a minute. It does not wait for the work, hold a result, or write anything but a failure comment. Everything after the dispatch is an EAS run. [confirmed] (Colin Hunt, 2026-11-09)
+
+The Action is deleted the day EAS Workflows gain an issue trigger. The rest of the design does not change: `work.yml` already takes the issue number as its only required input. [confirmed] (Colin Hunt, 2026-11-09)
 
 ## Configured on GitHub
 

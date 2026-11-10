@@ -30,7 +30,7 @@ function startOfDay(ms: number): number {
  */
 export function tripDays(start: number | null, end: number | null): number | null {
   if (!start || !end) return null;
-  const days = Math.round((startOfDay(end) - startOfDay(start)) / MS_PER_DAY) + 1;
+  const days = Math.round((startOfDay(end) - startOfDay(start)) / MS_PER_DAY);
   return days >= 1 ? days : null;
 }
 

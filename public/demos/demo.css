@@ -150,23 +150,27 @@ figcaption { color: var(--muted); font-size: .95rem; max-width: 72ch; }
 }
 .tile:hover { background: var(--hover); text-decoration: none; }
 .tile.hero { grid-column: span 3; grid-row: span 2; border-radius: var(--r-hero); padding: 32px; }
-.tile.one { grid-column: span 1; }
-.tile.wide { grid-column: 1 / -1; }
+.tile > div { min-width: 0; }
+.tile h2, .tile p { overflow-wrap: anywhere; }
+.tile.ink { background: var(--ink); color: var(--on-ink); }
+.tile.ink:hover { background: var(--ink); }
+.tile.ink .eyebrow, .tile.ink p, .tile.ink .where { color: var(--on-ink); opacity: .75; }
+.tile.ink .where b { color: var(--on-ink); }
+.tile.ink code { background: rgba(127,127,127,.25); }
 .tile h2 { font-size: 1.35rem; }
 .tile.hero h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); }
 .tile p { color: var(--muted); font-size: .98rem; max-width: 50ch; align-self: end; }
 .tile.hero p { font-size: 1.1rem; }
-.tile.one p { display: none; }
-.tile .where { font-family: var(--mono); font-size: .72rem; color: var(--faint); display: flex; justify-content: space-between; gap: 8px; }
+.tile .where { font-family: var(--mono); font-size: .72rem; color: var(--faint); display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.tile .where span { min-width: 0; overflow-wrap: anywhere; }
+.tile .where b { white-space: nowrap; }
 .tile .where b { font-weight: 500; color: var(--accent); }
 @media (max-width: 1000px) {
   .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tile.hero { grid-column: span 4; grid-row: span 1; }
-  .tile.one { grid-column: span 2; }
-  .tile.one p { display: block; }
 }
 @media (max-width: 600px) {
   .bento { grid-template-columns: 1fr; grid-auto-rows: auto; }
-  .tile, .tile.hero, .tile.one, .tile.wide { grid-column: span 1; }
+  .tile, .tile.hero { grid-column: span 1; }
   .card { padding: 22px; }
 }

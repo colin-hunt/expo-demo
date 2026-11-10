@@ -1,0 +1,68 @@
+name: Factory
+
+# The factory's doorbell. EAS workflows cannot trigger on GitHub issues, so
+# this job turns the "ready" label on an open issue into one run of
+# .eas/workflows/work.yml and does nothing else. The agent removes the label
+# when it takes the issue, so adding it again starts a fresh run. The label,
+# the two state labels and the rules are LLP 0002.
+#
+# Adding a label needs triage access to the repository, so only collaborators
+# can start a run. The agent never adds the label itself.
+#
+# REQUIRES a repository secret EXPO_TOKEN: an Expo access token for an account
+# that can run workflows on this project.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  # To say so on the issue when the dispatch itself fails.
+  issues: write
+
+jobs:
+  start:
+    name: Start work on #${{ github.event.issue.number }}
+    if: github.event.label.name == 'ready' && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      # eas-cli evaluates app.config.ts to find the project, and that needs the
+      # config plugins on disk.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Run work.yml
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+          REF: ${{ github.event.repository.default_branch }}
+        run: |
+          set -eo pipefail
+          # --ref runs the workflow from the default branch as it is on GitHub,
+          # rather than uploading this checkout.
+          npx --yes eas-cli@latest workflow:run .eas/workflows/work.yml \
+            --ref "$REF" \
+            -F issue="$ISSUE" \
+            --non-interactive \
+            --json > run.json
+          URL="$(node -e 'process.stdout.write(require("./run.json").url || "")')"
+          echo "work.yml for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say the dispatch failed
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GH_REPO/issues/$ISSUE/comments" \
+            -f body="**Not started** · the \`ready\` label was seen, but starting the EAS workflow failed: $RUN_URL. Remove the label and add it again to retry." > /dev/null

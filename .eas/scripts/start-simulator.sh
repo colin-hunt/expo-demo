@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Boots an agent-device EAS Simulator session with $BUILD_ID installed and
-# waits until it is live. Shared by issue-repro.yml, issue-fix.yml, and
+# waits until it is live. Shared by work.yml and
 # prove-it.yml. Tags the session issue-$ISSUE or pr-$PR, whichever is set.
 #
 #   start-simulator.sh <session-name> <tag> <max-minutes>

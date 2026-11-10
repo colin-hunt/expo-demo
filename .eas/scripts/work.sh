@@ -1,24 +1,22 @@
 #!/usr/bin/env bash
-# The red-fix-green step of issue-fix.yml: starts Metro over a tunnel on the
-# reproduced tree, then runs Claude Code on prompts/issue-fix.md against the
-# live session. Run from the repository root, with this run's tools copied to
-# /tmp/agent (the tree is on the reproduced commit, not the workflow's).
+# The agent step of work.yml: Metro over a tunnel on the working branch, then
+# Claude Code on prompts/work.md against the live simulator session. Run from
+# the repository root with this run's tools copied to /tmp/agent.
 #
-# Metro lives in this script, not a step of its own: a background process does
-# not outlive the step that started it. Writes out/result.json itself only when
-# Metro fails; otherwise the agent writes it.
+# Metro lives here, not in a step of its own: a background process does not
+# outlive the step that started it. Writes out/result.json only when Metro
+# fails; otherwise the agent writes it.
 set -eo pipefail
 
 export OUT_DIR="$PWD/out"
 export BUNDLE_ID="$(sed -n 1p out/ids.txt)" APP_SCHEME="$(sed -n 2p out/ids.txt)"
 export SESSION_ID="$(sed -n 1p out/session.txt)" SESSION_URL="$(sed -n 2p out/session.txt)"
-export SESSION_NAME="Fix for issue $ISSUE"
+export SESSION_NAME="Issue $ISSUE"
 export BUILD_REUSED="$(cat out/build-reused.txt)"
-export ISSUE REPRO_SHA GITHUB_REPO BUILD_ID WORKFLOW_URL
+export ISSUE KIND GITHUB_REPO BUILD_ID WORKFLOW_URL BASE_SHA
 
-# The tunnel's @expo/ws-tunnel needs ws 8 as a peer, but the ws npm hoists is
-# Metro's 7, which has no `WebSocket` export ("s.WebSocket is not a
-# constructor"). Give the tunnel its own copy.
+# The tunnel's @expo/ws-tunnel needs ws 8 as a peer, but npm hoists Metro's
+# ws 7, which has no `WebSocket` export. Give the tunnel its own copy.
 TUNNEL_PKG="$(node -p 'require.resolve("@expo/ws-tunnel/package.json")' 2>/dev/null || true)"
 TUNNEL_DIR="$(dirname "${TUNNEL_PKG:-.}")"
 if [ -n "$TUNNEL_PKG" ] && [ "$(node -p "typeof require(require.resolve('ws', { paths: ['$TUNNEL_DIR'] })).WebSocket" 2>/dev/null || true)" != function ]; then
@@ -29,8 +27,7 @@ if [ -n "$TUNNEL_PKG" ] && [ "$(node -p "typeof require(require.resolve('ws', { 
 fi
 
 # CI is unset because Metro turns its file watcher off under CI, and without
-# the watcher the relaunch after the fix would load the unfixed bundle. Port
-# 8082 so nothing on the runner's 8081 is ever mistaken for it.
+# the watcher a relaunch after the change would load the old bundle.
 env -u CI EXPO_UNSTABLE_TUNNEL_V2=1 npx expo start --tunnel --port 8082 > out/metro.log 2>&1 &
 METRO_PID=$!
 # A tunnel left open is a public URL to the working tree.
@@ -44,8 +41,6 @@ for i in $(seq 1 60); do
       const url = decodeURIComponent(m[0]);
       if (!/localhost|127\.0\.0\.1|expo\.dev|expo\.fyi|docs\./.test(url)) { process.stdout.write(url); process.exit(0); }
     }
-    // Tunnel v2 prints "Waiting on <scheme>://<host>.on.expo.app"; the same
-    // host serves the manifest over https.
     const host = log.match(/:\/\/([a-z0-9-]+\.on\.expo\.app)/)?.[1];
     if (host) process.stdout.write(`https://${host}`);
   ' 2>/dev/null || true)"
@@ -62,14 +57,14 @@ fi
 export MANIFEST_URL METRO_LOG="$OUT_DIR/metro.log"
 
 # Claude never gets the GitHub token. A failure is recorded, not propagated,
-# so the publish step still labels the issue.
+# so publish.sh still swaps the labels.
 set +e
 env -u GH_TOKEN timeout 50m claude -p \
   --model opus \
   --effort high \
   --dangerously-skip-permissions \
   --output-format text \
-  < /tmp/agent/issue-fix.md \
+  < /tmp/agent/work.md \
   | tee "$OUT_DIR/agent.log"
 echo "claude exited $?"
 exit 0

@@ -1,40 +1,7 @@
 name: Prove it
+# `/prove-it` on a PR: Claude Code proves the PR on an EAS Simulator and an evidence page is published.
+# @ref LLP 0003#prove-it
 
-# Comment `/prove-it` on a pull request and Claude Code works through
-# everything the PR changes on a cloud iOS simulator running the PR's code,
-# then posts an evidence page: the verdict, a screenshot per check with the
-# taps marked, the timeline, CPU and memory, and the session recording. The
-# engineer does not have to demo their own PR.
-#
-#   /prove-it                         prove the whole PR
-#   /prove-it also check dark mode    anything after the command is extra direction
-#
-# Or by hand, for any PR, from a checkout of its branch that has these files:
-#
-#   eas workflow:run .eas/workflows/prove-it.yml -F pr=91 [-F request='...']
-#
-# The page is built by eas-simulator-evidence
-# (github.com/jacobhammerle/eas-simulator-evidence) and hosted on EAS Hosting
-# at https://cloin-expo-demo--pr-<n>-proof.expo.app, overwritten by the next run.
-# It is public, like any EAS Hosting alias.
-#
-# Only open, unmerged, non-fork PRs reach the trigger, and the gate job drops
-# comments from anyone who is not an owner, member, or collaborator.
-#
-# Comments are posted by github-comment jobs, so they come from the Expo bot,
-# not from whoever owns GH_TOKEN. That job type cannot be pointed at a PR
-# number, so a manual run posts nothing: its result is on the run and the page.
-#
-# The build is routed like pr-preview-simulator.yml: repack an existing
-# simulator build with the PR's JS when the fingerprint matches, otherwise
-# build one.
-#
-# The "production" environment must define (it already does, for the issue
-# agents):
-#   EXPO_TOKEN               a personal or robot token; the token EAS injects
-#                            cannot start simulator sessions
-#   GH_TOKEN, GITHUB_REPO    for reading the PR and checking who commented
-#   CLAUDE_CODE_OAUTH_TOKEN  for Claude Code
 on:
   pull_request_comment:
     types:
@@ -51,21 +18,17 @@ on:
         description: Extra direction, as if written after /prove-it
         default: ''
 
-# A second `/prove-it` supersedes the first. A cancelled session still stops
-# at its own cap.
 concurrency:
   group: prove-it-${{ github.event.pull_request.number || inputs.pr }}
   cancel_in_progress: true
 
 jobs:
-  # --- Who asked, and may they? ---
   gate:
     name: Check who asked
     type: custom
     environment: production
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr || 'none' }}
-      # 'none' means a manual run: whoever can run workflows is trusted.
       COMMENT: ${{ github.event.comment.body || 'none' }}
       REQUEST: ${{ inputs.request || 'none' }}
     outputs:
@@ -86,7 +49,6 @@ jobs:
           f() { node -e 'const j = JSON.parse(require("fs").readFileSync("gate.json", "utf8")); process.stdout.write(String(j[process.argv[1]] ?? ""))' "$1"; }
           set-output go "$(f go)"
           set-output by "$(f by)"
-          # Base64 so a multi-line request survives being an output.
           R="$(f request | base64 | tr -d '\n')"
           set-output request "${R:-none}"
 
@@ -103,7 +65,6 @@ jobs:
     type: fingerprint
     needs: [gate]
     if: ${{ needs.gate.outputs.go == 'true' }}
-    # Must match the preview-simulator build profile in eas.json.
     environment: preview
     env:
       APP_VARIANT: preview
@@ -142,7 +103,6 @@ jobs:
       profile: preview-simulator
       message: 'PR #${{ github.event.pull_request.number || inputs.pr }} /prove-it'
 
-  # --- Drive the PR on a simulator, then publish the evidence. ---
   prove:
     name: Prove it on a simulator
     type: custom
@@ -189,8 +149,6 @@ jobs:
         run: |
           export OUT_DIR="$PWD/out" EVIDENCE_DIR="$PWD/evidence" VERDICT_FILE="$PWD/out/verdict.txt"
           export BUILD_ROUTE="$(cat out/build-route.txt)" PR GITHUB_REPO GIT_COMMIT BUILD_ID BUNDLE_ID SESSION_URL
-          # Driving is budgeted at 22 minutes inside the prompt; this is the
-          # hard stop, inside the session's 40-minute cap.
           env -u GH_TOKEN timeout 30m claude -p \
             --model opus \
             --effort high \
@@ -200,9 +158,6 @@ jobs:
             | tee out/agent.log
           echo "claude exited $?"
 
-      # Stops the session through the evidence tool, which needs the session
-      # id from .env.eas-simulator, then collects the recording, timeline, and
-      # metrics, builds the page, and deploys it.
       - name: Publish the evidence
         id: evidence
         if: ${{ always() }}
@@ -222,7 +177,6 @@ jobs:
           echo "eas-simulator-evidence exited $?"
           set -e
           URL="$(node -e 'try { process.stdout.write(JSON.parse(require("fs").readFileSync("out/evidence.json", "utf8")).url || "") } catch {}')"
-          # Short on purpose: the verdict and links. The page has the rest.
           VERDICT="$(head -1 out/verdict.txt)"
           case "$VERDICT" in PASS*) ICON='✅' ;; FAIL*) ICON='❌' ;; *) ICON='⚠️' ;; esac
           if [ -n "$URL" ]; then
@@ -230,7 +184,6 @@ jobs:
           else
             LINKS="Evidence page did not publish; see the \`proof\` artifact · [Run]($WORKFLOW_URL)"
           fi
-          # The report job posts these. One line each: outputs are single-line.
           printf '%s **Prove it** · %s\n\n%s\n' "$ICON" "$VERDICT" "$LINKS" > out/comment.md
           set-output headline "$ICON **Prove it** · $(printf '%s' "$VERDICT" | tr -d '\r' | cut -c1-300)"
           set-output links "$LINKS"
@@ -240,8 +193,6 @@ jobs:
       - name: Stop the simulator session
         if: ${{ always() }}
         run: |
-          # Idempotent. The step above already stopped it unless it failed
-          # early; a session left running bills until its cap.
           npx --yes eas-cli@latest simulator:stop --non-interactive || true
 
       - uses: eas/upload_artifact
@@ -254,7 +205,6 @@ jobs:
             evidence/**/*
           ignore_error: true
 
-  # --- The verdict and the links. The page has the rest. ---
   report:
     name: Post the verdict
     type: github-comment
@@ -266,7 +216,6 @@ jobs:
 
         ${{ after.prove.outputs.links }}
 
-  # --- A failed build or job still gets a reply. ---
   failed:
     name: Report a failed run
     type: github-comment

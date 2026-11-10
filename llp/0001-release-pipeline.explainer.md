@@ -9,7 +9,7 @@
 
 ## Summary
 
-How a change gets from a pull request to users, and how to fix a version that is already live. Each rule below was confirmed by Colin Hunt on 2026-10-28. How to run each step, and the secrets it needs, are in [`README.md`](../README.md) §Workflows and §Releasing, and in the comments in `.eas/workflows/`.
+How a change gets from a pull request to users, and how to fix a version that is already live. Each rule below was confirmed by Colin Hunt on 2026-10-28. How to run each step, and the secrets it needs, are in [`README.md`](../README.md) §Workflows and §Releasing. The workflow files carry no comments beyond a pointer here; the reasons behind their shape are in §Why the workflow files look the way they do.
 
 This document replaces `docs/release-pipeline-plan.md` and `docs/release-pipeline-handoff.md`, deleted on 2026-10-28. Git history keeps them.
 
@@ -53,3 +53,58 @@ Also on every merge: the website deploys. A merge never builds a store binary; o
 ## Agent limits
 
 - Agents never start a store release or publish to production unless the maintainer asks. [confirmed] (Colin Hunt, 2026-10-28)
+
+## Why the workflow files look the way they do
+
+Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files stay short. Each item is what the file does and why; none of it is new. [observed]
+
+### Merge workflow
+
+`main.yml`. Two legs and the website, on every push to `main`.
+
+- It never builds a production binary. Only the release workflow does.
+- The `preview` build profile extends `production` and overrides only the channel. It produces the same bundle identifier, the same app config and so the same fingerprint as a release build. Testers run the binary that ships. The profile name exists so `get-build` can tell the TestFlight binary from a store release. Without it the production leg would match the binary the preview leg sent to TestFlight, decide a release was done, and publish an update nothing in the store could run.
+- The fingerprint job's `environment` and inline `env` must match the production build profile in `eas.json`, or the hash differs from the existing builds. One hash serves both legs.
+- One version for both platforms. A new runtime (the fingerprint differs from the latest store build on either platform) gets the next minor, so unreleased native work previews as the version the release will ship. The released runtime gets the next patch, so TestFlight never sees a version App Store Connect has already closed. Job-level `env` reaches the app config on the builder, which is how `APP_VERSION` gets in.
+- Every update message on `production` starts with `vX.Y.Z:` so `app-version.mjs` can read the patches back. A workflow `env` value cannot be empty, so `none` stands for "no match" and the script treats that platform as unmatched.
+- No staged rollouts. A rollout below 100% locks the branch: EAS rejects every further publish for that runtime until the rollout is set to 100% or deleted. `rollout_percentage` is omitted, which publishes a plain update with no rollout record to unwind. A staged rollout, if ever wanted, is a separate manual workflow.
+- A new merge cancels a run still in progress for an older commit, so two quick merges never work out the same patch number.
+- The production lookups set `wait_for_in_progress`. A merge that lands while a release build for the same fingerprint is running waits for it and updates it, instead of deciding production is paused. The version job runs after both lookups so it sees the newest store build.
+- "Production OTA paused" is a doc job so the skip shows in the run instead of failing silently.
+- Preview updates are decided per platform. If only iOS needed a rebuild, Android testers still get the new JavaScript. An update carries the version of the build it lands on, so Settings keeps showing it.
+- Google Play allows one open edit per app. This workflow submits the package to the internal track and the release workflow submits the same package to the production track. When both submit in the same minute one edit replaces the other and the first fails with "This edit has expired". EAS has no cross-workflow concurrency group, so the submit is retried once after the other has had time to commit (#84).
+- `EXPO_TOKEN` is on the version job for `eas build:list` and `eas update:list`. `eas-cli` evaluates `app.config.ts` to find the project, which needs the config plugins installed, so the job runs `npm ci` first.
+- The submit profile, not the build profile, supplies the `ascAppId`.
+- The web build has no binary, so Settings shows the config version alone: the version this run worked out, or the latest store version while production is paused.
+
+### Release workflow
+
+`release.yml`. Started by hand.
+
+- It always builds both platforms, even when a store build with this fingerprint exists: a new store version needs a new binary. Build numbers auto-increment in EAS.
+- iOS uses the `testflight` job, not `submit`. With a changelog set it waits for App Store Connect to finish processing the build, and the review step cannot select a build that is still processing. Then fastlane creates the App Store version, EAS Metadata pushes the listing and "What's New", and fastlane selects the build and submits it when `submit_for_review` is on.
+- Android: the `production` submit profile in `eas.json` has `releaseStatus: draft`, so the AAB lands on the production track without going live. `supply` then writes the listing and the notes and sets the status, one edit that Play reviews. The same one-open-edit retry as the merge workflow applies.
+- `replace_pending` is for the days between a release and Apple's review. The run reuses the latest store version number with a higher build number, `deliver` cancels the waiting submission (`reject_if_possible`) and submits the new build, and the Play draft is replaced. The version job asks App Store Connect first and never reuses a version that already went live; it takes the next number and says so in the summary.
+- Each store's jobs depend only on their own platform, so one store's problem does not block the other. Custom jobs run on macOS, where fastlane and Ruby are on the image; `bundle install` pins the fastlane version from the Gemfile.
+- A boolean expression in `env` fails validation; `toJSON` turns it into the string `true` or `false`.
+- Needed in the `production` EAS environment: `EXPO_TOKEN`; `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (file); `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (file); `GH_TOKEN` with `contents: write`, and `GITHUB_REPO`. EAS Build and EAS Submit keep using the credentials stored in EAS; the variables exist because custom jobs cannot read those.
+- The GitHub release `vX.Y.Z` on the commit is a record. Nothing triggers on the tag.
+
+### Hotfix workflow
+
+`hotfix.yml`. Every push to a branch named `release/<major>.<minor>.x`. Feature branches under `release/` do not match.
+
+- The branch is created lazily, from the release tag, when the first hotfix is needed: `git switch -c release/1.1.x v1.1.0`. Land the fix on `main` first, then cherry-pick it. The second hotfix starts from the branch, not the tag, so the first is never lost.
+- It is the merge workflow's production leg and nothing else: no preview, no web, no build. The fingerprint of the branch commit finds the store builds for that runtime, and the JavaScript goes to them as the next patch on that runtime (1.1.2 to 1.1.3), whatever `main` is at. `app-version.mjs` counts patches per runtime, so the two lines never collide.
+- A native hotfix cannot go over the air. Run the release workflow from the branch; the store needs a version above everything it already has, so the script numbers that release after the latest store build, not after the branch.
+- A branch whose native layer never shipped has nothing to hotfix. The run says "No store build matches this branch" in a doc job instead of failing silently.
+
+### Simulator of main
+
+`main-simulator.yml`. Every push to `main`, in a file of its own because `main.yml` is at the EAS limit of 16384 characters per workflow.
+
+- The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. The merge workflow's updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
+- This is the build the `/preview` command repacks (LLP 0003), so a merge that changes native code saves the next `/preview` a full build.
+- The production hashes are computed only for the version script, which compares them with the store builds the same way the merge workflow does, so the simulator app carries the version of the TestFlight build of this commit.
+- `wait_for_in_progress` makes a merge that lands during a simulator build wait for it and update it, instead of starting a duplicate.
+

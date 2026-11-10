@@ -1,12 +1,7 @@
 name: Claude Code
+# By hand: runs one markdown prompt from prompts/ on an EAS agent job.
+# @ref LLP 0003#claude-prompt-runner
 
-# Manual. Runs one markdown prompt from prompts/ on an EAS agent job.
-#
-# An agent job runs Claude Code with the Claude connection on the EAS account
-# (expo.dev > account settings > Connections), so no token is needed. The agent
-# has no shell and no checkout; its tools are the Expo MCP tools (builds,
-# workflows, simulator sessions, sandboxes). The prompt file is read by a small
-# custom job first, because the agent cannot read files itself.
 on:
   workflow_dispatch:
     inputs:

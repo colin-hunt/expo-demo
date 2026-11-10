@@ -1,51 +1,7 @@
 name: Release
+# A store release, by hand: builds, TestFlight, App Store and Play drafts or review, tag, summary.
+# @ref LLP 0001#release-workflow
 
-# A store release, on demand. main-deploy ships JavaScript to production over
-# the air for as long as the native layer matches the store builds. When a
-# main run says "Production OTA paused", run this:
-#
-#   eas workflow:run .eas/workflows/release.yml
-#   eas workflow:run .eas/workflows/release.yml -F notes="What changed" -F major=true
-#   eas workflow:run .eas/workflows/release.yml -F replace_pending=true -F submit_for_review=true
-#
-# It always builds both platforms from the commit it runs on (main, unless
-# --ref says otherwise), with a version the pipeline works out: a new runtime
-# gets the next minor, the released runtime gets the next patch, and `major`
-# asks for the next major. Then:
-#
-#   iOS      build -> TestFlight (waits for App Store Connect processing)
-#            -> fastlane creates the App Store version -> EAS Metadata pushes
-#            the listing and What's New -> fastlane selects the build and
-#            submits for review
-#   Android  build -> eas submit (production track, draft) -> fastlane supply
-#            uploads the listing and the release notes and sets the release
-#            status, in one edit
-#   then     a GitHub release `vX.Y.Z` on the commit, as a record. Nothing
-#            triggers on the tag.
-#
-# `submit_for_review` is off by default: the App Store version is created with
-# its listing and the Play release stays a draft; the iOS build is selected
-# and submitted only when it is on. After this ships, merges to main OTA to
-# the new build again (same runtime), and nothing here needs to run until the
-# next native change.
-#
-# `replace_pending` is for the days between a release and Apple's review.
-# Work that lands meanwhile can ride the same version: the run reuses the
-# latest store version number with a higher build number, deliver cancels the
-# waiting submission (reject_if_possible) and submits the new build, and the
-# Play draft is replaced. The version job asks App Store Connect first, and a
-# version that already went live is never reused; the run then takes the
-# next number and says so in its summary.
-#
-# Each store's jobs depend only on their own platform, so one store's problem
-# does not block the other. Custom jobs run on macOS, where fastlane and Ruby
-# are on the image; `bundle install` pins the fastlane version (Gemfile).
-#
-# Needs, in the `production` EAS environment: EXPO_TOKEN; ASC_KEY_ID,
-# ASC_ISSUER_ID and ASC_API_KEY_P8 (file); GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
-# (file); GH_TOKEN with contents: write, and GITHUB_REPO. EAS Build and EAS
-# Submit keep using the credentials stored in EAS; the variables exist because
-# custom jobs cannot read those.
 on:
   workflow_dispatch:
     inputs:
@@ -70,7 +26,6 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
-    # Must match the production build profile's environment and inline env.
     environment: production
     env:
       APP_VARIANT: production
@@ -84,7 +39,6 @@ jobs:
     env:
       IOS_FINGERPRINT: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       ANDROID_FINGERPRINT: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
-      # A boolean expression in env fails validation; toJSON gives "true"/"false".
       MAJOR: ${{ toJSON(inputs.major) }}
       REPLACE_PENDING: ${{ toJSON(inputs.replace_pending) }}
       NOTES: ${{ inputs.notes || 'Bug fixes and improvements.' }}
@@ -106,9 +60,6 @@ jobs:
           set-output runtime_changed "$(node -p 'require("./version.json").runtime_changed')"
           set-output base_version "$(node -p 'require("./version.json").base_version')"
           set-output replaced_pending "$(node -p 'require("./version.json").replaced_pending')"
-
-  # --- Build. Always, even when a store build with this fingerprint exists: a
-  # new store version needs a new binary. Build numbers auto-increment in EAS.
 
   build_ios:
     name: Build iOS (production)
@@ -132,19 +83,12 @@ jobs:
       profile: production
       message: 'release v${{ needs.version.outputs.version }}'
 
-  # --- iOS ---
-  #
-  # testflight rather than submit: with a changelog set it waits for App Store
-  # Connect to finish processing the build, and the review step cannot select
-  # a build that is still processing.
-
   testflight_ios:
     name: Upload to TestFlight and wait for processing
     type: testflight
     needs: [build_ios]
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
-      # Submit profile, not a build profile — it supplies the ascAppId.
       profile: production
       changelog: ${{ inputs.notes || 'Bug fixes and improvements.' }}
 
@@ -177,12 +121,6 @@ jobs:
       - name: Select build ${{ env.BUILD_NUMBER }} and submit for review
         run: bundle exec fastlane ios submit_review version:"$VERSION" build:"$BUILD_NUMBER" submit:"$SUBMIT"
 
-  # --- Android ---
-  #
-  # eas.json's production submit profile has releaseStatus: draft, so the AAB
-  # lands on the production track without going live. supply then writes the
-  # listing and the notes and sets the status, one edit that Play reviews.
-
   submit_android:
     name: Upload to the Play production track (draft)
     type: submit
@@ -191,10 +129,6 @@ jobs:
       build_id: ${{ needs.build_android.outputs.build_id }}
       profile: production
 
-  # Google Play allows one open edit per app. main-deploy submits the same
-  # package to the internal track, so when both submit in the same minute one
-  # edit replaces the other and the first fails with "This edit has expired".
-  # Retry once after the other submission has had time to commit (#84).
   submit_android_retry:
     name: Retry the Play upload
     type: submit
@@ -226,8 +160,6 @@ jobs:
         run: bundle install --quiet
       - name: Release version code ${{ env.VERSION_CODE }} (${{ env.STATUS }})
         run: bundle exec fastlane android release version_code:"$VERSION_CODE" status:"$STATUS" notes:"$RELEASE_NOTES"
-
-  # --- Record ---
 
   tag:
     name: Tag v${{ needs.version.outputs.version }}

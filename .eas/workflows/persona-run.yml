@@ -1,15 +1,7 @@
 name: Persona run
+# One persona, called by persona-swarm.yml: a prompt job, then an EAS agent job.
+# @ref LLP 0003#persona-swarm
 
-# Called once per persona by persona-swarm.yml. Two jobs:
-#
-#   prompt  reads prompts/persona-test.md, the persona file, and the reference
-#           material the prompt's knowledge table allows, and hands them over
-#           as one prompt. The agent cannot read files, and a job's outputs
-#           together may not exceed 128 KiB, so one persona per job.
-#   drive   an EAS agent job: Claude Code with the Claude connection on the EAS
-#           account and the Expo MCP tools. It writes itself a brief as the
-#           persona, starts a simulator session with the build, drives it,
-#           stops the session, and writes the report in its reply.
 on:
   workflow_call:
     inputs:
@@ -73,7 +65,6 @@ jobs:
     params:
       agent_kind: claude-code
       prompt: ${{ needs.prompt.outputs.text }}
-      # Caps what the job may spend if the agent does not stop its session.
       limits:
         builds: 0
         simulator_minutes: ${{ inputs.max_minutes }}

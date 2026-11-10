@@ -1,26 +1,7 @@
 name: Persona swarm
+# By hand: five personas use the app at once, each on its own EAS Simulator session.
+# @ref LLP 0003#persona-swarm
 
-# Manual. Runs five personas through the app at once, each on its own EAS
-# Simulator session, driven by Claude Code, and writes one summary listing
-# every session so the recordings can be reviewed.
-#
-# The route to a build is the same as pr-preview-simulator.yml:
-#   a matching simulator build exists -> repack it with this commit's JS
-#   no matching build                 -> full simulator build (~15-20 minutes)
-# All five sessions install that one build.
-#
-# Each persona is a call to persona-run.yml: a job that reads
-# prompts/persona-test.md plus the persona file, then an EAS agent job (Claude
-# Code with the Claude connection on the EAS account and the Expo MCP tools,
-# no shell, no checkout) that writes itself a brief as the persona, starts a
-# simulator session with the build, drives it, stops the session, and writes
-# the friction report in its reply (the job log). The persona files are in
-# personas/.
-#
-# REQUIRES a Claude connection on the EAS account that owns the project.
-#
-# Run it:
-#   eas workflow:run .eas/workflows/persona-swarm.yml
 on:
   workflow_dispatch:
     inputs:
@@ -33,8 +14,6 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
-    # Must match the `environment` and inline `env` of the preview-simulator
-    # build profile, or the hashes will not line up with existing builds.
     environment: preview
     env:
       APP_VARIANT: preview
@@ -72,12 +51,6 @@ jobs:
       platform: ios
       profile: preview-simulator
       message: 'persona swarm'
-
-  # --- Five sessions, five personas, in parallel. ---
-  #
-  # `after` (not `needs`) because exactly one of repack/build runs; the `if`
-  # requires one of them to have succeeded. The `||` fallbacks keep every
-  # value non-empty.
 
   persona_first_timer:
     name: Persona first-timer
@@ -139,12 +112,6 @@ jobs:
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
-  # --- The review log. ---
-  #
-  # `after` all five so a failed or skipped persona still gets a row. Agent
-  # jobs have no outputs, so each row is the status of the persona's run; the
-  # report is in its agent job's log, and the session page keeps the full
-  # screen recording.
   sessions:
     name: Simulator sessions
     type: doc

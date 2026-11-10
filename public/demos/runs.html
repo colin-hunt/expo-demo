@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Demo Runs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="back"><a href="./index.html">← All demos</a></nav>
+  <header class="page">
+    <div class="eyebrow">Shown 2026-11-10</div>
+    <h1>The real runs</h1>
+    <p class="lede">Everything here ran on 2026-11-10 against this repository. Issue and PR titles start with <b>Demo:</b>.</p>
+  </header>
+
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">Factory</div><b>3 issues → 3 PRs</b><span>13 and 12 minute runs</span></div>
+    <div class="fact"><div class="eyebrow">Prove it</div><b>PASS</b><span>on the feature PR</span></div>
+    <div class="fact"><div class="eyebrow">Explore</div><b>5 targets</b><span>no compared screens changed</span></div>
+    <div class="fact"><div class="eyebrow">Release</div><b>v1.1.10</b><span>31 minutes, both stores as drafts</span></div>
+  </div>
+
+  <section class="card">
+    <h2>1. Factory: a bug, filed and fixed</h2>
+    <p><a href="https://github.com/colin-hunt/expo-demo/pull/132">PR #132</a> planted the bug: Friday to Sunday showed 2 days. <a href="https://github.com/colin-hunt/expo-demo/issues/133">Issue #133</a> reported it. <code>ready</code> → one run → <a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134</a> with the fix and the screenshots. 13 minutes, dev client reused.</p>
+    <div class="chips">
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/issues/133" target="_blank" rel="noopener">Issue #133</a>
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3cc-a3fe-70a2-b063-b4a420b8e47f" target="_blank" rel="noopener">Factory run</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3ce-c628-7461-a30b-de14027dc91e" target="_blank" rel="noopener">Simulator session</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/pull/134" target="_blank" rel="noopener">PR #134</a>
+    </div>
+    <p class="note">Same path earlier that night: <a href="https://github.com/colin-hunt/expo-demo/issues/128">issue #128</a> → <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c31a-6b4c-730c-abeb-d16850c344fb">run</a> · <a href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c31c-a523-7083-8c67-50e92ef1c425">session</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/129">PR #129</a>.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Factory: a feature, with a question on the way</h2>
+    <p><a href="https://github.com/colin-hunt/expo-demo/issues/135">Issue #135</a> asked for the trip length on the Trips list. Run 1 stopped with <span class="pill needs">needs-you</span>: the fix for #133 was not merged yet. One comment answered it. Run 2 opened <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> in 12 minutes, with a Maestro flow.</p>
+    <div class="chips">
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/issues/135" target="_blank" rel="noopener">Issue #135</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3db-45bd-7672-9a9d-e31295f340d7" target="_blank" rel="noopener">Run 1, needs-you</a>
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3e4-b30c-7d60-9ab8-65603582acb5" target="_blank" rel="noopener">Run 2, the PR</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3e6-db47-77dd-9d44-d37f8f4ab68e" target="_blank" rel="noopener">Simulator session</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/pull/136" target="_blank" rel="noopener">PR #136</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Prove it and Explore on the feature PR</h2>
+    <p><code>/prove-it</code> → <b>PASS</b>. The <code>explore</code> label → "No compared screens changed", because the row only differs for trips with dates and the seed data has none. Prove it makes its own data, so it is the review that shows this change.</p>
+    <div class="chips">
+      <a class="chip ink" href="https://cloin-expo-demo--pr-136-proof.expo.app" target="_blank" rel="noopener">Proof page</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3ef-eeec-74b5-93d2-9670f698f5e1" target="_blank" rel="noopener">Prove-it run</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/simulator-sessions/01a1c3f4-42af-7624-9ce9-1f3522e022e7" target="_blank" rel="noopener">Session recording</a>
+      <a class="chip" href="https://expo-demo-explore--j9teiqln31.expo.app/p/ekbejm74kie26mu7ptwegayknm4gpc5p?target=iphone" target="_blank" rel="noopener">Explore review</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/actions/runs/42762583043" target="_blank" rel="noopener">Explore action run</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Merge and store release</h2>
+    <p>Merging PR #136 ran main.yml: preview updated, production paused. The release ran by hand from the merge commit with <code>replace_pending</code>: <b>v1.1.10</b>, iOS build 33, Android build 24, both store drafts, tag on the merge commit. Merges to main now go over the air to this build.</p>
+    <div class="chips">
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6" target="_blank" rel="noopener">Merge run</a>
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a" target="_blank" rel="noopener">Release run</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/releases/tag/v1.1.10" target="_blank" rel="noopener">Tag v1.1.10</a>
+    </div>
+    <p class="note">An <a href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3c9-7fe0-73cc-9112-d61f477787e2">earlier release run</a> was green on a stale commit: <code>--ref main</code> resolves the local branch. Use a SHA or <code>origin/main</code>.</p>
+  </section>
+</div>
+</body>
+</html>

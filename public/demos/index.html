@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Demos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <div class="eyebrow">Baggins · colin-hunt/expo-demo</div>
+    <h1>The demos in this repository</h1>
+    <p class="lede">Baggins is a packing-list app. The repository around it is the demo: <b>how a change ships</b>, <b>how an issue becomes a pull request without a person</b>, and <b>what a reviewer can ask for</b>.</p>
+  </header>
+
+  <nav class="bento" aria-label="Demos">
+    <a class="tile hero" href="release.html">
+      <div class="eyebrow">Release pipeline</div>
+      <div><h2>Merging to main ships</h2></div>
+      <p>Every merge updates testers and, when it can, every store user. A store release is the one thing you start by hand.</p>
+      <div class="where"><span>main.yml · release.yml · LLP 0001</span><b>Open →</b></div>
+    </a>
+    <a class="tile hero" href="factory.html">
+      <div class="eyebrow">Software factory</div>
+      <div><h2>Three labels run the factory</h2></div>
+      <p>Add <code>ready</code> to an issue. An agent fixes it on a cloud simulator and opens a PR with proof.</p>
+      <div class="where"><span>work.yml · factory.yml · LLP 0002</span><b>Open →</b></div>
+    </a>
+    <a class="tile" href="factory-internals.html">
+      <div class="eyebrow">Factory internals</div>
+      <div><h2>What runs when you add <code>ready</code></h2></div>
+      <p>Six files, where the token is, how the labels move.</p>
+      <div class="where"><span>.eas/scripts/</span><b>Open →</b></div>
+    </a>
+    <a class="tile" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/pr-previews.yml" target="_blank" rel="noopener">
+      <div class="eyebrow">PR previews</div>
+      <div><h2>Every push gets installable previews</h2></div>
+      <p>iOS, Android and simulator. Links land on the PR.</p>
+      <div class="where"><span>pr-previews.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile" href="prove-it.html">
+      <div class="eyebrow">Prove it</div>
+      <div><h2>Comment <code>/prove-it</code>, an agent tests the PR</h2></div>
+      <p>Verdict, a screenshot per check, recording.</p>
+      <div class="where"><span>prove-it.yml</span><b>Open →</b></div>
+    </a>
+    <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/pr-preview-simulator.yml" target="_blank" rel="noopener">
+      <div class="eyebrow">Preview simulator</div>
+      <div><h2><code>/preview</code> on a PR</h2></div>
+      <p>The PR on an iOS simulator in your browser.</p>
+      <div class="where"><span>pr-preview-simulator.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile" href="https://github.com/colin-hunt/expo-demo/blob/main/README.md#persona-swarm" target="_blank" rel="noopener">
+      <div class="eyebrow">Persona swarm</div>
+      <div><h2>Five personas use the app at once</h2></div>
+      <p>Each on its own simulator, driven by Claude Code.</p>
+      <div class="where"><span>persona-swarm.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/testflight-feedback.yml" target="_blank" rel="noopener">
+      <div class="eyebrow">TestFlight to GitHub</div>
+      <div><h2>Feedback becomes an issue</h2></div>
+      <p>Screenshot or crash in, issue out.</p>
+      <div class="where"><span>testflight-feedback.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.eas/workflows/store-screenshots.yml" target="_blank" rel="noopener">
+      <div class="eyebrow">Store screenshots</div>
+      <div><h2>Captured, then uploaded to the store</h2></div>
+      <p>Every release does the same.</p>
+      <div class="where"><span>store-screenshots.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile one" href="https://github.com/colin-hunt/expo-demo/blob/main/.github/workflows/explore-review.yml" target="_blank" rel="noopener">
+      <div class="eyebrow">Explore review</div>
+      <div><h2>Label <code>explore</code>, get a visual review</h2></div>
+      <p>Changed screens, before and after.</p>
+      <div class="where"><span>explore-review.yml</span><b>GitHub ↗</b></div>
+    </a>
+    <a class="tile wide" href="runs.html">
+      <div class="eyebrow">Shown 2026-11-10</div>
+      <div><h2>The real runs</h2></div>
+      <p>Two bugs and a feature through the factory, Prove it and Explore on the feature PR, and a store release from its merge.</p>
+      <div class="where"><span>runs.html</span><b>Open →</b></div>
+    </a>
+  </nav>
+
+  <p class="note">These pages live in <code>public/demos/</code> and deploy with the website on every merge to <code>main</code>. The app is <a href="../">one level up</a>.</p>
+</div>
+</body>
+</html>

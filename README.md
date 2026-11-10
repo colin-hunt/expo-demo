@@ -30,6 +30,11 @@ Four tabs, each its own stack:
 | Tags | The tags that drive the suggestions, including implied tags |
 | Settings | Theme, JSON export and import, and the developer screens |
 
+On the web, `/demos/index.html` is a bento of the demos in this repository:
+the release pipeline, the software factory, and what a reviewer can ask for.
+The pages are plain HTML under `public/demos/` and deploy with the website on
+every merge; the rules of record stay in `llp/`.
+
 Source layout:
 
 ```

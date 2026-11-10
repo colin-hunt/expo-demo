@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Factory</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="back"><a href="./index.html">← All demos</a></nav>
+  <header class="page">
+    <div class="eyebrow">Software factory · LLP 0002</div>
+    <h1>Three labels run the factory</h1>
+    <p class="lede">Add <span class="pill ready">ready</span> to an issue. One agent reproduces the problem, makes the change, proves it on a cloud simulator, and opens a pull request that closes the issue. <b>No board, nothing to sync.</b></p>
+  </header>
+
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">You add</div><b><span class="pill ready">ready</span></b><span>the only command</span></div>
+    <div class="fact"><div class="eyebrow">The agent holds</div><b><span class="pill working">working</span></b><span>while a run owns the issue</span></div>
+    <div class="fact"><div class="eyebrow">The agent asks</div><b><span class="pill needs">needs-you</span></b><span>one question in the run comment</span></div>
+    <div class="fact"><div class="eyebrow">The result</div><b>A PR with proof</b><span>merge it and the issue closes</span></div>
+  </div>
+
+  <section class="card">
+    <h2>What you do</h2>
+    <ol class="steps">
+      <li><b>Start work</b><span>Add <code>ready</code> to an open issue. Within a minute it becomes <code>working</code> and one comment carries the run link.</span></li>
+      <li><b>Answer a question</b><span>On <code>needs-you</code>, reply on the issue and add <code>ready</code> again. The next run reads the whole thread.</span></li>
+      <li><b>Review the PR</b><span>It carries before-and-after screenshots. Merge it, or close it, say what to change on the issue, and add <code>ready</code>.</span></li>
+    </ol>
+    <p class="note">The agent never adds <code>ready</code> and never merges. Only collaborators can add labels. A filter on <code>label:needs-you</code> is your inbox.</p>
+  </section>
+
+  <section class="card">
+    <h2>Three flows</h2>
+    <div class="flows">
+      <div class="flow">
+        <h3><span class="n">1</span>Issue to PR</h3>
+        <div class="steps">
+          <span class="step you">you add ready</span><span class="arrow">→</span>
+          <span class="step"><span class="pill working">working</span></span><span class="arrow">→</span>
+          <span class="step">reproduce</span><span class="arrow">→</span>
+          <span class="step">change on a branch</span><span class="arrow">→</span>
+          <span class="step">replay, checks</span><span class="arrow">→</span>
+          <span class="step">PR that closes the issue</span><span class="arrow">→</span>
+          <span class="step you">you review</span>
+        </div>
+      </div>
+      <div class="flow">
+        <h3><span class="n">2</span>The agent needs you</h3>
+        <div class="steps">
+          <span class="step">cannot reproduce, diff too large, or a product decision</span><span class="arrow">→</span>
+          <span class="step"><span class="pill needs">needs-you</span></span><span class="arrow">→</span>
+          <span class="step you">you answer, add ready</span><span class="arrow">→</span>
+          <span class="step"><span class="pill working">working</span></span>
+        </div>
+        <p>One question per stop. Your answer is the next run's instruction.</p>
+      </div>
+      <div class="flow">
+        <h3><span class="n">3</span>You send a PR back</h3>
+        <div class="steps">
+          <span class="step you">close the PR</span><span class="arrow">→</span>
+          <span class="step you">comment on the issue</span><span class="arrow">→</span>
+          <span class="step you">add ready</span><span class="arrow">→</span>
+          <span class="step">starts over from main</span>
+        </div>
+        <p>Review comments on the PR are not read yet. Say it on the issue.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Rules</h2>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">One run per issue</div><p><code>ready</code> is consumed first. If <code>working</code> is already on, the new run stops.</p></div>
+      <div class="mini"><div class="eyebrow">Size limit</div><p>Bug: 5 files, 150 lines. Feature: 15 files, 600 lines. Tests, Maestro flows and lockfiles do not count. Over it, the agent asks.</p></div>
+      <div class="mini"><div class="eyebrow">Off limits</div><p>App config, native folders, CI, secrets. Dependencies are allowed.</p></div>
+      <div class="mini"><div class="eyebrow">Token stays in the shell</div><p>Claude Code edits code. The shell pushes only to <code>factory/issue-&lt;n&gt;</code>, opens the PR, swaps the labels.</p></div>
+      <div class="mini"><div class="eyebrow">One comment per run</div><p>Edited as the run goes: the run link, then the result.</p></div>
+      <div class="mini"><div class="eyebrow">Cost cap</div><p>One build only when no dev client matches, one simulator session, one Claude Code run.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The pieces</h2>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Doorbell</div><p><code>.github/workflows/factory.yml</code>. On <code>ready</code>, starts <code>work.yml</code> on EAS with the issue number.</p></div>
+      <div class="mini"><div class="eyebrow">Agent</div><p><code>work.yml</code>, <code>prompts/work.md</code>, <code>factory.mjs</code>. Dev client, cloud simulator, Claude Code, size limit, PR, labels.</p></div>
+      <div class="mini"><div class="eyebrow">Ship</div><p><code>main.yml</code>, <code>release.yml</code>. Unchanged. A merge publishes, as in LLP 0001.</p></div>
+    </div>
+    <div class="chips"><a class="chip" href="factory-internals.html">How a run moves through the files →</a></div>
+  </section>
+
+  <section class="card">
+    <h2>Real runs, 2026-11-10</h2>
+    <ul class="clean">
+      <li><b>Bug.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/133">#133 Trip length is one day short</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/134">PR #134</a>, merged. 13 minutes, dev client reused.</li>
+      <li><b>Feature with a question.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/135">#135 Show the trip length on the trip list</a>. Run 1 stopped with <span class="pill needs">needs-you</span>. One answer, <span class="pill ready">ready</span> again, run 2 opened <a href="https://github.com/colin-hunt/expo-demo/pull/136">PR #136</a> in 12 minutes.</li>
+      <li><b>Bug.</b> <a href="https://github.com/colin-hunt/expo-demo/issues/128">#128 Unpacked filter shows the wrong items</a> → <a href="https://github.com/colin-hunt/expo-demo/pull/129">PR #129</a>, merged.</li>
+    </ul>
+    <div class="chips">
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3cc-a3fe-70a2-b063-b4a420b8e47f" target="_blank" rel="noopener">Run for #133</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3db-45bd-7672-9a9d-e31295f340d7" target="_blank" rel="noopener">#135 run 1</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c3e4-b30c-7d60-9ab8-65603582acb5" target="_blank" rel="noopener">#135 run 2</a>
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c31a-6b4c-730c-abeb-d16850c344fb" target="_blank" rel="noopener">Run for #128</a>
+      <a class="chip" href="runs.html">All runs →</a>
+    </div>
+  </section>
+</div>
+</body>
+</html>

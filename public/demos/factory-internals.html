@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Factory Internals</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="back"><a href="./index.html">← All demos</a></nav>
+  <header class="page">
+    <div class="eyebrow">Factory internals · the scripts behind LLP 0002</div>
+    <h1>What runs when you add <span class="pill ready">ready</span></h1>
+    <p class="lede">Six files do the work: one GitHub Action, one EAS workflow, three shell scripts, one Node script and the prompt. <b>Where the token is, and how the labels move.</b></p>
+  </header>
+
+  <section class="card">
+    <h2>1. The run</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 960 310" role="img" aria-label="A ready label on GitHub starts work.yml on EAS. Its jobs run take, fingerprint, get build, build if needed, then work. The work job runs five steps: prepare, start the simulator, work.sh with Claude Code, stop the simulator, publish.sh. A rescue job runs after everything.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- GitHub Action -->
+        <rect class="box" x="16" y="52" width="150" height="54" rx="4"/>
+        <text x="91" y="74" text-anchor="middle" class="mono">factory.yml</text>
+        <text x="91" y="92" text-anchor="middle" class="small">GitHub Actions · on label</text>
+        <path class="edge" d="M166 79 H206" marker-end="url(#a1)"/>
+        <text x="186" y="70" text-anchor="middle" class="small">issue N</text>
+
+        <!-- work.yml frame -->
+        <rect class="frame" x="208" y="14" width="740" height="282" rx="6"/>
+        <text x="222" y="34" class="mono">work.yml · EAS Workflows</text>
+
+        <!-- jobs row -->
+        <rect class="box" x="226" y="52" width="104" height="54" rx="4"/>
+        <text x="278" y="74" text-anchor="middle" class="mono">take</text>
+        <text x="278" y="92" text-anchor="middle" class="small">factory.mjs take</text>
+
+        <path class="edge" d="M330 79 H366" marker-end="url(#a1)"/>
+        <text x="348" y="70" text-anchor="middle" class="small">go</text>
+
+        <rect class="box" x="368" y="52" width="104" height="54" rx="4"/>
+        <text x="420" y="74" text-anchor="middle" class="mono">fingerprint</text>
+        <text x="420" y="92" text-anchor="middle" class="small">dev variant</text>
+
+        <path class="edge" d="M472 79 H508" marker-end="url(#a1)"/>
+        <text x="490" y="70" text-anchor="middle" class="small">hash</text>
+
+        <rect class="box" x="510" y="52" width="104" height="54" rx="4"/>
+        <text x="562" y="74" text-anchor="middle" class="mono">get_build</text>
+        <text x="562" y="92" text-anchor="middle" class="small">match on hash</text>
+
+        <path class="edge" d="M614 79 H650" marker-end="url(#a1)"/>
+        <text x="632" y="70" text-anchor="middle" class="small">no match</text>
+
+        <rect class="box" x="652" y="52" width="104" height="54" rx="4" stroke-dasharray="4 3"/>
+        <text x="704" y="74" text-anchor="middle" class="mono">repack · build</text>
+        <text x="704" y="92" text-anchor="middle" class="small">repack the latest dev client; build only if none</text>
+
+        <path class="edge" d="M756 79 H792" marker-end="url(#a1)"/>
+        <text x="774" y="70" text-anchor="middle" class="small">build_id</text>
+        <!-- reuse path from get_build to work, under the build box -->
+        <path class="edge" d="M562 106 V124 H846 V108" marker-end="url(#a1)"/>
+        <text x="704" y="136" text-anchor="middle" class="small">build_id when a match exists</text>
+
+        <rect class="box" x="794" y="52" width="104" height="54" rx="4"/>
+        <text x="846" y="74" text-anchor="middle" class="mono">work</text>
+        <text x="846" y="92" text-anchor="middle" class="small">five steps ↓</text>
+
+        <!-- steps row -->
+        <rect class="frame" x="226" y="160" width="672" height="72" rx="4"/>
+        <text x="238" y="178" class="small">inside the work job</text>
+        <path class="edge" d="M846 106 V124"/>
+        <path class="edge" d="M846 148 V158" marker-end="url(#a1)"/>
+
+        <rect class="box" x="240" y="186" width="112" height="36" rx="4"/>
+        <text x="296" y="208" text-anchor="middle" class="mono">prepare.sh</text>
+        <path class="edge" d="M352 204 H374" marker-end="url(#a1)"/>
+
+        <rect class="box" x="376" y="186" width="136" height="36" rx="4"/>
+        <text x="444" y="208" text-anchor="middle" class="mono">start-simulator.sh</text>
+        <path class="edge" d="M512 204 H534" marker-end="url(#a1)"/>
+
+        <rect class="box" x="536" y="186" width="112" height="36" rx="4"/>
+        <text x="592" y="208" text-anchor="middle" class="mono">work.sh</text>
+        <path class="edge" d="M648 204 H670" marker-end="url(#a1)"/>
+
+        <rect class="box" x="672" y="186" width="80" height="36" rx="4"/>
+        <text x="712" y="208" text-anchor="middle" class="mono">stop</text>
+        <path class="edge" d="M752 204 H774" marker-end="url(#a1)"/>
+
+        <rect class="box" x="776" y="186" width="112" height="36" rx="4"/>
+        <text x="832" y="208" text-anchor="middle" class="mono">publish.sh</text>
+
+        <text x="296" y="246" text-anchor="middle" class="small">branch, issue.json, ids</text>
+        <text x="444" y="246" text-anchor="middle" class="small">session.txt</text>
+        <text x="592" y="246" text-anchor="middle" class="small">Metro + Claude Code</text>
+        <text x="832" y="246" text-anchor="middle" class="small">always runs</text>
+
+        <!-- rescue -->
+        <rect class="box" x="226" y="262" width="150" height="26" rx="4" stroke-dasharray="4 3"/>
+        <text x="301" y="279" text-anchor="middle" class="mono">rescue · after all jobs</text>
+        <text x="392" y="279" class="small">if the issue is still labeled working, it becomes needs-you</text>
+      </svg></div><figcaption>The Action only starts the workflow. The take job claims the issue before any build. Publish and rescue run even when Claude Code fails, so the labels never stay on working.</figcaption></figure>
+<div class="scroll">
+      <table>
+        <thead><tr><th>File</th><th>Called by</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>.github/workflows/factory.yml</code></td><td>GitHub, on <code>ready</code> added to an open issue</td><td>Checks out the default branch, installs, and runs <code>eas workflow:run work.yml -F issue=N</code>. Comments on the issue if that command fails. Holds the repo's <code>EXPO_TOKEN</code> secret and nothing else.</td></tr>
+          <tr><td><code>.eas/workflows/work.yml</code></td><td>EAS, from the Action or by hand</td><td>Eight jobs: take, fingerprint, get_build, get_any_build, repack, build, work, rescue. Each shell step is one line that calls a script. Uploads <code>out/</code> as an artifact.</td></tr>
+          <tr><td><code>.eas/scripts/factory.mjs</code></td><td>The take, work and rescue jobs, and publish.sh</td><td>Every GitHub write, as subcommands: <code>take</code>, <code>context</code>, <code>finish</code>, <code>rescue</code>, <code>open-pr</code>, <code>scope-guard</code>, <code>repo</code>, <code>field</code>. Label names live here.</td></tr>
+          <tr><td><code>.eas/scripts/prepare.sh</code></td><td>The work job, step 1</td><td>Creates the <code>factory/issue-N</code> branch, copies the scripts and the prompt to <code>/tmp/agent</code>, installs, writes the issue thread, the repo facts and the device ids into <code>out/</code>.</td></tr>
+          <tr><td><code>.eas/scripts/start-simulator.sh</code></td><td>The work job, step 2</td><td>Starts an agent-device EAS Simulator session with the dev client installed, polls until it is live, writes <code>session.txt</code> with the id and the expo.dev page. Shared with prove-it.yml.</td></tr>
+          <tr><td><code>.eas/scripts/work.sh</code></td><td>The work job, step 3</td><td>Starts Metro over a tunnel on the work branch, waits for the tunnel URL, then runs <code>claude -p</code> on the prompt with <code>GH_TOKEN</code> removed from its environment. A Claude failure is recorded, not propagated.</td></tr>
+          <tr><td><code>prompts/work.md</code></td><td>work.sh, as Claude Code's input</td><td>The agent's instructions: read the thread, show the problem on the device, change, relaunch, show the result, run the checks, write the output files.</td></tr>
+          <tr><td><code>.eas/scripts/publish.sh</code></td><td>The work job, step 5, always</td><td>Reads <code>result.json</code>, measures the diff, commits and pushes the work branch and a proof branch, opens the PR, then calls <code>finish</code> to swap the labels and edit the run comment.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Where the token is</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 900 300" role="img" aria-label="Shell scripts on the left hold the GitHub token and write and read files in the out folder. Claude Code on the right has no token; it reads the out folder, drives the simulator, and writes result files back into the out folder. A boundary line between them is labeled env minus GH_TOKEN.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- lanes -->
+        <rect class="frame" x="12" y="12" width="300" height="276" rx="6"/>
+        <text x="26" y="32" class="mono">shell · has GH_TOKEN</text>
+        <circle class="key" cx="226" cy="28" r="5"/>
+        <rect class="frame" x="588" y="12" width="300" height="276" rx="6"/>
+        <text x="602" y="32" class="mono">Claude Code · no token</text>
+
+        <!-- boundary -->
+        <line class="keyline" x1="450" y1="12" x2="450" y2="288" stroke-dasharray="6 4"/>
+        <text x="450" y="300" text-anchor="middle" class="mono keytext" style="font-size:10.5px">env -u GH_TOKEN</text>
+
+        <!-- shell boxes -->
+        <rect class="box" x="28" y="56" width="268" height="60" rx="4"/>
+        <text x="162" y="78" text-anchor="middle" class="mono">factory.mjs take · context</text>
+        <text x="162" y="96" text-anchor="middle" class="small">labels, run comment, the thread</text>
+        <circle class="key" cx="284" cy="68" r="4"/>
+
+        <rect class="box" x="28" y="136" width="268" height="60" rx="4"/>
+        <text x="162" y="158" text-anchor="middle" class="mono">start-simulator.sh</text>
+        <text x="162" y="176" text-anchor="middle" class="small">EXPO_TOKEN only</text>
+
+        <rect class="box" x="28" y="216" width="268" height="60" rx="4"/>
+        <text x="162" y="238" text-anchor="middle" class="mono">publish.sh → finish · open-pr</text>
+        <text x="162" y="256" text-anchor="middle" class="small">scope-guard, push, PR, labels</text>
+        <circle class="key" cx="284" cy="228" r="4"/>
+
+        <!-- out/ folder -->
+        <rect class="box" x="340" y="56" width="220" height="220" rx="4"/>
+        <text x="450" y="78" text-anchor="middle" class="mono">out/</text>
+        <text x="352" y="104" class="small">issue.json · ids.txt · session.txt</text>
+        <text x="352" y="120" class="small">comment-id.txt · run-url.txt</text>
+        <line x1="352" y1="134" x2="548" y2="134" stroke="var(--line)"/>
+        <text x="352" y="156" class="small">result.json · comment.md</text>
+        <text x="352" y="172" class="small">pr-title.txt · commit-msg.txt</text>
+        <text x="352" y="188" class="small">pr-body.md · proof/*.png</text>
+        <line x1="352" y1="202" x2="548" y2="202" stroke="var(--line)"/>
+        <text x="352" y="224" class="small">agent.log · metro.log</text>
+        <text x="352" y="240" class="small">rejected.patch (over the limit)</text>
+        <text x="352" y="262" class="small">uploaded as the run's artifact</text>
+
+        <!-- arrows shell -> out -->
+        <path class="edge" d="M296 86 H338" marker-end="url(#a2)"/>
+        <path class="edge" d="M296 166 H338" marker-end="url(#a2)"/>
+        <path class="edge" d="M338 246 H298" marker-end="url(#a2)"/>
+        <text x="317" y="258" text-anchor="middle" class="small">reads</text>
+
+        <!-- Claude box -->
+        <rect class="box" x="604" y="96" width="268" height="60" rx="4"/>
+        <text x="738" y="118" text-anchor="middle" class="mono">claude -p &lt; work.md</text>
+        <text x="738" y="136" text-anchor="middle" class="small">edits the working tree</text>
+
+        <rect class="box" x="604" y="200" width="268" height="60" rx="4"/>
+        <text x="738" y="222" text-anchor="middle" class="mono">Metro tunnel + EAS Simulator</text>
+        <text x="738" y="240" text-anchor="middle" class="small">the device, over the network</text>
+        <path class="edge" d="M738 156 V198" marker-end="url(#a2)"/>
+        <text x="748" y="182" class="small">drives, screenshots</text>
+
+        <!-- arrows out <-> Claude -->
+        <path class="edge" d="M560 112 H602" marker-end="url(#a2)"/>
+        <text x="581" y="104" text-anchor="middle" class="small">reads</text>
+        <path class="edge" d="M602 140 H562" marker-end="url(#a2)"/>
+        <text x="581" y="156" text-anchor="middle" class="small">writes</text>
+      </svg></div><figcaption>Only files in out/ cross the boundary. Claude Code gets the device, never the GitHub token. Blue dots mark where the token is used.</figcaption></figure>
+<div class="scroll">
+      <table>
+        <thead><tr><th>File in out/</th><th>Written by</th><th>Read by</th></tr></thead>
+        <tbody>
+          <tr><td><code>issue.json</code></td><td>factory.mjs <code>take</code> and <code>context</code></td><td>Claude Code: the issue, its labels, every comment</td></tr>
+          <tr><td><code>ids.txt</code>, <code>build-reused.txt</code></td><td>The prepare step</td><td>work.sh, for the bundle id, the scheme and the PR body</td></tr>
+          <tr><td><code>session.txt</code></td><td>start-simulator.sh</td><td>work.sh and publish.sh: session id and its expo.dev page</td></tr>
+          <tr><td><code>comment-id.txt</code>, <code>run-url.txt</code></td><td>The prepare step, from the take job's outputs</td><td>factory.mjs <code>finish</code>, to edit the one run comment</td></tr>
+          <tr><td><code>result.json</code></td><td>Claude Code; work.sh if Metro failed</td><td>publish.sh: <code>status</code> done, question or tooling, and <code>kind</code></td></tr>
+          <tr><td><code>pr-title.txt</code>, <code>commit-msg.txt</code>, <code>pr-body.md</code></td><td>Claude Code, on done</td><td>publish.sh: the commit and the PR</td></tr>
+          <tr><td><code>comment.md</code></td><td>Claude Code on question; publish.sh when over the limit</td><td>factory.mjs <code>finish</code>: the body of the run comment</td></tr>
+          <tr><td><code>proof/*.png</code></td><td>Claude Code, from the simulator</td><td>publish.sh: pushed to the proof branch, linked in the PR</td></tr>
+          <tr><td><code>rejected.patch</code></td><td>publish.sh, when the diff is over the limit</td><td>You, from the run's artifact</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. How the labels change</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 900 230" role="img" aria-label="An issue with no label becomes working when you add ready and the take command runs. From working, a done result leads to no label with a PR linked, and a question, a tooling failure or a rescue leads to needs-you. From needs-you, answering and adding ready returns to working. Merging the PR closes the issue.">
+        <defs>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <rect class="box" x="20" y="80" width="150" height="50" rx="25"/>
+        <text x="95" y="101" text-anchor="middle">new issue</text>
+        <text x="95" y="118" text-anchor="middle" class="small">no state label</text>
+
+        <path class="edge" d="M170 105 H318" marker-end="url(#a3)"/>
+        <text x="244" y="92" text-anchor="middle" class="small">you add ready</text>
+        <text x="244" y="124" text-anchor="middle" class="small mono">take: ready → working</text>
+
+        <rect x="320" y="80" width="150" height="50" rx="25" fill="var(--working)" stroke="currentColor" stroke-width="1.2"/>
+        <text x="395" y="101" text-anchor="middle" class="mono" fill="var(--working-fg)" style="fill:var(--working-fg)">working</text>
+        <text x="395" y="118" text-anchor="middle" class="small" style="fill:var(--working-fg)">a run owns it</text>
+
+        <path class="edge" d="M470 95 C 540 95, 560 40, 618 40" marker-end="url(#a3)"/>
+        <text x="544" y="48" text-anchor="middle" class="small mono">finish: done</text>
+
+        <rect class="box" x="620" y="16" width="170" height="50" rx="25"/>
+        <text x="705" y="37" text-anchor="middle">PR linked</text>
+        <text x="705" y="54" text-anchor="middle" class="small">no state label</text>
+        <path class="edge" d="M790 41 H838" marker-end="url(#a3)"/>
+        <text x="814" y="31" text-anchor="middle" class="small">you merge</text>
+        <text x="860" y="45" class="small">closed</text>
+
+        <path class="edge" d="M470 115 C 540 115, 560 170, 618 170" marker-end="url(#a3)"/>
+        <text x="544" y="150" text-anchor="middle" class="small mono">finish: question · tooling</text>
+        <text x="544" y="164" text-anchor="middle" class="small mono">rescue: run died</text>
+
+        <rect x="620" y="145" width="170" height="50" rx="25" fill="var(--needs)" stroke="currentColor" stroke-width="1.2"/>
+        <text x="705" y="166" text-anchor="middle" class="mono" style="fill:var(--needs-fg)">needs-you</text>
+        <text x="705" y="183" text-anchor="middle" class="small" style="fill:var(--needs-fg)">one question in the comment</text>
+
+        <path class="edge" d="M705 195 V212 H395 V132" marker-end="url(#a3)"/>
+        <text x="550" y="226" text-anchor="middle" class="small">you answer, add ready · take: needs-you off, working on</text>
+      </svg></div><figcaption>Every arrow is one subcommand of factory.mjs, or you. Review needs no label: GitHub shows the linked PR on the issue.</figcaption></figure>
+<div class="scroll">
+      <table>
+        <thead><tr><th>Subcommand</th><th>When</th><th>GitHub writes</th></tr></thead>
+        <tbody>
+          <tr><td><code>take</code></td><td>Take job, first thing</td><td>Remove <span class="pill ready">ready</span>. Stop if closed or already <span class="pill working">working</span>. Remove <span class="pill needs">needs-you</span>, add <span class="pill working">working</span>, post the run comment.</td></tr>
+          <tr><td><code>finish done</code></td><td>publish.sh, after the PR opened</td><td>Remove <span class="pill working">working</span>. Edit the comment: Review, run link, PR link.</td></tr>
+          <tr><td><code>finish question</code></td><td>publish.sh, when Claude asked or the diff was over the limit</td><td>Remove <span class="pill working">working</span>, add <span class="pill needs">needs-you</span>. Edit the comment with the one question.</td></tr>
+          <tr><td><code>finish tooling</code></td><td>publish.sh, when there was no usable result</td><td>Same labels as question. The comment points at the run log.</td></tr>
+          <tr><td><code>rescue</code></td><td>Rescue job, after every other job</td><td>Only if <span class="pill working">working</span> is still on: swap it for <span class="pill needs">needs-you</span> and post a comment.</td></tr>
+          <tr><td><code>open-pr</code></td><td>publish.sh, on done</td><td>Open the PR from <code>factory/issue-N</code> to the default branch, body starting with <code>Closes #N</code>.</td></tr>
+          <tr><td><code>scope-guard</code></td><td>publish.sh, before the commit</td><td>None. Reads the diff's numstat and prints why it is out of bounds, or nothing.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. What publish.sh refuses</h2>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Over the limit</div><p>5 files and 150 lines for a bug, 15 and 600 for a feature. Tests, Maestro flows and lockfiles do not count. The diff is saved as <code>rejected.patch</code>.</p></div>
+      <div class="mini"><div class="eyebrow">Forbidden paths</div><p>App config, <code>eas.json</code>, <code>metro.config.js</code>, <code>.eas/</code>, <code>.github/</code>, <code>ios/</code>, <code>android/</code>, <code>plugins/</code>, <code>.env</code>. Dependencies are allowed.</p></div>
+      <div class="mini"><div class="eyebrow">Deleted tests</div><p>Any removed test or Maestro file is reported the same way.</p></div>
+      <div class="mini"><div class="eyebrow">Pushing anywhere else</div><p>Only <code>factory/issue-N</code> and the proof branch, never with force.</p></div>
+    </div>
+    <p class="note">Source of record: <code>llp/0002-factory.explainer.md</code>.</p>
+  </section>
+</div>
+</body>
+</html>

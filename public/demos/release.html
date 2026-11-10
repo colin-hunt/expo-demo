@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baggins Release Pipeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="back"><a href="./index.html">← All demos</a></nav>
+  <header class="page">
+    <div class="eyebrow">Release pipeline · LLP 0001</div>
+    <h1>Merging to main ships</h1>
+    <p class="lede">Every merge updates the testers. When a store build can run the new JavaScript, it updates <b>every store user</b> too. A store release is the one thing you start by hand.</p>
+  </header>
+
+  <div class="facts">
+    <div class="fact"><div class="eyebrow">Every merge</div><b>Preview update</b><span>or new preview builds when native code changed</span></div>
+    <div class="fact"><div class="eyebrow">Every merge</div><b>Production update</b><span>or "paused" when a store release is needed</span></div>
+    <div class="fact"><div class="eyebrow">By hand</div><b>release.yml</b><span>builds, both stores, the tag</span></div>
+    <div class="fact"><div class="eyebrow">Nobody</div><b>picks a version</b><span>the pipeline works it out</span></div>
+  </div>
+
+  <section class="card">
+    <h2>1. What a merge does</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 960 330" role="img" aria-label="A merge to main runs main.yml. The fingerprint job checks whether native code changed. On the preview lane, an unchanged fingerprint sends an over-the-air update to the preview channel; a changed one builds and distributes to TestFlight and Play internal testing. On the production lane, an unchanged fingerprint sends an over-the-air update to all store users; a changed one posts Production OTA paused, which means you run a release. The website deploys on every merge.">
+        <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+
+        <rect class="box" x="16" y="130" width="120" height="50" rx="4"/>
+        <text x="76" y="151" text-anchor="middle">merge to main</text>
+        <text x="76" y="169" text-anchor="middle" class="small">push event</text>
+        <path class="edge auto" d="M136 155 H178" marker-end="url(#m1)"/>
+
+        <rect class="frame" x="180" y="14" width="764" height="302" rx="6"/>
+        <text x="194" y="34" class="mono">main.yml</text>
+
+        <rect class="box" x="200" y="130" width="130" height="50" rx="4"/>
+        <text x="265" y="151" text-anchor="middle" class="mono">fingerprint</text>
+        <text x="265" y="169" text-anchor="middle" class="small">did native code change?</text>
+
+        <!-- preview lane -->
+        <text x="356" y="58" class="small prevtext">PREVIEW LANE · every merge</text>
+        <path class="edge" d="M330 145 C 350 145, 340 80, 376 80" marker-end="url(#m1)"/>
+        <rect class="box" x="378" y="56" width="150" height="48" rx="4"/>
+        <text x="453" y="76" text-anchor="middle" class="mono">get-build</text>
+        <text x="453" y="94" text-anchor="middle" class="small">preview build with this hash?</text>
+
+        <path class="edge auto" d="M528 70 H574" marker-end="url(#m1)"/>
+        <text x="551" y="62" text-anchor="middle" class="small">yes</text>
+        <rect class="box" x="576" y="46" width="170" height="48" rx="4"/>
+        <text x="661" y="66" text-anchor="middle" class="mono">update · preview</text>
+        <text x="661" y="84" text-anchor="middle" class="small">JS over the air to testers</text>
+
+        <path class="edge" d="M528 92 H574" marker-end="url(#m1)"/>
+        <text x="551" y="112" text-anchor="middle" class="small">no</text>
+        <rect class="box" x="576" y="104" width="170" height="48" rx="4"/>
+        <text x="661" y="124" text-anchor="middle" class="mono">build · preview</text>
+        <text x="661" y="142" text-anchor="middle" class="small">iOS and Android, minor bump</text>
+        <path class="edge" d="M746 128 H792" marker-end="url(#m1)"/>
+        <rect class="box" x="794" y="104" width="136" height="48" rx="4"/>
+        <text x="862" y="124" text-anchor="middle">TestFlight</text>
+        <text x="862" y="142" text-anchor="middle">Play internal</text>
+
+        <!-- production lane -->
+        <text x="356" y="196" class="small prodtext">PRODUCTION LANE · every merge</text>
+        <path class="edge" d="M330 165 C 350 165, 340 228, 376 228" marker-end="url(#m1)"/>
+        <rect class="box" x="378" y="204" width="150" height="48" rx="4"/>
+        <text x="453" y="224" text-anchor="middle" class="mono">get-build</text>
+        <text x="453" y="242" text-anchor="middle" class="small">store build with this hash?</text>
+
+        <path class="edge auto" d="M528 218 H574" marker-end="url(#m1)"/>
+        <text x="551" y="210" text-anchor="middle" class="small">yes</text>
+        <rect class="box" x="576" y="194" width="170" height="48" rx="4"/>
+        <text x="661" y="214" text-anchor="middle" class="mono">update · production</text>
+        <text x="661" y="232" text-anchor="middle" class="small">all store users, 100%, patch bump</text>
+
+        <path class="edge paused" d="M528 240 H574" marker-end="url(#m1)"/>
+        <text x="551" y="260" text-anchor="middle" class="small">no</text>
+        <rect class="box paused" x="576" y="252" width="170" height="48" rx="4"/>
+        <text x="661" y="272" text-anchor="middle" class="mono pausedtext">Production OTA paused</text>
+        <text x="661" y="290" text-anchor="middle" class="small">a doc job, nothing ships</text>
+        <path class="edge paused" d="M746 276 H792" marker-end="url(#m1)"/>
+        <text x="862" y="272" text-anchor="middle" class="pausedtext">you run</text>
+        <text x="862" y="290" text-anchor="middle" class="mono pausedtext">release.yml</text>
+
+        <!-- web -->
+        <path class="edge auto" d="M265 180 V300 H376" marker-end="url(#m1)"/>
+        <rect class="box" x="378" y="284" width="150" height="26" rx="4"/>
+        <text x="453" y="301" text-anchor="middle" class="mono">deploy · web, always</text>
+      </svg></div><figcaption>Blue arrows are the path a merge takes with no one involved. The fingerprint is a hash of everything native.</figcaption></figure>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">Native code unchanged</div><p>Testers get an update on <code>preview</code>. Store users get an update on <code>production</code>, 100%, no staged rollout. You do nothing.</p></div>
+      <div class="mini"><div class="eyebrow">Native code changed</div><p>Testers get new builds on TestFlight and Play internal. Store users get nothing and the run says <b>Production OTA paused</b>. You run a release when ready.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. What a release does</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 960 250" role="img" aria-label="release.yml, started by hand: fingerprint, then version which bumps the minor number, then production builds for iOS and Android. iOS goes to TestFlight for processing and then an App Store version with listing, as a draft or submitted for review. Android goes to the Play production track as a draft and then gets its listing and release. When both succeed, the tag vX.Y.Z is created and a summary is posted.">
+        <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <rect class="frame" x="12" y="14" width="936" height="222" rx="6"/>
+        <text x="26" y="34" class="mono">release.yml · you start it · inputs: notes, major, submit_for_review, replace_pending</text>
+
+        <rect class="box" x="30" y="100" width="110" height="48" rx="4"/>
+        <text x="85" y="120" text-anchor="middle" class="mono">fingerprint</text>
+        <path class="edge" d="M140 124 H162" marker-end="url(#m2)"/>
+        <rect class="box" x="164" y="100" width="120" height="48" rx="4"/>
+        <text x="224" y="120" text-anchor="middle" class="mono">version</text>
+        <text x="224" y="138" text-anchor="middle" class="small">minor bump: 1.X.0</text>
+
+        <path class="edge" d="M284 116 C 300 116, 296 70, 318 70" marker-end="url(#m2)"/>
+        <rect class="box" x="320" y="46" width="130" height="48" rx="4"/>
+        <text x="385" y="66" text-anchor="middle" class="mono">build · iOS</text>
+        <text x="385" y="84" text-anchor="middle" class="small">production profile</text>
+        <path class="edge" d="M450 70 H472" marker-end="url(#m2)"/>
+        <rect class="box" x="474" y="46" width="130" height="48" rx="4"/>
+        <text x="539" y="66" text-anchor="middle" class="mono">testflight</text>
+        <text x="539" y="84" text-anchor="middle" class="small">upload, wait for processing</text>
+        <path class="edge" d="M604 70 H626" marker-end="url(#m2)"/>
+        <rect class="box" x="628" y="46" width="160" height="48" rx="4"/>
+        <text x="708" y="66" text-anchor="middle" class="mono">asc_release</text>
+        <text x="708" y="84" text-anchor="middle" class="small">App Store version, listing, review?</text>
+
+        <path class="edge" d="M284 132 C 300 132, 296 178, 318 178" marker-end="url(#m2)"/>
+        <rect class="box" x="320" y="154" width="130" height="48" rx="4"/>
+        <text x="385" y="174" text-anchor="middle" class="mono">build · Android</text>
+        <text x="385" y="192" text-anchor="middle" class="small">production profile</text>
+        <path class="edge" d="M450 178 H472" marker-end="url(#m2)"/>
+        <rect class="box" x="474" y="154" width="130" height="48" rx="4"/>
+        <text x="539" y="174" text-anchor="middle" class="mono">submit</text>
+        <text x="539" y="192" text-anchor="middle" class="small">Play production, draft, one retry</text>
+        <path class="edge" d="M604 178 H626" marker-end="url(#m2)"/>
+        <rect class="box" x="628" y="154" width="160" height="48" rx="4"/>
+        <text x="708" y="174" text-anchor="middle" class="mono">play_release</text>
+        <text x="708" y="192" text-anchor="middle" class="small">listing, notes, release?</text>
+
+        <path class="edge" d="M788 70 C 806 70, 806 124, 824 124" marker-end="url(#m2)"/>
+        <path class="edge" d="M788 178 C 806 178, 806 124, 824 124"/>
+        <rect class="box" x="826" y="100" width="108" height="48" rx="4"/>
+        <text x="880" y="120" text-anchor="middle" class="mono">tag</text>
+        <text x="880" y="138" text-anchor="middle" class="small">vX.Y.Z, both succeeded</text>
+        <text x="480" y="226" text-anchor="middle" class="small">summary · a doc job after everything, with the links and what is still a draft</text>
+      </svg></div><figcaption>Both stores are left as drafts by default. The workflow creates the tag; nobody pushes one by hand.</figcaption></figure>
+    <div class="cols">
+      <div class="mini"><div class="eyebrow">notes</div><p>"What's New" on both stores. Default: "Bug fixes and improvements."</p></div>
+      <div class="mini"><div class="eyebrow">major</div><p>Bump X.0.0 instead of the minor. Default off.</p></div>
+      <div class="mini"><div class="eyebrow">submit_for_review</div><p>Submit to App Store review and set the Play release live. Default off: drafts.</p></div>
+      <div class="mini"><div class="eyebrow">replace_pending</div><p>Reuse the pending store version, so this code replaces that submission. Default off.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. How versions move</h2>
+    <figure><div class="figwrap"><svg viewBox="0 0 960 200" role="img" aria-label="A timeline of versions. A release sets 1.4.0 and a new runtime. Three merges with unchanged native code publish 1.4.1, 1.4.2 and 1.4.3 over the air to the same runtime. A merge with native changes posts Production OTA paused; a release then sets 1.5.0 and a new runtime. A release branch release/1.4.x can still receive 1.4.4 as a hotfix to the users on the 1.4 runtime.">
+        <defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <text x="20" y="30" class="small">1.<tspan class="mono">X</tspan>.<tspan class="mono">Y</tspan> — X changes with the native runtime, Y with each production update to it</text>
+
+        <line class="edge prod" x1="40" y1="90" x2="560" y2="90" stroke-width="3"/>
+        <text x="300" y="78" text-anchor="middle" class="small prodtext">runtime A · one store build</text>
+        <line class="edge prod" x1="640" y1="90" x2="930" y2="90" stroke-width="3"/>
+        <text x="785" y="78" text-anchor="middle" class="small prodtext">runtime B · new store build</text>
+
+        <g>
+          <circle cx="60" cy="90" r="7" fill="var(--production)"/>
+          <text x="60" y="118" text-anchor="middle" class="mono">1.4.0</text>
+          <text x="60" y="134" text-anchor="middle" class="small">release</text>
+          <circle cx="200" cy="90" r="5" fill="var(--accent)"/>
+          <text x="200" y="118" text-anchor="middle" class="mono">1.4.1</text>
+          <text x="200" y="134" text-anchor="middle" class="small">merge, OTA</text>
+          <circle cx="340" cy="90" r="5" fill="var(--accent)"/>
+          <text x="340" y="118" text-anchor="middle" class="mono">1.4.2</text>
+          <text x="340" y="134" text-anchor="middle" class="small">merge, OTA</text>
+          <circle cx="480" cy="90" r="5" fill="var(--accent)"/>
+          <text x="480" y="118" text-anchor="middle" class="mono">1.4.3</text>
+          <text x="480" y="134" text-anchor="middle" class="small">merge, OTA</text>
+        </g>
+        <g>
+          <rect class="box paused" x="572" y="72" width="56" height="36" rx="4"/>
+          <text x="600" y="88" text-anchor="middle" class="small pausedtext">native</text>
+          <text x="600" y="101" text-anchor="middle" class="small pausedtext">merge</text>
+          <text x="600" y="134" text-anchor="middle" class="small">OTA paused</text>
+        </g>
+        <g>
+          <circle cx="660" cy="90" r="7" fill="var(--production)"/>
+          <text x="660" y="118" text-anchor="middle" class="mono">1.5.0</text>
+          <text x="660" y="134" text-anchor="middle" class="small">release</text>
+          <circle cx="800" cy="90" r="5" fill="var(--accent)"/>
+          <text x="800" y="118" text-anchor="middle" class="mono">1.5.1</text>
+          <text x="800" y="134" text-anchor="middle" class="small">merge, OTA</text>
+        </g>
+        <!-- hotfix branch -->
+        <path class="edge" d="M480 96 C 520 160, 560 170, 600 170" marker-end="url(#m3)"/>
+        <text x="650" y="174" class="mono">1.4.4</text>
+        <text x="700" y="174" class="small">hotfix on <tspan class="mono">release/1.4.x</tspan>, runtime A only</text>
+      </svg></div><figcaption>An update can only reach a build whose native code matches. That is why a native merge pauses production.</figcaption></figure>
+    <ul class="clean">
+      <li><b>Hotfix.</b> Fix on <code>main</code>, cherry-pick to <code>release/X.Y.x</code>. A push there goes over the air only to users of that version.</li>
+      <li><b>Rollback.</b> Republish the previous update with <code>eas update:republish</code>. No build, no store step.</li>
+      <li><b>Agents.</b> The factory never starts a release. Its PRs merge like anyone's, and the merge ships.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>4. The workflows</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>File</th><th>Trigger</th><th>Outcome</th></tr></thead>
+        <tbody>
+          <tr><td><code>main.yml</code></td><td>Push to <code>main</code></td><td>Preview update or builds. Production update or "paused". Web deploy.</td></tr>
+          <tr><td><code>release.yml</code></td><td>You, by hand</td><td>Production builds, TestFlight, store drafts or review, tag, summary.</td></tr>
+          <tr><td><code>hotfix.yml</code></td><td>Push to <code>release/*.x</code></td><td>Over-the-air fix to the users of that version.</td></tr>
+          <tr><td><code>pr-previews.yml</code></td><td>Push to a PR</td><td>Installable iOS, Android and simulator previews on the PR.</td></tr>
+          <tr><td><code>work.yml</code></td><td><code>ready</code> on an issue</td><td>The factory. One agent, one PR with proof.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Source of record: <code>llp/0001-release-pipeline.explainer.md</code>, rules confirmed 2026-10-28.</p>
+  </section>
+
+  <section class="card">
+    <h2>5. A real run, 2026-11-10</h2>
+    <p>PR #136 merged. The merge run paused production: the native fingerprint of <code>main</code> no longer matched the store build. The release ran from the merge commit with <code>replace_pending</code>. Every job green in 31 minutes. Version 1.1.10, both stores as drafts.</p>
+    <div class="chips">
+      <a class="chip" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-3fbe-7817-93e2-35f884a714d6" target="_blank" rel="noopener">Merge run</a>
+      <a class="chip ink" href="https://expo.dev/accounts/cloin/projects/expo-demo/workflows/01a1c56d-bf81-78f0-8c72-9cd4d50ec50a" target="_blank" rel="noopener">Release run</a>
+      <a class="chip" href="https://github.com/colin-hunt/expo-demo/releases/tag/v1.1.10" target="_blank" rel="noopener">Tag v1.1.10</a>
+      <a class="chip" href="runs.html">All runs →</a>
+    </div>
+    <p class="note">Earlier that night a full release run was green on a stale commit, because <code>--ref main</code> resolves the local branch. Its tag was deleted and this run replaced its drafts.</p>
+  </section>
+</div>
+</body>
+</html>

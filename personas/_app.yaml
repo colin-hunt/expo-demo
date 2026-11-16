@@ -1,0 +1,17 @@
+# What a persona may be told about this app. The only app-specific input.
+# briefed personas get `purpose`; expert personas get `purpose` and `vocabulary`.
+
+purpose: >-
+  A packing list app: tag your things and your trips, and it builds the
+  packing list.
+
+vocabulary: |
+  - Four tabs: Trips, Items, Tags, Settings.
+  - Trips: the trip list, then one trip's packing list: build, review, lock, pack.
+  - Items: everything you own that could be packed, with its tags, default
+    quantity, and an optional photo.
+  - Tags: the tags that drive the suggestions (beach, cold, work), including
+    implied tags. Tag each item once and each trip the same way; the trip's
+    list is built from the overlap.
+  - Settings: theme, and JSON export and import.
+  - Everything is stored on the phone. There is no account and no sync.

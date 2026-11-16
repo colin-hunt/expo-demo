@@ -26,7 +26,7 @@ How to build, run, and release the app is in [`README.md`](../README.md). Coding
 | UI system | `src/components/`, `src/components/ui/`, `src/constants/` | Theme, `@expo/ui` form rows, list screens. [observed] |
 | App variants and config | `app.config.ts`, `app.json`, `eas.json` | Three side-by-side builds chosen by `APP_VARIANT`; version from `APP_VERSION`. [observed] |
 | Release pipeline | `.eas/workflows/`, `.eas/scripts/`, `fastlane/`, `store/` | PR previews, merge-to-main shipping, store releases, hotfixes. See [LLP 0001](./0001-release-pipeline.explainer.md). |
-| Agent automation | `.eas/workflows/`, `prompts/`, `personas/`, `.eas/scripts/factory.mjs`, `.github/workflows/factory.yml` | One agent started by the `ready` label on an issue (`issue-to-pr.yml`, LLP 0002), `/prove-it` on pull requests, and the persona swarm. Described in `README.md`. [observed] |
+| Agent automation | `.eas/workflows/`, `prompts/`, `personas/`, `.eas/persona/`, `.eas/scripts/factory.mjs`, `.github/workflows/factory.yml` | One agent started by the `ready` label on an issue (`issue-to-pr.yml`, LLP 0002), `/prove-it` on pull requests, and the persona swarm. Described in `README.md`. [observed] |
 | Observability | `src/app/_layout.tsx` | `expo-observe` configuration. [observed] |
 
 ## Constraints

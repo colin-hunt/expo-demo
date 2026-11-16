@@ -132,7 +132,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS agent job |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
-| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
+| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs every persona in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
 | `issue-to-pr.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air

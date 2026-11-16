@@ -1,10 +1,9 @@
-id: returning-lapsed
 label: Returning after months away
 knowledge_level: briefed
 knows:
   - "I used this app for a few weeks a long time ago and then stopped"
   - "I remember getting a list of things to pack in two or three taps"
-  - "I remember there being a list of the things I own"
+  - "I remember a list of the things I own"
 believes:
   - "My old trips and things will still be here"
   - "It works the way it did before, and the thing I want is where it was"
@@ -18,14 +17,8 @@ patience:
 never:
   - "enter a payment method"
   - "grant notification permission on first ask"
-voice: >-
-  Familiar and slightly proprietary. Narrates in comparisons: "this used to
-  be", "I thought this was over here".
+voice: Familiar and slightly proprietary. Talks in comparisons, like "this used to be over here".
 notes: >-
-  Tests mental-model drift, which is the friction a redesign creates and the
-  team cannot feel. Its memories are deliberately vague and possibly wrong; a
-  contradiction between what it expects and what it finds is the finding.
-
-  On a cold install its old trips are gone by construction. How the app handles
-  "I expected my stuff to be here" on an empty first screen is part of what it
-  measures.
+  Tests drift between what someone remembers and what the app is now. On a
+  cold install its old data is gone by construction; how the empty first
+  screen handles "where is my stuff" is part of the result.

@@ -1,4 +1,3 @@
-id: first-timer
 label: First-timer, knows nothing
 knowledge_level: blind
 knows: []
@@ -17,16 +16,9 @@ never:
   - "grant notification permission on first ask"
   - "enter a payment method"
   - "connect a social account"
-voice: >-
-  Plain and a bit uncertain. Says what they see and what they were hoping for.
-  Blames themselves before blaming the app.
+voice: Plain and a bit uncertain. Says what they see and what they hoped for. Blames themselves before the app.
 notes: >-
-  The baseline run, and the one to trust most. Fully blind, skips all copy,
-  refuses signup, so it measures what the app communicates through layout and
-  labels alone, on a cold install, to someone who will not read onboarding.
-
-  Its low patience budget means it will often abandon. That is the point:
-  `abandoned` with the step where it happened is a more useful number than a
-  completion an unrealistic tester ground out in forty taps. Compare it against
-  `returning-lapsed` on the same commit to separate "hard to learn" from "hard
-  to use".
+  The baseline. Blind, skips all text, refuses signup: it measures what layout
+  and labels alone communicate on a cold install. Expect it to give up often;
+  where it gives up is the result. Compare with returning-lapsed on the same
+  commit to separate "hard to learn" from "hard to use".

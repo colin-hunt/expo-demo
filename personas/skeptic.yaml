@@ -1,4 +1,3 @@
-id: skeptic
 label: Privacy-cautious, reads everything
 knowledge_level: blind
 knows: []
@@ -19,18 +18,9 @@ never:
   - "grant camera, photo, location, or contacts permission without an on-screen reason for it"
   - "enter a payment method"
   - "accept terms without reading what is on the screen"
-voice: >-
-  Measured and quotes the app's own words back at it. Names precisely what it
-  objects to.
+voice: Measured. Quotes the app's own words back at it and names exactly what it objects to.
 notes: >-
-  The wall detector. Its refusal list is long and it reads every word, so it
-  finds two things nothing else does: the exact screen where a cautious person
-  leaves, and permission prompts that ask without explaining.
-
-  Note the conditional refusal. It will grant a permission when the screen
-  gives an on-screen reason. So a `wall` from this persona is not "it refused a
-  permission"; it is "the app asked without saying why, and there was no way
-  past". That distinction is the finding.
-
-  Being `reads` and `blind` at once also makes it the best judge of copy. Its
-  friction quotes are the closest thing here to a usability-test transcript.
+  Finds the screen where a cautious person leaves, and permission prompts that
+  ask without saying why. It grants a permission when the screen gives a
+  reason, so its `wall` means "asked without explaining, with no way past".
+  Its quotes are the best judge of the app's copy.

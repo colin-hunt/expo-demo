@@ -122,9 +122,18 @@ const retry = `Add the \`${LABELS.ready}\` label to try again.`;
 
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 
+// The agent runs next to the production credentials, so it reads only text
+// the repository owner wrote. Anyone can comment on a public issue.
+// @ref LLP 0002#owner-only — the agent reads only the owner's words
+const byOwner = (item) => item?.author_association === 'OWNER';
+
 async function writeContext(number, data, dir) {
   fs.mkdirSync(dir, { recursive: true });
-  const comments = await paginate(`/issues/${number}/comments`);
+  const all = await paginate(`/issues/${number}/comments`);
+  const comments = all.filter(byOwner);
+  if (comments.length < all.length) {
+    console.error(`#${number}: left out ${all.length - comments.length} comment(s) not written by the owner.`);
+  }
   fs.writeFileSync(
     `${dir}/issue.json`,
     JSON.stringify(
@@ -164,6 +173,8 @@ const commands = {
     // adding it again later starts a fresh run.
     await removeLabel(number, LABELS.ready);
     if (data.state !== 'open') return out({ proceed: false, number, reason: `#${number} is ${data.state}` });
+    // @ref LLP 0002#owner-only — a stranger's issue never reaches the agent
+    if (!byOwner(data)) return out({ proceed: false, number, reason: `#${number} was opened by ${data.user?.login}, not the owner` });
     // @ref LLP 0002#rules — one run per issue
     if (names(data).includes(LABELS.working)) return out({ proceed: false, number, reason: `#${number} is already ${LABELS.working}` });
 

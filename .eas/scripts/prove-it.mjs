@@ -10,18 +10,21 @@
 //
 //   node .eas/scripts/prove-it.mjs <command> [args...]
 //
-//   gate    <pr> <comment|dispatch>
-//                                 who asked, and may they? JSON {go, request, by}
+//   gate    <pr> <comment|dispatch> [command]
+//                                 who asked, and may they? JSON {go, request, by}.
+//                                 command defaults to /prove-it; /preview uses it too.
 //   context <pr> <dir>            write pr.json, files.json, pr.diff
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 const { GH_TOKEN, GITHUB_REPO } = process.env;
-const COMMAND = '/prove-it';
-// Comment authors who can spend simulator and build minutes. Anyone can
-// comment on a public PR; only these get a run.
-const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+// Only the repository owner may start a run from a comment. Anyone can
+// comment on a public PR, and these runs hold the production credentials.
+// OWNER is the account that owns the repo, so a fork of this example works
+// for its own owner, and a move to an organization fails closed.
+// @ref LLP 0003#owner-only — the one person who may start these runs
+const TRUSTED = new Set(['OWNER']);
 
 function fail(message) {
   console.error(message);
@@ -54,7 +57,7 @@ const commands = {
   // The trigger only says *a* comment starting with /prove-it was created. The
   // newest such comment is the one that fired this run; its author decides
   // whether it proceeds, and anything after the command is extra direction.
-  async gate(pr, mode) {
+  async gate(pr, mode, command = '/prove-it') {
     if (!/^\d+$/.test(pr ?? '')) return print({ go: false, reason: `not a PR number: ${pr}` });
     // A manual run was started by someone who can run this project's
     // workflows; there is no comment to check.
@@ -63,19 +66,26 @@ const commands = {
       return print({ go: true, by: 'a manual run', request });
     }
     const comments = await all(`/issues/${pr}/comments`);
-    const asked = comments.filter((c) => c.body.trimStart().startsWith(COMMAND)).at(-1);
-    if (!asked) return print({ go: false, reason: 'no /prove-it comment found' });
+    const asked = comments.filter((c) => c.body.trimStart().startsWith(command)).at(-1);
+    if (!asked) return print({ go: false, reason: `no ${command} comment found` });
     const by = asked.user.login;
     if (!TRUSTED.has(asked.author_association)) {
-      return print({ go: false, by, reason: `${by} is ${asked.author_association}, not a collaborator` });
+      return print({ go: false, by, reason: `${by} is ${asked.author_association}, not the owner` });
     }
-    const request = asked.body.trimStart().slice(COMMAND.length).trim();
+    const request = asked.body.trimStart().slice(command.length).trim();
     print({ go: true, by: `@${by}`, request });
   },
 
   async context(pr, dir) {
     fs.mkdirSync(dir, { recursive: true });
     const p = await gh(`/pulls/${pr}`);
+    // A manual run takes any PR number. A fork's PR carries a stranger's
+    // title, body and diff, which the agent would read next to the
+    // production credentials.
+    // @ref LLP 0003#owner-only — the agent reads only this repository's PRs
+    if (p.head?.repo?.full_name !== GITHUB_REPO) {
+      fail(`PR #${p.number} comes from ${p.head?.repo?.full_name ?? 'a deleted fork'}, not ${GITHUB_REPO}.`);
+    }
     const write = (name, data) => fs.writeFileSync(path.join(dir, name), data);
     write('pr.json', JSON.stringify({
       number: p.number,

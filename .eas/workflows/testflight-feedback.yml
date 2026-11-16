@@ -127,7 +127,6 @@ jobs:
             }
 
             const rows = [
-              ['Tester', feedback.testerEmail || feedback.testerName],
               ['Device', feedback.deviceModel],
               ['OS', feedback.osVersion],
               ['Build', feedback.buildVersion],

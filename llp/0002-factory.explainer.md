@@ -54,6 +54,15 @@ One agent handles bugs and features. The earlier design had a human gate between
 - Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never `package.json`, app config, `eas.json`, `.eas/`, `.github/`, native directories or a lockfile. Tests and Maestro flows do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
 - Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session capped at `max_minutes` (default 60), one Claude Code run. [observed]
 
+## Owner only
+
+The agent runs in the `production` environment, next to the store credentials, with no permission prompts. The repository is public, so anyone can open an issue or comment on one. The factory therefore acts only on the owner's words. [confirmed] (Colin Hunt, 2026-11-16)
+
+- `factory.yml` starts a run only when the owner adds `ready` to an issue the owner opened. `factory.mjs take` checks the issue author again, because a run can also be started by hand.
+- The context the agent reads, `issue.json`, keeps only comments whose `author_association` is `OWNER`. The rest are counted in the log and left out.
+- TestFlight issues are filed with the owner's `GH_TOKEN`, so they count as the owner's. The tester's comment in them reaches the agent, as it did before the repository was public; TestFlight testers are invited, not strangers. [inferred]
+- Why `OWNER` and not a list of logins is LLP 0003 §Owner only.
+
 ## The pieces
 
 | Piece | Where | What it does |

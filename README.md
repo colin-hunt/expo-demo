@@ -130,10 +130,10 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `store-screenshots.yml` | Manual dispatch | Replaces the App Store screenshots with `fastlane/screenshots`; `release.yml` does the same on every release |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS agent job |
-| `pr-preview-simulator.yml` | `/preview` comment on a PR | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
+| `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
-| `work.yml` | The `ready` label on an issue (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
+| `work.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
@@ -251,6 +251,10 @@ review shows on the issue through its "Closes" link, and the merge closes the
 issue. The agent never adds `ready` and never merges. The first target is a
 bug issue end to end.
 
+Only the repository owner drives it: a run starts only on an issue the owner
+opened, and the agent reads only the owner's comments. The agent holds the
+production credentials and the repository is public (LLP 0002 §Owner only).
+
 The labels, the environment variables and the rules are
 [LLP 0002](llp/0002-factory.explainer.md). The pieces in this repo:
 `.github/workflows/factory.yml` (label to run), `.eas/workflows/work.yml`,
@@ -276,8 +280,8 @@ then stops the session, collects its recording, timeline, and metrics, and
 deploys one page to `https://cloin-expo-demo--pr-<n>-proof.expo.app`. The PR gets a
 short comment from the Expo bot: the verdict (`PASS`, `FAIL`, or `INCONCLUSIVE`) and
 links to the page, the session's recording on expo.dev, and the run. A manual run
-(`-F pr=<n>`) posts no comment. Only owners, members, and
-collaborators can start a run, and the page is public. It uses the same
+(`-F pr=<n>`) posts no comment. Only the repository owner can start a run
+from a comment, and the page is public. It uses the same
 `production` variables as the issue agents.
 
 ## Data

@@ -13,7 +13,11 @@ permissions:
 jobs:
   start:
     name: Start work on #${{ github.event.issue.number }}
-    if: github.event.label.name == 'ready' && github.event.issue.state == 'open'
+    # Only the owner's label starts a run, and only on an issue the owner opened (LLP 0002#owner-only).
+    if: >-
+      github.event.label.name == 'ready' && github.event.issue.state == 'open' &&
+      github.event.sender.id == github.event.repository.owner.id &&
+      github.event.issue.user.id == github.event.repository.owner.id
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

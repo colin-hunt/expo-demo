@@ -23,6 +23,17 @@ The workflows a reviewer or a maintainer uses around a pull request and a TestFl
 - `github-comment` jobs post as the Expo bot, not as whoever owns `GH_TOKEN`. That job type cannot be pointed at a PR number, so a manual run posts nothing; its result is on the run. [observed]
 - A `pull_request_comment` trigger's `if` reads the comment body, so ordinary review comments create no run and spend no minutes. Only open, unmerged, non-fork PRs reach the trigger. A second command on the same PR supersedes the first through a concurrency group. [observed]
 
+## Owner only
+
+The repository is public, so anyone can comment on a pull request. The comment-started runs hold the `production` credentials: the App Store Connect key, the Play service account, `EXPO_TOKEN` on an account with no usage cap, and the Claude token. So only the repository owner may start one. [confirmed] (Colin Hunt, 2026-11-16: "I'm the only person who should ever be able to do it.")
+
+- The check is GitHub's `author_association == 'OWNER'`, not a list of logins. There is nothing to maintain, a renamed account still passes, a fork of this example works for its own owner, and a move to an organization fails closed. [confirmed] (Colin Hunt, 2026-11-16)
+- `/prove-it` and `/preview` share one gate, `.eas/scripts/prove-it.mjs gate <pr> comment <command>`. Every job that spends minutes waits on its `go`.
+- The agents keep the `production` credentials; a separate environment without the store keys was considered and declined. [confirmed] (Colin Hunt, 2026-11-16) What keeps them safe is what they read: Prove it reads only pull requests whose head is in this repository, so a manual run given a fork's PR number stops before the agent starts.
+- Pull requests from forks never start an EAS workflow, so a stranger's code never runs with these credentials. [observed] (EAS workflow syntax docs, 2026-11-16)
+- A manual run from expo.dev skips the comment check. Whoever can run workflows on the `cloin` account can start one, so that account's members are part of the same trust boundary. [inferred]
+- TestFlight issues show no tester email or name. They become public issues; the tester's comment and screenshot are kept, the person is left to App Store Connect. [confirmed] (Colin Hunt, 2026-11-16)
+
 ## PR previews
 
 `pr-previews.yml`, on every push to an open PR that changes app code. Three targets: Android device, iOS device, iOS simulator.
@@ -37,6 +48,7 @@ The workflows a reviewer or a maintainer uses around a pull request and a TestFl
 
 `pr-preview-simulator.yml`, on a `/preview` comment. The on-demand counterpart of PR previews: a browser URL running the PR's code on an iOS simulator hosted by EAS.
 
+- The same gate as Prove it runs first, in the `production` environment because that is where `GH_TOKEN` lives; only the owner's `/preview` gets a build (see Owner only).
 - An acknowledgement is posted at once, because a full build takes 15 to 20 minutes.
 - There is no pre-packaged job for EAS Simulator, so a custom job drives the CLI. `simulator:start --build-id` boots the device, installs the app and launches it in one call, and prints a web preview URL anyone with the link can drive. The session type is `web-preview-only`. A session bills until it stops, so it is capped rather than left running.
 - As of eas-cli 22.x the response is `{ id, deviceRunSessionUrl, remoteConfig: { previewUrl } }`. `simulator:*` is experimental, so the exact path is tried first and a search by key path is the fallback; matching on the path keeps `deviceRunSessionUrl`, the dashboard page, from being taken for the preview URL.
@@ -47,7 +59,7 @@ The workflows a reviewer or a maintainer uses around a pull request and a TestFl
 
 `prove-it.yml`, on a `/prove-it` comment or by hand with `-F pr=<n>`. Claude Code works through everything the PR changes on a cloud simulator and an evidence page is published. The agent's instructions are `prompts/prove-it.md`; every GitHub read is `.eas/scripts/prove-it.mjs`.
 
-- The gate job reads the comment author's role; only owners, members and collaborators get a run. A manual run is trusted: whoever can run workflows may spend the minutes. The text after the command is passed on as extra direction, base64-encoded so a multi-line request survives being a job output.
+- The gate job reads the comment author's role; only the owner gets a run (see Owner only). A manual run is trusted: whoever can run workflows may spend the minutes. The text after the command is passed on as extra direction, base64-encoded so a multi-line request survives being a job output.
 - The build is routed like `/preview`: repack on a fingerprint match, otherwise build.
 - Driving is budgeted at 22 minutes inside the prompt; the step's hard stop is inside the session's 40-minute cap. The evidence step stops the session through the evidence tool, which needs the session id from `.env.eas-simulator`, then collects the recording, the timeline and the metrics, builds the page and deploys it. The stop step after it is idempotent and runs always, because a session left running bills until its cap.
 - The page is built by [eas-simulator-evidence](https://github.com/jacobhammerle/eas-simulator-evidence) and hosted at `cloin-expo-demo--pr-<n>-proof.expo.app`, overwritten by the next run, public like any EAS Hosting alias. The PR comment is short on purpose: the verdict and the links. Job outputs are single-line, so the report values are one line each.

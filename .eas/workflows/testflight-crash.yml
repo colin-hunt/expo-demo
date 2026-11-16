@@ -103,7 +103,6 @@ jobs:
 
             const rows = [
               ['Exception', exceptionType(logText) && `\`${exceptionType(logText)}\``],
-              ['Tester', crash.testerEmail || crash.testerName],
               ['Device', crash.deviceModel],
               ['OS', crash.osVersion],
               ['Build', crash.buildVersion],

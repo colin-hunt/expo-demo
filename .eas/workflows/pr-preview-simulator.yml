@@ -13,9 +13,30 @@ concurrency:
   cancel_in_progress: true
 
 jobs:
+  # @ref LLP 0003#owner-only — anyone can comment on a public PR
+  gate:
+    name: Check who asked
+    type: custom
+    environment: production
+    env:
+      PR: ${{ github.event.pull_request.number || 'none' }}
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: eas/checkout
+      - name: Gate
+        id: gate
+        run: |
+          set -eo pipefail
+          node .eas/scripts/prove-it.mjs gate "$PR" comment /preview > gate.json
+          cat gate.json
+          set-output go "$(node -p 'JSON.parse(require("fs").readFileSync("gate.json", "utf8")).go')"
+
   ack:
     name: Acknowledge the command
     type: github-comment
+    needs: [gate]
+    if: ${{ needs.gate.outputs.go == 'true' }}
     params:
       payload: |
         🛠️ Building an iOS simulator preview for this PR — [follow along](${{ workflow.url }}).
@@ -25,6 +46,8 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
+    needs: [gate]
+    if: ${{ needs.gate.outputs.go == 'true' }}
     environment: preview
     env:
       APP_VARIANT: preview
@@ -163,8 +186,8 @@ jobs:
   comment_failed:
     name: Report a failed preview
     type: github-comment
-    after: [simulator]
-    if: ${{ after.simulator.status != 'success' }}
+    after: [gate, simulator]
+    if: ${{ after.gate.outputs.go == 'true' && after.simulator.status != 'success' }}
     params:
       payload: |
         ❌ Could not start a simulator preview for this PR.

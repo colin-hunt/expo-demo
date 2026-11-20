@@ -30,6 +30,7 @@ jobs:
       - uses: eas/checkout
       - id: take
         run: |
+          set -eo pipefail
           node .eas/scripts/factory.mjs take "$ISSUE" "$WORKFLOW_URL" out | tee take.json
           set-output go "$(node .eas/scripts/factory.mjs field take.json proceed)"
           set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"

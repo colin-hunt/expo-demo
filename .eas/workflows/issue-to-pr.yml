@@ -1,0 +1,127 @@
+name: Issue to PR
+# The factory's one agent. Started by the "ready" label on an issue
+# (.github/workflows/factory.yml) or by hand. Labels, rules and the reasons
+# behind each job are LLP 0002.
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        type: string
+        description: Issue number
+        required: true
+      max_minutes:
+        type: string
+        description: Cap on the simulator session, in minutes
+        default: '60'
+
+jobs:
+  take:
+    type: custom
+    environment: production
+    runs_on: linux-medium
+    env:
+      ISSUE: ${{ inputs.issue }}
+      WORKFLOW_URL: ${{ workflow.url }}
+    outputs:
+      issue: ${{ steps.take.outputs.issue }}
+      go: ${{ steps.take.outputs.go }}
+      kind: ${{ steps.take.outputs.kind }}
+      comment_id: ${{ steps.take.outputs.comment_id }}
+    steps:
+      - uses: eas/checkout
+      - id: take
+        run: |
+          set -eo pipefail
+          node .eas/scripts/factory.mjs take "$ISSUE" "$WORKFLOW_URL" out | tee take.json
+          set-output issue "$(node .eas/scripts/factory.mjs field take.json number)"
+          set-output go "$(node .eas/scripts/factory.mjs field take.json proceed)"
+          set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"
+          set-output comment_id "$(node .eas/scripts/factory.mjs field take.json commentId)"
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: take
+          path: take.json
+          ignore_error: true
+
+  # A dev client carries only the native layer, so one build serves every
+  # change until the fingerprint moves. When it moves, build: a repack keeps
+  # the old native layer, and Metro serves the JavaScript anyway.
+  fingerprint:
+    type: fingerprint
+    needs: [take]
+    if: ${{ needs.take.outputs.go == 'true' }}
+    environment: development
+    env:
+      APP_VARIANT: development
+
+  get_build:
+    type: get-build
+    needs: [fingerprint]
+    environment: development
+    params:
+      platform: ios
+      profile: development-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build:
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: development
+    params:
+      platform: ios
+      profile: development-simulator
+      message: 'factory dev client'
+
+  work:
+    type: custom
+    after: [take, get_build, build]
+    if: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
+    environment: production
+    runs_on: linux-medium
+    env:
+      ISSUE: ${{ after.take.outputs.issue }}
+      BRANCH: factory/issue-${{ after.take.outputs.issue }}
+      KIND_HINT: ${{ after.take.outputs.kind }}
+      COMMENT_ID: ${{ after.take.outputs.comment_id }}
+      MATCHED_BUILD: ${{ after.get_build.outputs.build_id }}
+      BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
+      MAX_MINUTES: ${{ inputs.max_minutes }}
+      WORKFLOW_URL: ${{ workflow.url }}
+      APP_VARIANT: development
+    steps:
+      - uses: eas/checkout
+      - run: set-env BASE_SHA "$(git rev-parse HEAD)" && bash .eas/scripts/prepare.sh
+      - run: bash /tmp/agent/start-simulator.sh "Issue $ISSUE" factory "$MAX_MINUTES"
+      - run: KIND="$KIND_HINT" bash /tmp/agent/work.sh
+      - if: ${{ always() }}
+        run: |
+          npx --yes eas-cli@latest simulator:stop --non-interactive || true
+          printf '# managed by eas-cli\n' > .env.eas-simulator
+      - if: ${{ always() }}
+        run: bash /tmp/agent/publish.sh
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: work
+          path: out/**/*
+          ignore_error: true
+
+  # A run that died holding the issue: working -> needs-you.
+  rescue:
+    type: custom
+    after: [take, fingerprint, get_build, build, work]
+    if: ${{ after.take.outputs.go == 'true' }}
+    environment: production
+    runs_on: linux-medium
+    env:
+      ISSUE: ${{ after.take.outputs.issue }}
+      WORKFLOW_URL: ${{ workflow.url }}
+    steps:
+      - uses: eas/checkout
+      - run: node .eas/scripts/factory.mjs rescue "$ISSUE" "$WORKFLOW_URL"

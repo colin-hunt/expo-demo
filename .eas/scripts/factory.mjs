@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The factory's hands: every GitHub write that work.yml makes. Claude Code
+// The factory's hands: every GitHub write that issue-to-pr.yml makes. Claude Code
 // never runs this and never holds the token.
 //
 //   resolve <issue>                        number or node id -> number, in this repo
@@ -253,15 +253,16 @@ const commands = {
     });
     const isTest = (f) => /(^|\/)__tests__\/|\.(test|spec)\.[jt]sx?$|^\.maestro\//.test(f);
     const isLock = (f) => /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(f);
-    // Dependencies, native and build config, CI and secrets.
+    // Native and build config, CI and secrets. Dependencies are allowed:
+    // package.json counts, the lockfile does not. @ref LLP 0002#rules
     const forbidden = (f) =>
-      /^(package\.json|app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env)/.test(f);
+      /^(app\.json|app\.config\.[jt]s|eas\.json|metro\.config\.js|\.github\/|\.eas\/|ios\/|android\/|plugins\/|\.env)/.test(f);
 
     const problems = [];
     if (!rows.length) problems.push('the agent reported a change but the tree has no changes');
-    const bad = rows.filter((r) => forbidden(r.file) || isLock(r.file)).map((r) => r.file);
+    const bad = rows.filter((r) => forbidden(r.file)).map((r) => r.file);
     if (bad.length) problems.push(`it touches ${bad.join(', ')}`);
-    const code = rows.filter((r) => !isTest(r.file));
+    const code = rows.filter((r) => !isTest(r.file) && !isLock(r.file));
     if (code.length > limit.files) problems.push(`it changes ${code.length} files (limit ${limit.files} for a ${kind})`);
     const lines = code.reduce((n, r) => n + r.add + r.del, 0);
     if (lines > limit.lines) problems.push(`it changes ${lines} lines (limit ${limit.lines} for a ${kind})`);

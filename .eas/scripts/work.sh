@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The agent step of work.yml: Metro over a tunnel on the working branch, then
+# The agent step of issue-to-pr.yml: Metro over a tunnel on the working branch, then
 # Claude Code on prompts/work.md against the live simulator session. Run from
 # the repository root with this run's tools copied to /tmp/agent.
 #

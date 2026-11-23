@@ -39,7 +39,7 @@ new issue ──(you add ready)──► working ──► PR open, no label ─
                                   └──► needs-you ──(you answer, add ready)──► working
 ```
 
-1. **Issue to PR.** You read a new issue and add `ready`. `.github/workflows/factory.yml` starts `work.yml`. The agent drops `ready`, adds `working`, posts one comment with the run link, reproduces the bug or walks to where the feature goes, makes the change on a branch from `main`, relaunches, replays, runs the checks, and opens a PR that closes the issue. `working` comes off and the comment is updated with the PR link. [confirmed] (Colin Hunt, 2026-11-09)
+1. **Issue to PR.** You read a new issue and add `ready`. `.github/workflows/factory.yml` starts `issue-to-pr.yml`. The agent drops `ready`, adds `working`, posts one comment with the run link, reproduces the bug or walks to where the feature goes, makes the change on a branch from `main`, relaunches, replays, runs the checks, and opens a PR that closes the issue. `working` comes off and the comment is updated with the PR link. [confirmed] (Colin Hunt, 2026-11-09)
 2. **The agent needs you.** It stops for one of three reasons: it cannot reproduce the report, the diff is over the size limit, or the issue leaves a product decision open. `working` becomes `needs-you` and the comment holds one question. You answer in a comment and add `ready`. The next run reads the whole thread, so your answer is its instruction. [confirmed] (Colin Hunt, 2026-11-09)
 3. **You send a PR back.** Close the PR without merging. Comment on the issue with what to change and add `ready`; the agent starts over from `main`. Review comments on the PR itself are not read in this version. [inferred]
 
@@ -51,8 +51,9 @@ One agent handles bugs and features. The earlier design had a human gate between
 - One run per issue. The agent consumes `ready` first, then checks for `working`: if present, the run stops and does nothing. [confirmed] (Colin Hunt, 2026-11-09)
 - One comment per run, edited as the run goes: run link, then result. [confirmed] (Colin Hunt, 2026-11-09)
 - The agent never merges. The merge is yours, and `main.yml` ships it (LLP 0001). [confirmed] (Colin Hunt, 2026-11-09)
-- Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never `package.json`, app config, `eas.json`, `.eas/`, `.github/`, native directories or a lockfile. Tests and Maestro flows do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
-- Cost cap per run: one dev-client build only when no build matches the fingerprint, one simulator session capped at `max_minutes` (default 60), one Claude Code run. [observed]
+- Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never app config, `eas.json`, `.eas/`, `.github/`, native directories. Tests, Maestro flows and lockfiles do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
+- Dependency changes are factory work. `package.json` counts toward the size limit like any file; the lockfile is not counted and not forbidden. Until 2026-11-10 both were forbidden; Colin: "i see no reason that can't be factory work". [confirmed] (Colin Hunt, 2026-11-10)
+- Cost cap per run: one simulator session capped at `max_minutes` (default 60), one Claude Code run, and for the dev client: reuse on a fingerprint match, otherwise a full build. No repack: a repack keeps the old native layer, and a dev client gets its JavaScript from Metro, so a repack saves nothing safely and hides native changes the agent may have made in `package.json`. [confirmed] (Colin Hunt, 2026-11-23, replacing the 2026-11-09 repack rule)
 
 ## Owner only
 
@@ -67,9 +68,13 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 | Piece | Where | What it does |
 |---|---|---|
-| Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run work.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
-| Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `work.sh`, `publish.sh`, `start-simulator.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
+| Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run issue-to-pr.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
+| Agent | `.eas/workflows/issue-to-pr.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
 | Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
+
+### Why the workflow file is thin
+
+`issue-to-pr.yml` names the jobs and the order; every shell step is one line that calls a script in `.eas/scripts/`. Comments in the workflow point here instead of repeating the reasons. Colin asked for workflow files a reader can take in at a glance, with the explanation in the LLP rather than in heredocs and comment blocks. [confirmed] (Colin Hunt, 2026-11-09)
 
 ### Why the token stays in the shell
 
@@ -79,9 +84,9 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 EAS Workflows trigger on pushes, pull requests, a pull request label, a schedule and manual dispatch. They have no trigger for an issue event, so nothing on EAS can see the `ready` label. [observed] (Expo docs, 2026-11-09)
 
-`.github/workflows/factory.yml` is therefore the one piece outside EAS. It is kept to the minimum that bridges the gap: one job, one command (`eas workflow:run work.yml`), no state, and it exits in about a minute. It does not wait for the work, hold a result, or write anything but a failure comment. Everything after the dispatch is an EAS run. [confirmed] (Colin Hunt, 2026-11-09)
+`.github/workflows/factory.yml` is therefore the one piece outside EAS. It is kept to the minimum that bridges the gap: one job, one command (`eas workflow:run issue-to-pr.yml`), no state, and it exits in about a minute. It does not wait for the work, hold a result, or write anything but a failure comment. Everything after the dispatch is an EAS run. [confirmed] (Colin Hunt, 2026-11-09)
 
-The Action is deleted the day EAS Workflows gain an issue trigger. The rest of the design does not change: `work.yml` already takes the issue number as its only required input. [confirmed] (Colin Hunt, 2026-11-09)
+The Action is deleted the day EAS Workflows gain an issue trigger. The rest of the design does not change: `issue-to-pr.yml` already takes the issue number as its only required input. [confirmed] (Colin Hunt, 2026-11-09)
 
 ## Configured on GitHub
 
@@ -95,7 +100,7 @@ Done once, by hand. This list is the record.
 | Variable | Where | Used by |
 |---|---|---|
 | `GH_TOKEN` | `production` | `factory.mjs`. Issues, pull requests and contents: read and write. |
-| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `work.yml`, as before. |
+| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `issue-to-pr.yml`, as before. |
 
 ## Open questions
 

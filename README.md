@@ -133,7 +133,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs the five personas in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
-| `work.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
+| `issue-to-pr.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
 update, native changed means a new build.
@@ -241,7 +241,7 @@ per run: one repack or build, five billed simulator sessions capped at
 ### The factory
 
 Work in this repo is driven by issues: bugs, improvements, new features. Put
-the `ready` label on an open issue and `work.yml` starts: Claude Code
+the `ready` label on an open issue and `issue-to-pr.yml` starts: Claude Code
 reproduces the bug or builds the feature on a dev client over Metro, proves it
 on an EAS Simulator session, and opens a PR that closes the issue. Three
 labels carry all the state. `ready` is the command and comes off when a run
@@ -257,12 +257,12 @@ production credentials and the repository is public (LLP 0002 §Owner only).
 
 The labels, the environment variables and the rules are
 [LLP 0002](llp/0002-factory.explainer.md). The pieces in this repo:
-`.github/workflows/factory.yml` (label to run), `.eas/workflows/work.yml`,
+`.github/workflows/factory.yml` (label to run), `.eas/workflows/issue-to-pr.yml`,
 `prompts/work.md`, and `.eas/scripts/factory.mjs`, which does every GitHub
 write so Claude Code never holds a token. A manual run works too:
 
 ```bash
-eas workflow:run .eas/workflows/work.yml -F issue=42
+eas workflow:run .eas/workflows/issue-to-pr.yml -F issue=42
 ```
 
 ### Prove it

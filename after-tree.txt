@@ -1,0 +1,29 @@
+Page: lol.cloin.expodemo.dev
+App: lol.cloin.expodemo.dev
+Snapshot: 25 visible nodes
+@e1 [application] "Baggins (Dev)"
+@e2 [navigation-bar] "New Trip"
+@e3 [button] "Cancel"
+@e4 [text] "New Trip"
+@e5 [button] "Create" [disabled]
+@e6 [collection]
+  [content below collection hidden]
+@e7 [cell] "Trip"
+@e8 [cell] "Name"
+@e9 [text-field] "Iceland Weekend" [editable]
+@e10 [cell] "Dates"
+@e11 [switch] "Add dates" [unchecked]
+@e12 [switch] "0" [unchecked]
+@e13 [cell] "Without dates, per-day items fall back to their fixed amount."
+@e14 [cell] "Tags"
+@e15 [cell]
+@e16 [button] "Air Travel"
+@e17 [button] "Beach"
+@e18 [button] "Business Trip"
+@e19 [button] "Camping"
+@e20 [button] "Casual"
+@e21 [button] "City"
+@e22 [button] "Cold Weather"
+@e23 [button] "Cycling"
+@e24 [text-field] "Type to add tag…" [editable]
+@e25 [cell] "The packing list is built from these."

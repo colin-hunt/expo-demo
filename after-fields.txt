@@ -1,0 +1,2 @@
+{'role': 'UITextField', 'label': 'Name', 'value': 'Beach Weekend', 'placeholder': 'Iceland Weekend', 'kind': 'text-field'}
+{'role': 'RCTViewComponentView', 'label': 'Camping', 'selected': True, 'kind': 'button'}

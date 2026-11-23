@@ -1,0 +1,2 @@
+{'role': 'UITextField', 'value': 'Iceland Weekend', 'placeholder': 'Iceland Weekend', 'kind': 'text-field'}
+{'role': 'RCTUITextField', 'value': 'Type to add tag…', 'placeholder': 'Type to add tag…', 'kind': 'text-field'}

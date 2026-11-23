@@ -307,7 +307,7 @@ export function TextField({
         onChangeText={onChangeText}
         onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textFaint}
         multiline={multiline}
         numberOfLines={numberOfLines}
         keyboardType={keyboardType}

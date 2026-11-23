@@ -5,7 +5,7 @@ appId: ${APP_ID || "lol.cloin.expodemo.preview"}
 - launchApp:
     clearState: true
 - tapOn: "New Trip"
-- tapOn: "Iceland Weekend"
+- tapOn: "Trip name"
 - inputText: "Beach Weekend"
 - tapOn: "Add dates"
 - assertVisible: "3 days — per-day items scale to match."

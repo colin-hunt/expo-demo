@@ -1,4 +1,4 @@
-name: Work
+name: Issue to PR
 # The factory's one agent. Started by the "ready" label on an issue
 # (.github/workflows/factory.yml) or by hand. Labels, rules and the reasons
 # behind each job are LLP 0002.

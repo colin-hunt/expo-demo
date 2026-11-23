@@ -39,7 +39,7 @@ new issue ──(you add ready)──► working ──► PR open, no label ─
                                   └──► needs-you ──(you answer, add ready)──► working
 ```
 
-1. **Issue to PR.** You read a new issue and add `ready`. `.github/workflows/factory.yml` starts `work.yml`. The agent drops `ready`, adds `working`, posts one comment with the run link, reproduces the bug or walks to where the feature goes, makes the change on a branch from `main`, relaunches, replays, runs the checks, and opens a PR that closes the issue. `working` comes off and the comment is updated with the PR link. [confirmed] (Colin Hunt, 2026-11-09)
+1. **Issue to PR.** You read a new issue and add `ready`. `.github/workflows/factory.yml` starts `issue-to-pr.yml`. The agent drops `ready`, adds `working`, posts one comment with the run link, reproduces the bug or walks to where the feature goes, makes the change on a branch from `main`, relaunches, replays, runs the checks, and opens a PR that closes the issue. `working` comes off and the comment is updated with the PR link. [confirmed] (Colin Hunt, 2026-11-09)
 2. **The agent needs you.** It stops for one of three reasons: it cannot reproduce the report, the diff is over the size limit, or the issue leaves a product decision open. `working` becomes `needs-you` and the comment holds one question. You answer in a comment and add `ready`. The next run reads the whole thread, so your answer is its instruction. [confirmed] (Colin Hunt, 2026-11-09)
 3. **You send a PR back.** Close the PR without merging. Comment on the issue with what to change and add `ready`; the agent starts over from `main`. Review comments on the PR itself are not read in this version. [inferred]
 
@@ -68,13 +68,13 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 | Piece | Where | What it does |
 |---|---|---|
-| Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run work.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
-| Agent | `.eas/workflows/work.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
+| Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run issue-to-pr.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
+| Agent | `.eas/workflows/issue-to-pr.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
 | Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
 
 ### Why the workflow file is thin
 
-`work.yml` names the jobs and the order; every shell step is one line that calls a script in `.eas/scripts/`. Comments in the workflow point here instead of repeating the reasons. Colin asked for workflow files a reader can take in at a glance, with the explanation in the LLP rather than in heredocs and comment blocks. [confirmed] (Colin Hunt, 2026-11-09)
+`issue-to-pr.yml` names the jobs and the order; every shell step is one line that calls a script in `.eas/scripts/`. Comments in the workflow point here instead of repeating the reasons. Colin asked for workflow files a reader can take in at a glance, with the explanation in the LLP rather than in heredocs and comment blocks. [confirmed] (Colin Hunt, 2026-11-09)
 
 ### Why the token stays in the shell
 
@@ -84,9 +84,9 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 EAS Workflows trigger on pushes, pull requests, a pull request label, a schedule and manual dispatch. They have no trigger for an issue event, so nothing on EAS can see the `ready` label. [observed] (Expo docs, 2026-11-09)
 
-`.github/workflows/factory.yml` is therefore the one piece outside EAS. It is kept to the minimum that bridges the gap: one job, one command (`eas workflow:run work.yml`), no state, and it exits in about a minute. It does not wait for the work, hold a result, or write anything but a failure comment. Everything after the dispatch is an EAS run. [confirmed] (Colin Hunt, 2026-11-09)
+`.github/workflows/factory.yml` is therefore the one piece outside EAS. It is kept to the minimum that bridges the gap: one job, one command (`eas workflow:run issue-to-pr.yml`), no state, and it exits in about a minute. It does not wait for the work, hold a result, or write anything but a failure comment. Everything after the dispatch is an EAS run. [confirmed] (Colin Hunt, 2026-11-09)
 
-The Action is deleted the day EAS Workflows gain an issue trigger. The rest of the design does not change: `work.yml` already takes the issue number as its only required input. [confirmed] (Colin Hunt, 2026-11-09)
+The Action is deleted the day EAS Workflows gain an issue trigger. The rest of the design does not change: `issue-to-pr.yml` already takes the issue number as its only required input. [confirmed] (Colin Hunt, 2026-11-09)
 
 ## Configured on GitHub
 
@@ -100,7 +100,7 @@ Done once, by hand. This list is the record.
 | Variable | Where | Used by |
 |---|---|---|
 | `GH_TOKEN` | `production` | `factory.mjs`. Issues, pull requests and contents: read and write. |
-| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `work.yml`, as before. |
+| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `issue-to-pr.yml`, as before. |
 
 ## Open questions
 

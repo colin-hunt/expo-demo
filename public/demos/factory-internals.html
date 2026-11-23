@@ -18,7 +18,7 @@
 
   <section class="card">
     <h2>1. The run</h2>
-    <figure><div class="figwrap"><svg viewBox="0 0 960 310" role="img" aria-label="A ready label on GitHub starts work.yml on EAS. Its jobs run take, fingerprint, get build, build if needed, then work. The work job runs five steps: prepare, start the simulator, work.sh with Claude Code, stop the simulator, publish.sh. A rescue job runs after everything.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 310" role="img" aria-label="A ready label on GitHub starts issue-to-pr.yml on EAS. Its jobs run take, fingerprint, get build, build if needed, then work. The work job runs five steps: prepare, start the simulator, work.sh with Claude Code, stop the simulator, publish.sh. A rescue job runs after everything.">
         <defs>
           <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
         </defs>
@@ -29,9 +29,9 @@
         <path class="edge" d="M166 79 H206" marker-end="url(#a1)"/>
         <text x="186" y="70" text-anchor="middle" class="small">issue N</text>
 
-        <!-- work.yml frame -->
+        <!-- issue-to-pr.yml frame -->
         <rect class="frame" x="208" y="14" width="740" height="282" rx="6"/>
-        <text x="222" y="34" class="mono">work.yml · EAS Workflows</text>
+        <text x="222" y="34" class="mono">issue-to-pr.yml · EAS Workflows</text>
 
         <!-- jobs row -->
         <rect class="box" x="226" y="52" width="104" height="54" rx="4"/>
@@ -108,8 +108,8 @@
       <table>
         <thead><tr><th>File</th><th>Called by</th><th>What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>.github/workflows/factory.yml</code></td><td>GitHub, on <code>ready</code> added to an open issue</td><td>Checks out the default branch, installs, and runs <code>eas workflow:run work.yml -F issue=N</code>. Comments on the issue if that command fails. Holds the repo's <code>EXPO_TOKEN</code> secret and nothing else.</td></tr>
-          <tr><td><code>.eas/workflows/work.yml</code></td><td>EAS, from the Action or by hand</td><td>Eight jobs: take, fingerprint, get_build, get_any_build, repack, build, work, rescue. Each shell step is one line that calls a script. Uploads <code>out/</code> as an artifact.</td></tr>
+          <tr><td><code>.github/workflows/factory.yml</code></td><td>GitHub, on <code>ready</code> added to an open issue</td><td>Checks out the default branch, installs, and runs <code>eas workflow:run issue-to-pr.yml -F issue=N</code>. Comments on the issue if that command fails. Holds the repo's <code>EXPO_TOKEN</code> secret and nothing else.</td></tr>
+          <tr><td><code>.eas/workflows/issue-to-pr.yml</code></td><td>EAS, from the Action or by hand</td><td>Six jobs: take, fingerprint, get_build, build, work, rescue. Each shell step is one line that calls a script. Uploads <code>out/</code> as an artifact.</td></tr>
           <tr><td><code>.eas/scripts/factory.mjs</code></td><td>The take, work and rescue jobs, and publish.sh</td><td>Every GitHub write, as subcommands: <code>take</code>, <code>context</code>, <code>finish</code>, <code>rescue</code>, <code>open-pr</code>, <code>scope-guard</code>, <code>repo</code>, <code>field</code>. Label names live here.</td></tr>
           <tr><td><code>.eas/scripts/prepare.sh</code></td><td>The work job, step 1</td><td>Creates the <code>factory/issue-N</code> branch, copies the scripts and the prompt to <code>/tmp/agent</code>, installs, writes the issue thread, the repo facts and the device ids into <code>out/</code>.</td></tr>
           <tr><td><code>.eas/scripts/start-simulator.sh</code></td><td>The work job, step 2</td><td>Starts an agent-device EAS Simulator session with the dev client installed, polls until it is live, writes <code>session.txt</code> with the id and the expo.dev page. Shared with prove-it.yml.</td></tr>

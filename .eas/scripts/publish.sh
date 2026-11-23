@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The last step of work.yml, run on every path. Reads the agent's
+# The last step of issue-to-pr.yml, run on every path. Reads the agent's
 # out/result.json, enforces the size limit on the real diff, and for a proven
 # change: commits, pushes the work branch and the proof branch, and opens the
 # PR. Then swaps the labels and finishes the run comment.

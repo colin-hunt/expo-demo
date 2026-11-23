@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The factory's hands: every GitHub write that work.yml makes. Claude Code
+// The factory's hands: every GitHub write that issue-to-pr.yml makes. Claude Code
 // never runs this and never holds the token.
 //
 //   resolve <issue>                        number or node id -> number, in this repo

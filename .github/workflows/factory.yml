@@ -1,5 +1,5 @@
 name: Factory
-# The factory's doorbell: the `ready` label on an open issue starts .eas/workflows/work.yml. EAS has no issue trigger.
+# The factory's doorbell: the `ready` label on an open issue starts .eas/workflows/issue-to-pr.yml. EAS has no issue trigger.
 # @ref LLP 0002#the-one-exception-the-github-action
 
 on:
@@ -31,20 +31,20 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
 
-      - name: Run work.yml
+      - name: Run issue-to-pr.yml
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ISSUE: ${{ github.event.issue.number }}
           REF: ${{ github.event.repository.default_branch }}
         run: |
           set -eo pipefail
-          npx --yes eas-cli@latest workflow:run .eas/workflows/work.yml \
+          npx --yes eas-cli@latest workflow:run .eas/workflows/issue-to-pr.yml \
             --ref "$REF" \
             -F issue="$ISSUE" \
             --non-interactive \
             --json > run.json
           URL="$(node -e 'process.stdout.write(require("./run.json").url || "")')"
-          echo "work.yml for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "issue-to-pr.yml for #$ISSUE: $URL" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Say the dispatch failed
         if: ${{ failure() }}

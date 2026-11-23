@@ -25,7 +25,7 @@ test('a feature gets the wider limit', () => {
 });
 
 test('app config, CI and native are never allowed', () => {
-  for (const file of ['app.config.ts', 'eas.json', '.eas/workflows/work.yml', '.github/x.yml', 'ios/Podfile']) {
+  for (const file of ['app.config.ts', 'eas.json', '.eas/workflows/issue-to-pr.yml', '.github/x.yml', 'ios/Podfile']) {
     assert.match(guard('Feature', `1\t0\t${file}\n`), /touches/, file);
   }
 });

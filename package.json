@@ -53,7 +53,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test .eas/scripts/*.test.mjs"
+    "test": "node --test .eas/scripts/*.test.mjs .eas/persona/*.test.mjs"
   },
   "private": true
 }

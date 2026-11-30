@@ -1,0 +1,34 @@
+name: main-deploy-web
+# Every merge to main that changes what the web export reads deploys the website.
+# @ref LLP 0001#web-workflow
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - src/**
+      - assets/**
+      - public/**
+      - app.json
+      - app.config.ts
+      - metro.config.js
+      - tsconfig.json
+      - package.json
+      - package-lock.json
+      - .eas/workflows/main-deploy-web.yml
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  deploy_web:
+    name: Deploy the web build to production
+    type: deploy
+    environment: production
+    env:
+      APP_VARIANT: production
+      APP_VERSION: ${{ github.sha }}
+    params:
+      prod: true

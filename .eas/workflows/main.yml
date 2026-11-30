@@ -1,5 +1,5 @@
 name: main-deploy
-# Every merge to main ships: a preview update or preview builds, a simulator update or build, a production update or "paused", and the website.
+# Every merge to main ships: a preview update or preview builds, a simulator update or build, and a production update or "paused". The website deploys from main-deploy-web.yml.
 # @ref LLP 0001#merge-workflow
 
 on:
@@ -227,7 +227,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       base_version: ${{ steps.version.outputs.base_version }}
-      web_version: ${{ steps.version.outputs.web_version }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -239,7 +238,6 @@ jobs:
           cat version.json
           set-output version "$(node -p 'require("./version.json").version')"
           set-output base_version "$(node -p 'require("./version.json").base_version')"
-          set-output web_version "$(node -p 'require("./version.json").web_version')"
 
   publish_ios_production_update:
     name: Publish iOS update to all users
@@ -289,14 +287,3 @@ jobs:
         | Android | ${{ needs.get_android_production_build.outputs.build_id && 'matched, updated as ' || 'none — paused' }}${{ needs.get_android_production_build.outputs.build_id && needs.production_version.outputs.version || '' }} |
 
         Preview is unaffected: this run built or updated it.
-
-  deploy_web:
-    name: Deploy the web build to production
-    type: deploy
-    needs: [production_version]
-    environment: production
-    env:
-      APP_VARIANT: production
-      APP_VERSION: ${{ needs.production_version.outputs.web_version }}
-    params:
-      prod: true

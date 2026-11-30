@@ -25,7 +25,7 @@
 
   <section class="card">
     <h2>1. What a merge does</h2>
-    <figure><div class="figwrap"><svg viewBox="0 0 960 330" role="img" aria-label="A merge to main runs main.yml. The fingerprint job checks whether native code changed. On the preview lane, an unchanged fingerprint sends an over-the-air update to the preview channel; a changed one builds and distributes to TestFlight and Play internal testing. On the production lane, an unchanged fingerprint sends an over-the-air update to all store users; a changed one posts Production OTA paused, which means you run a release. The website deploys on every merge.">
+    <figure><div class="figwrap"><svg viewBox="0 0 960 330" role="img" aria-label="A merge to main runs main.yml. The fingerprint job checks whether native code changed. On the preview lane, an unchanged fingerprint sends an over-the-air update to the preview channel; a changed one builds and distributes to TestFlight and Play internal testing. On the production lane, an unchanged fingerprint sends an over-the-air update to all store users; a changed one posts Production OTA paused, which means you run a release. A separate workflow, main-deploy-web.yml, deploys the website when a merge changes it.">
         <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
 
         <rect class="box" x="16" y="130" width="120" height="50" rx="4"/>
@@ -87,8 +87,8 @@
 
         <!-- web -->
         <path class="edge auto" d="M265 180 V300 H376" marker-end="url(#m1)"/>
-        <rect class="box" x="378" y="284" width="150" height="26" rx="4"/>
-        <text x="453" y="301" text-anchor="middle" class="mono">deploy · web, always</text>
+        <rect class="box" x="368" y="284" width="170" height="26" rx="4"/>
+        <text x="453" y="301" text-anchor="middle" class="mono">deploy · web, on change</text>
       </svg></div><figcaption>Blue arrows are the path a merge takes with no one involved. The fingerprint is a hash of everything native.</figcaption></figure>
     <div class="cols">
       <div class="mini"><div class="eyebrow">Native code unchanged</div><p>Testers get an update on <code>preview</code>. Store users get an update on <code>production</code>, 100%, no staged rollout. You do nothing.</p></div>
@@ -208,7 +208,8 @@
       <table>
         <thead><tr><th>File</th><th>Trigger</th><th>Outcome</th></tr></thead>
         <tbody>
-          <tr><td><code>main.yml</code></td><td>Push to <code>main</code></td><td>Preview update or builds. Production update or "paused". Web deploy.</td></tr>
+          <tr><td><code>main.yml</code></td><td>Push to <code>main</code></td><td>Preview update or builds. Simulator update or build. Production update or "paused".</td></tr>
+          <tr><td><code>main-deploy-web.yml</code></td><td>Push to <code>main</code> that changes the website</td><td>Web deploy.</td></tr>
           <tr><td><code>release.yml</code></td><td>You, by hand</td><td>Production builds, TestFlight, store drafts or review, tag, summary.</td></tr>
           <tr><td><code>hotfix.yml</code></td><td>Push to <code>release/*.x</code></td><td>Over-the-air fix to the users of that version.</td></tr>
           <tr><td><code>pr-previews.yml</code></td><td>Push to a PR</td><td>Installable iOS, Android and simulator previews on the PR.</td></tr>

@@ -60,7 +60,7 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 ### Merge workflow
 
-`main.yml`. Two legs and the simulator of main, on every push to `main`.
+`main.yml`. Two legs, on every push to `main`.
 
 - It never builds a production binary. Only the release workflow does.
 - The `preview` build profile extends `production` and overrides only the channel. It produces the same bundle identifier, the same app config and so the same fingerprint as a release build. Testers run the binary that ships. The profile name exists so `get-build` can tell the TestFlight binary from a store release. Without it the production leg would match the binary the preview leg sent to TestFlight, decide a release was done, and publish an update nothing in the store could run.
@@ -108,7 +108,7 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 ### Simulator of main
 
-Part of `main.yml` since 2026-11-30, so each merge shows one workflow run. It was `main-simulator.yml` before. [confirmed] (Colin Hunt, 2026-11-30)
+`main-preview.yml`. Every push to `main`. It keeps an iOS simulator build for internal use that always runs `main`'s code, so anyone can pull it down and load `main`. [confirmed] (Colin Hunt, 2026-11-30) It was `main-simulator.yml` before 2026-11-30. [observed]
 
 - The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. Its own fingerprint job (`environment: preview`, `APP_VARIANT=preview`) finds the matching simulator build. The merge workflow's other updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
 - This is the build the `/preview` command repacks (LLP 0003), so a merge that changes native code saves the next `/preview` a full build.

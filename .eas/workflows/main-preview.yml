@@ -1,0 +1,54 @@
+name: main-preview
+# Every merge to main keeps an internal iOS simulator build that runs main's code, on the preview channel.
+# @ref LLP 0001#simulator-of-main
+
+on:
+  push:
+    branches: ['main']
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint_simulator:
+    name: Fingerprint (simulator)
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_ios_simulator_build:
+    name: Look for a matching iOS simulator build
+    type: get-build
+    needs: [fingerprint_simulator]
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint_simulator.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build_ios_simulator:
+    name: Build iOS simulator app (preview)
+    type: build
+    needs: [get_ios_simulator_build]
+    if: ${{ !needs.get_ios_simulator_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'preview-simulator · main ${{ github.sha }}'
+
+  publish_ios_simulator_update:
+    name: Publish simulator update to the preview channel
+    type: update
+    needs: [get_ios_simulator_build]
+    if: ${{ needs.get_ios_simulator_build.outputs.build_id }}
+    environment: preview
+    env:
+      APP_VARIANT: preview
+      APP_VERSION: ${{ needs.get_ios_simulator_build.outputs.app_version || '0.0.0' }}
+    params:
+      platform: ios
+      channel: preview
+      message: 'preview-simulator ${{ needs.get_ios_simulator_build.outputs.app_version }} · main ${{ github.sha }}'

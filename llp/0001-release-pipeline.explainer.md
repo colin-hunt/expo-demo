@@ -108,7 +108,7 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 ### Simulator of main
 
-`main-preview.yml`. Every push to `main`. It keeps an iOS simulator build for internal use that always runs `main`'s code, so anyone can pull it down and load `main`. [confirmed] (Colin Hunt, 2026-11-30) It was `main-simulator.yml` before 2026-11-30. [observed]
+`main-simulator-preview.yml`. Every push to `main`. It keeps an iOS simulator build for internal use that always runs `main`'s code, so anyone can pull it down and load `main`. [confirmed] (Colin Hunt, 2026-11-30) It was `main-simulator.yml` before 2026-11-30. [observed]
 
 - The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. Its own fingerprint job (`environment: preview`, `APP_VARIANT=preview`) finds the matching simulator build. The merge workflow's other updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
 - This is the build the `/preview` command repacks (LLP 0003), so a merge that changes native code saves the next `/preview` a full build.

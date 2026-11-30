@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   deploy_web:
-    name: Deploy the web build to production
+    name: Deploy web to production
     type: deploy
     environment: production
     env:

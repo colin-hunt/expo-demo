@@ -61,7 +61,7 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 - `factory.yml` starts a run only when the owner adds `ready` to an issue the owner opened. `factory.mjs take` checks the issue author again, because a run can also be started by hand.
 - The context the agent reads, `issue.json`, keeps only comments whose `author_association` is `OWNER`. The rest are counted in the log and left out.
-- TestFlight issues are filed with the owner's `GH_TOKEN`, so GitHub records them as the owner's, but their body is a tester's text. `factory.mjs` refuses any issue with a `testflight-*` label or the "Filed automatically by the `testflight-…`" footer, in `take` and again when it writes `issue.json`. To have the factory work on one, the owner opens a new issue in their own words. [observed] (security review, 2026-11-30)
+- TestFlight issues are filed with the owner's `GH_TOKEN`, so GitHub records them as the owner's, but their body is a tester's text. `factory.mjs` refuses any issue with a `testflight-*` label or the "Filed automatically by the `testflight-…`" footer, in `take` and again when it writes `issue.json`. To have the factory work on one, the owner opens a new issue in their own words. [observed] (PR #148, 2026-11-30)
 - Why `OWNER` and not a list of logins is LLP 0003 §Owner only.
 
 ## The pieces

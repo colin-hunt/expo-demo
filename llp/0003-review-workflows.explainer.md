@@ -25,10 +25,10 @@ The workflows a reviewer or a maintainer uses around a pull request and a TestFl
 
 ## Owner only
 
-The repository is public, so anyone can comment on a pull request. The comment-started runs hold the `production` credentials: the App Store Connect key, the Play service account, `EXPO_TOKEN` on an account with no usage cap, and the Claude token. So only the repository owner may start one. [confirmed] (Colin Hunt, 2026-11-16: "I'm the only person who should ever be able to do it.")
+The repository is public, so anyone can comment on a pull request. The comment-started runs use the `production` environment, so only the repository owner may start one. [confirmed] (Colin Hunt, 2026-11-16: "I'm the only person who should ever be able to do it.")
 
 - The check is GitHub's `author_association == 'OWNER'`, not a list of logins. There is nothing to maintain, a renamed account still passes, a fork of this example works for its own owner, and a move to an organization fails closed. [confirmed] (Colin Hunt, 2026-11-16)
-- `/prove-it` and `/preview` share one gate, `.eas/scripts/prove-it.mjs gate <pr> comment <command>`. Every job that spends minutes waits on its `go`.
+- `/prove-it` and `/preview` share one gate, `.eas/scripts/prove-it.mjs gate <pr> comment <command>`. Every job that spends minutes waits on its `go`. The gate reads only the comment that fired the run, by `github.event.comment.id`; with no id, or if that comment is gone, it says no. An older owner comment never stands in for a deleted one. [observed] (PR #148, 2026-11-30)
 - The agents keep the `production` credentials; a separate environment without the store keys was considered and declined. [confirmed] (Colin Hunt, 2026-11-16) What keeps them safe is what they read: Prove it reads only pull requests whose head is in this repository, so a manual run given a fork's PR number stops before the agent starts.
 - Pull requests from forks never start an EAS workflow, so a stranger's code never runs with these credentials. [observed] (EAS workflow syntax docs, 2026-11-16)
 - A manual run from expo.dev skips the comment check. Whoever can run workflows on the `cloin` account can start one, so that account's members are part of the same trust boundary. [inferred]

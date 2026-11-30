@@ -13,6 +13,7 @@
 //   gate    <pr> <comment|dispatch> [command]
 //                                 who asked, and may they? JSON {go, request, by}.
 //                                 command defaults to /prove-it; /preview uses it too.
+//                                 comment mode reads COMMENT_ID, the comment that fired the run.
 //   context <pr> <dir>            write pr.json, files.json, pr.diff
 
 import fs from 'node:fs';
@@ -54,9 +55,10 @@ async function all(route) {
 }
 
 const commands = {
-  // The trigger only says *a* comment starting with /prove-it was created. The
-  // newest such comment is the one that fired this run; its author decides
-  // whether it proceeds, and anything after the command is extra direction.
+  // Only the comment that fired this run counts: its author decides whether
+  // it proceeds, and anything after the command is extra direction. An older
+  // owner comment must not stand in for a stranger's deleted one.
+  // @ref LLP 0003#owner-only — the triggering comment, read by its id
   async gate(pr, mode, command = '/prove-it') {
     if (!/^\d+$/.test(pr ?? '')) return print({ go: false, reason: `not a PR number: ${pr}` });
     // A manual run was started by someone who can run this project's
@@ -65,9 +67,16 @@ const commands = {
       const request = process.env.REQUEST === 'none' ? '' : (process.env.REQUEST ?? '');
       return print({ go: true, by: 'a manual run', request });
     }
-    const comments = await all(`/issues/${pr}/comments`);
-    const asked = comments.filter((c) => c.body.trimStart().startsWith(command)).at(-1);
-    if (!asked) return print({ go: false, reason: `no ${command} comment found` });
+    const id = process.env.COMMENT_ID ?? '';
+    if (!/^\d+$/.test(id)) return print({ go: false, reason: `no triggering comment id: ${id || 'empty'}` });
+    let asked;
+    try {
+      asked = await gh(`/issues/comments/${id}`);
+    } catch (error) {
+      return print({ go: false, reason: `comment ${id} not readable: ${error.message}` });
+    }
+    if (!asked.issue_url?.endsWith(`/issues/${pr}`)) return print({ go: false, reason: `comment ${id} is not on #${pr}` });
+    if (!asked.body?.trimStart().startsWith(command)) return print({ go: false, reason: `comment ${id} does not start with ${command}` });
     const by = asked.user.login;
     if (!TRUSTED.has(asked.author_association)) {
       return print({ go: false, by, reason: `${by} is ${asked.author_association}, not the owner` });

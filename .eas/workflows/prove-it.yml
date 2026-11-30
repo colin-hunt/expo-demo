@@ -30,6 +30,7 @@ jobs:
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr || 'none' }}
       COMMENT: ${{ github.event.comment.body || 'none' }}
+      COMMENT_ID: ${{ github.event.comment.id || 'none' }}
       REQUEST: ${{ inputs.request || 'none' }}
     outputs:
       go: ${{ steps.gate.outputs.go }}

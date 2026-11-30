@@ -126,8 +126,13 @@ const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 // the repository owner wrote. Anyone can comment on a public issue.
 // @ref LLP 0002#owner-only — the agent reads only the owner's words
 const byOwner = (item) => item?.author_association === 'OWNER';
+// TestFlight issues are filed with the owner's token but hold a tester's text.
+// @ref LLP 0002#owner-only — tester text never reaches the agent
+const fromTestFlight = (data) =>
+  names(data).some((n) => n.startsWith('testflight-')) || /Filed automatically by the `testflight-/.test(data.body ?? '');
 
 async function writeContext(number, data, dir) {
+  if (fromTestFlight(data)) fail(`#${number} was filed from TestFlight; open an issue in your own words instead.`);
   fs.mkdirSync(dir, { recursive: true });
   const all = await paginate(`/issues/${number}/comments`);
   const comments = all.filter(byOwner);
@@ -175,6 +180,7 @@ const commands = {
     if (data.state !== 'open') return out({ proceed: false, number, reason: `#${number} is ${data.state}` });
     // @ref LLP 0002#owner-only — a stranger's issue never reaches the agent
     if (!byOwner(data)) return out({ proceed: false, number, reason: `#${number} was opened by ${data.user?.login}, not the owner` });
+    if (fromTestFlight(data)) return out({ proceed: false, number, reason: `#${number} was filed from TestFlight and holds a tester's text; open an issue in your own words` });
     // @ref LLP 0002#rules — one run per issue
     if (names(data).includes(LABELS.working)) return out({ proceed: false, number, reason: `#${number} is already ${LABELS.working}` });
 

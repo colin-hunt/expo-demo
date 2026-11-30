@@ -14,10 +14,12 @@ jobs:
     name: Read the prompt file
     outputs:
       text: ${{ steps.read.outputs.text }}
+    env:
+      PROMPT_FILE: ${{ inputs.prompt }}
     steps:
       - uses: eas/checkout
       - id: read
-        run: set-output text "$(cat '${{ inputs.prompt }}')"
+        run: set-output text "$(cat "$PROMPT_FILE")"
   claude:
     name: Claude Code
     type: agent

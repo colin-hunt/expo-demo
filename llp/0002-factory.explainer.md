@@ -61,7 +61,7 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 - `factory.yml` starts a run only when the owner adds `ready` to an issue the owner opened. `factory.mjs take` checks the issue author again, because a run can also be started by hand.
 - The context the agent reads, `issue.json`, keeps only comments whose `author_association` is `OWNER`. The rest are counted in the log and left out.
-- TestFlight issues are filed with the owner's `GH_TOKEN`, so they count as the owner's. The tester's comment in them reaches the agent, as it did before the repository was public; TestFlight testers are invited, not strangers. [inferred]
+- TestFlight issues are filed with the owner's `GH_TOKEN`, so GitHub records them as the owner's, but their body is a tester's text. `factory.mjs` refuses any issue with a `testflight-*` label or the "Filed automatically by the `testflight-…`" footer, in `take` and again when it writes `issue.json`. To have the factory work on one, the owner opens a new issue in their own words. [observed] (security review, 2026-11-30)
 - Why `OWNER` and not a list of logins is LLP 0003 §Owner only.
 
 ## The pieces
@@ -78,7 +78,7 @@ The agent runs in the `production` environment, next to the store credentials, w
 
 ### Why the token stays in the shell
 
-`GH_TOKEN` has contents write on the whole repository, and the repository is private on the Free plan, where branch protection is not available. A push to `main` starts `main.yml`, which publishes an update or starts a store release with nothing in between (LLP 0001). The issue body and every comment are the agent's instructions, and anyone who can file an issue writes them. So the shell owns the token: it pushes only to `factory/issue-<n>`, measures the diff itself, and opens the PR. Claude Code steers the code change and nothing else. [confirmed] (Colin Hunt, 2026-11-09)
+The issue body and every comment are the agent's instructions, and anyone who can file an issue writes them. So the shell owns `GH_TOKEN`: it pushes only to `factory/issue-<n>`, measures the diff itself, and opens the PR. Claude Code steers the code change and nothing else. [confirmed] (Colin Hunt, 2026-11-09)
 
 ### The one exception: the GitHub Action
 

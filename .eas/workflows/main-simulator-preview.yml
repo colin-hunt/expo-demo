@@ -12,14 +12,14 @@ concurrency:
 
 jobs:
   fingerprint:
-    name: Fingerprint the simulator app
+    name: Fingerprint
     type: fingerprint
     environment: preview
     env:
       APP_VARIANT: preview
 
   get_build:
-    name: Find a simulator build with this fingerprint
+    name: Find Build (iOS Sim)
     type: get-build
     needs: [fingerprint]
     params:
@@ -30,7 +30,7 @@ jobs:
       wait_for_in_progress: true
 
   build:
-    name: Build a new simulator app
+    name: Build (iOS Sim)
     type: build
     needs: [get_build]
     if: ${{ !needs.get_build.outputs.build_id }}
@@ -40,7 +40,7 @@ jobs:
       message: 'preview-simulator · main ${{ github.sha }}'
 
   publish_update:
-    name: Update the simulator app on preview
+    name: Update (preview)
     type: update
     needs: [get_build]
     if: ${{ needs.get_build.outputs.build_id }}

@@ -32,7 +32,7 @@ Merging to `main` ships. There is no manual step. Every merge does two things, s
 1. **Every merge updates preview.** If the native code is unchanged, the JavaScript goes over the air to the `preview` channel. If the native code changed, a new preview build goes to TestFlight and Play internal testing. [confirmed] (Colin Hunt, 2026-10-28)
 2. **Every merge updates production if it can, or says that it cannot.** If a store build can run the new JavaScript, it goes over the air on the `production` channel to all store users at once (100%, no staged rollout). If the native code changed, production gets nothing, and the run reports "Production OTA paused" to say that a store release is needed. [confirmed] (Colin Hunt, 2026-10-28)
 
-Also on every merge: the website deploys. A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28) Since 2026-11-30 the website deploys from its own workflow, `main-deploy-web.yml`, and only when a merge changes what the web export reads. [confirmed] (Colin Hunt, 2026-11-30)
+A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28) A merge that changes what the web export reads also deploys the website, from its own workflow, `main-deploy-web.yml`. [confirmed] (Colin Hunt, 2026-11-30)
 
 ## Releases
 
@@ -81,8 +81,8 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 `main-deploy-web.yml`. A push to `main` that changes a file the web export reads: `src/`, `assets/`, `public/`, `app.json`, `app.config.ts`, `metro.config.js`, `tsconfig.json`, `package.json` or `package-lock.json`. Markdown files never trigger it. [observed]
 
 - It is one `deploy` job: install, export and deploy to production. The web has no binary and no runtime, so it needs no fingerprint, no `get-build` and no version job. [confirmed] (Colin Hunt, 2026-11-30)
-- `APP_VERSION` is the commit SHA, so Settings on the web shows which commit is live. [observed]
-- A change to an environment variable in the `production` EAS environment does not trigger it. Run it by hand to deploy one. [observed]
+- It sets no `APP_VERSION`, so Settings on the web shows `app.json`'s `0.0.0`. The deployment in EAS names the commit. [observed]
+- A change to an environment variable in the `production` EAS environment does not trigger it, and a failed deploy stays failed until the next merge that changes a web file. In both cases run it by hand: `npx eas-cli workflow:run .eas/workflows/main-deploy-web.yml --ref main`. [observed]
 
 ### Release workflow
 

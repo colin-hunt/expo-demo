@@ -29,6 +29,5 @@ jobs:
     environment: production
     env:
       APP_VARIANT: production
-      APP_VERSION: ${{ github.sha }}
     params:
       prod: true

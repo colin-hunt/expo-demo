@@ -92,7 +92,7 @@ The repository is public, so anyone can comment on a pull request. The comment-s
 
 ## Store screenshots
 
-`store-screenshots.yml` by hand with `-F version=X.Y.Z`. Uploads `fastlane/screenshots/<locale>/*.jpg` to the App Store version that is still editable, replacing what is there. The files are 6.9-inch iPhone captures (1320 by 2868) taken on an EAS Simulator session; App Store Connect scales them for the smaller sizes. The release workflow runs the same lane on every release, so a new capture only needs a commit. Needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY_P8` in `production`, as the release does.
+`store-screenshots.yml` by hand with `-F version=X.Y.Z`. Uploads `fastlane/screenshots/<locale>/*.jpg` to the App Store version that is still editable, replacing what is there. The files are 6.9-inch iPhone captures (1320 by 2868) taken on an EAS Simulator session; App Store Connect scales them for the smaller sizes. `main-deploy-mobile.yml`'s Send for Review runs the same lane for every new binary, so a new capture only needs a commit (it reaches the store with the next native change). Needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY_P8` in `production`, as the release does.
 
 ## Claude prompt runner
 

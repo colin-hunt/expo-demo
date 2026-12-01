@@ -180,9 +180,9 @@ the binaries most users still run. Fix those from a release branch, cut
 lazily from the tag the first time it is needed and kept after that:
 
 ```bash
-git switch -c release/1.1.x v1.1.0   # once; later hotfixes start from the branch
+git switch -c release/1.2.x v1.2.0   # once; later hotfixes start from the branch
 git cherry-pick <fix landed on main>  # fix on main first, so the next binary has it
-git push -u origin release/1.1.x
+git push -u origin release/1.2.x
 ```
 
 `hotfix.yml` runs on every push to a branch named `release/<major>.<minor>.x`. A

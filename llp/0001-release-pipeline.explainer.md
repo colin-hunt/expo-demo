@@ -64,9 +64,10 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 `hotfix.yml`. Every push to a branch named `release/<major>.<minor>.x`. Feature branches under `release/` do not match.
 
-- The branch is created lazily, from the tag that "Tag Release" put on the binary's commit, when the first hotfix is needed: `git switch -c release/1.1.x v1.1.0`. Land the fix on `main` first, then cherry-pick it. The second hotfix starts from the branch, not the tag, so the first is never lost.
+- The branch is created lazily, from the tag that "Tag Release" put on the binary's commit, when the first hotfix is needed: `git switch -c release/1.2.x v1.2.0`. EAS reads workflow files from the pushed commit, so the tag must contain `hotfix.yml`: every tag from `v1.1.10` on does; an older one needs the file cherry-picked onto the branch first. [observed] Land the fix on `main` first, then cherry-pick it. The second hotfix starts from the branch, not the tag, so the first is never lost.
 - It is an over-the-air update and nothing else: no web, no build. The fingerprint of the branch commit finds the store builds for that runtime, and the JavaScript goes to them as the next patch on that runtime (1.1.2 to 1.1.3), whatever `main` is at. `app-version.mjs` counts patches per runtime, so the two lines never collide.
 - A native hotfix cannot go over the air. It ships from `main` as a new binary. The run's doc job says how to start a branch from a tag.
+- It matches store builds by fingerprint only. A tag made when only one platform shipped a binary can share its runtime with the other platform's older binary, which `main` still updates; a hotfix from that tag reaches both. [observed]
 - A branch whose native layer never shipped has nothing to hotfix. The run says "No store build matches this branch" in a doc job instead of failing silently.
 
 ### Main deploy (mobile) workflow

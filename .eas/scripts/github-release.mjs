@@ -10,8 +10,9 @@
 //
 //   node .eas/scripts/github-release.mjs <version> <sha> [notes-file]
 //
-// Idempotent: a release or tag that already exists for the version is
-// reported and left alone, so a re-run of the workflow never moves a tag.
+// Idempotent: a tag that already exists on this commit is left alone (and
+// gets its missing release); a tag on another commit fails the job, so a
+// re-run of an old run never moves a tag or hides a version clash.
 
 import fs from 'node:fs';
 
@@ -47,15 +48,17 @@ async function main() {
   const tag = `v${version}`;
   const notes = notesFile && fs.existsSync(notesFile) ? fs.readFileSync(notesFile, 'utf8').trim() : '';
 
-  const existingRelease = await gh('GET', `/releases/tags/${tag}`);
-  if (existingRelease) {
-    console.log(`${tag} already released: ${existingRelease.html_url}`);
-    return;
-  }
   const existingTag = await gh('GET', `/git/ref/tags/${tag}`);
   if (existingTag) {
-    console.log(`tag ${tag} already exists at ${existingTag.object.sha}; not moving it`);
-    return;
+    const tagged = existingTag.object.type === 'tag'
+      ? (await gh('GET', `/git/tags/${existingTag.object.sha}`)).object.sha
+      : existingTag.object.sha;
+    if (tagged !== sha) fail(`tag ${tag} already exists on ${tagged}, not on ${sha}; not moving it`);
+    const existingRelease = await gh('GET', `/releases/tags/${tag}`);
+    if (existingRelease) {
+      console.log(`${tag} already released: ${existingRelease.html_url}`);
+      return;
+    }
   }
 
   const release = await gh('POST', '/releases', {

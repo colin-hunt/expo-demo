@@ -112,6 +112,6 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 - The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. Its own fingerprint job (`environment: preview`, `APP_VARIANT=preview`) finds the matching simulator build. The merge workflow's other updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
 - This is the build the `/preview` command repacks (LLP 0003), so a merge that changes native code saves the next `/preview` a full build.
-- The simulator build carries no worked-out version label, so it needs no production fingerprint and no version job. [confirmed] (Colin Hunt, 2026-11-30) With no `APP_VERSION` it shows `app.json`'s `0.0.0`, and its updates carry the version of the build they land on. [observed]
+- The simulator build carries no worked-out version label, so it needs no production fingerprint and no version job. [confirmed] (Colin Hunt, 2026-11-30) Neither the build nor its updates set `APP_VERSION` or a `message`, so both show `app.json`'s `0.0.0` and EAS labels them with the commit message. [confirmed] (Colin Hunt, 2026-12-01)
 - `wait_for_in_progress` makes a merge that lands during a simulator build wait for it and update it, instead of starting a duplicate.
 

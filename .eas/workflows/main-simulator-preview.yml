@@ -37,7 +37,6 @@ jobs:
     params:
       platform: ios
       profile: preview-simulator
-      message: 'preview-simulator · main ${{ github.sha }}'
 
   publish_update:
     name: Update (preview)
@@ -47,8 +46,6 @@ jobs:
     environment: preview
     env:
       APP_VARIANT: preview
-      APP_VERSION: ${{ needs.get_build.outputs.app_version || '0.0.0' }}
     params:
       platform: ios
       channel: preview
-      message: 'preview-simulator ${{ needs.get_build.outputs.app_version }} · main ${{ github.sha }}'

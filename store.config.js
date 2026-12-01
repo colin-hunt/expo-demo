@@ -1,4 +1,4 @@
-// The App Store listing, in the EAS Metadata format. release.yml pushes it
+// The App Store listing, in the EAS Metadata format. main-deploy-mobile.yml pushes it
 // with `eas metadata:push` after the build is uploaded, between creating the
 // App Store version and submitting it. Only the fields present are written;
 // anything absent stays as App Store Connect has it.
@@ -8,7 +8,7 @@
 // age-rating answers, automatic release). Refresh it with the same command;
 // this file layers the per-release and repo-owned parts on top:
 //
-//   APP_VERSION    the App Store version to edit. release.yml sets it to the
+//   APP_VERSION    the App Store version to edit. main-deploy-mobile.yml sets it to the
 //                  version it just built. Unset, EAS Metadata edits the latest
 //                  version in App Store Connect.
 //   RELEASE_NOTES  the "What's New" text for that version.

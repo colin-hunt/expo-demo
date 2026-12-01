@@ -133,7 +133,7 @@ jobs:
           export EXPO_ASC_API_KEY_PATH="$ASC_API_KEY_P8" EXPO_ASC_KEY_ID="$ASC_KEY_ID" EXPO_ASC_ISSUER_ID="$ASC_ISSUER_ID"
           npx --yes eas-cli@latest metadata:push --profile production --non-interactive
       - name: Attach build ${{ env.BUILD_NUMBER }} and submit for review
-        run: bundle exec fastlane ios submit_review version:"$VERSION" build:"$BUILD_NUMBER" submit:true
+        run: bundle exec fastlane ios submit_review version:"$VERSION" build:"$BUILD_NUMBER"
 
   build_android_production:
     name: Build (Android production)
@@ -154,3 +154,19 @@ jobs:
     params:
       build_id: ${{ needs.build_android_production.outputs.build_id }}
       profile: production
+
+  tag_release:
+    name: Tag Release
+    type: custom
+    needs: [next_version]
+    after: [send_for_review, submit_play_production]
+    if: ${{ after.send_for_review.status == 'success' || after.submit_play_production.status == 'success' }}
+    environment: production
+    runs_on: linux-medium
+    env:
+      VERSION: ${{ needs.next_version.outputs.version }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: eas/checkout
+      - name: GitHub release v${{ env.VERSION }}
+        run: node .eas/scripts/github-release.mjs "$VERSION" "$SHA"

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// The record of a store release: a GitHub release named vX.Y.Z on the released
-// commit, which also creates the git tag. Run by the `tag` job of
-// release.yml after both stores accepted the release. Nothing triggers on the
-// tag; it is a bookmark for "what shipped as 1.5.0".
+// The record of a new store binary: a GitHub release named vX.Y.Z on the
+// commit it was built from, which also creates the git tag. Run by the "Tag
+// Release" job of main-deploy-mobile.yml after the binary was submitted.
+// Nothing triggers on the tag; it is a bookmark for "what shipped as 1.5.0",
+// and the starting point of a hotfix branch (`git switch -c release/1.5.x v1.5.0`).
 //
 // Needs GH_TOKEN (contents: write) and GITHUB_REPO from the job's EAS
 // environment. No dependencies: Node's own fetch.

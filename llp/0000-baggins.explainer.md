@@ -75,4 +75,4 @@ LLP was adopted on 2026-10-28 with `llp-adopt` (retrofit, with a maintainer inte
 | `src/components/ui/list-screen.tsx` (file header) | `// @ref LLP 0000#confirmed — user-data lists use LegendList` |
 | `src/db/queries/backup.ts` (`format` field) | `// @ref LLP 0000#observed-not-yet-confirmed-by-a-maintainer — packlist-backup is a compatibility key` |
 | `.eas/scripts/app-version.mjs` (file header) | `// @ref LLP 0001#versions — how the version is worked out` |
-| `.eas/workflows/main.yml` (header comment) | `# @ref LLP 0001#merge-to-main — every route a merge can take` |
+| `.eas/workflows/main-deploy-mobile.yml` (header comment) | `# @ref LLP 0001#main-deploy-mobile-workflow` |

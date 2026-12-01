@@ -106,13 +106,15 @@ jobs:
         No store build has this commit's native fingerprint on the platforms
         marked below, so there is nothing to update over the air there. Either
         the branch was cut from a commit that never shipped, or the fix
-        touched the native layer. Run **Release** from this branch to ship a
-        new binary:
+        touched the native layer. A hotfix branch must start from the tag of
+        a store binary (main-deploy-mobile tags each one `vX.Y.0`):
 
         ```
-        git switch ${{ github.ref_name }}
-        eas workflow:run .eas/workflows/release.yml -F notes="What changed"
+        git switch -c release/X.Y.x vX.Y.0
         ```
+
+        A native fix cannot go over the air: merge it to `main`, which builds
+        and submits a new binary.
 
         | Platform | Store build matching this commit's fingerprint |
         |---|---|

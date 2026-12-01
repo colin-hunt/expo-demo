@@ -27,9 +27,9 @@ See README.md for the layout and the EAS setup.
 | Target | Command |
 | --- | --- |
 | iOS simulator build (`preview-simulator`, `.preview` bundle ID) | `npx eas-cli update --channel preview --environment preview --platform ios --message "..."` |
-| TestFlight and Play internal builds (`preview` profile, which extends `production`) | `npx eas-cli update --channel preview --environment production --message "..."` |
+| TestFlight and Play internal builds made by the old `preview` profile (removed 2026-12-01) | `npx eas-cli update --channel preview --environment production --message "..."` |
 
-Both targets are on the `preview` channel. Each binary gets only the update whose runtime matches its own.
+Both targets are on the `preview` channel. Each binary gets only the update whose runtime matches its own. New store binaries come only from `main` (LLP 0001).
 
 ## Before calling it done
 

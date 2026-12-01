@@ -50,7 +50,7 @@ One agent handles bugs and features. The earlier design had a human gate between
 - Only `ready` starts a run. The agent never adds it. [confirmed] (Colin Hunt, 2026-11-09)
 - One run per issue. The agent consumes `ready` first, then checks for `working`: if present, the run stops and does nothing. [confirmed] (Colin Hunt, 2026-11-09)
 - One comment per run, edited as the run goes: run link, then result. [confirmed] (Colin Hunt, 2026-11-09)
-- The agent never merges. The merge is yours, and `main.yml` ships it (LLP 0001). [confirmed] (Colin Hunt, 2026-11-09)
+- The agent never merges. The merge is yours, and `main-deploy-mobile.yml` ships it (LLP 0001; `main.yml` until 2026-12-01). [confirmed] (Colin Hunt, 2026-11-09)
 - Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never app config, `eas.json`, `.eas/`, `.github/`, native directories. Tests, Maestro flows and lockfiles do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
 - Dependency changes are factory work. `package.json` counts toward the size limit like any file; the lockfile is not counted and not forbidden. Until 2026-11-10 both were forbidden; Colin: "i see no reason that can't be factory work". [confirmed] (Colin Hunt, 2026-11-10)
 - Cost cap per run: one simulator session capped at `max_minutes` (default 60), one Claude Code run, and for the dev client: reuse on a fingerprint match, otherwise a full build. No repack: a repack keeps the old native layer, and a dev client gets its JavaScript from Metro, so a repack saves nothing safely and hides native changes the agent may have made in `package.json`. [confirmed] (Colin Hunt, 2026-11-23, replacing the 2026-11-09 repack rule)
@@ -70,7 +70,7 @@ The agent runs in the `production` environment, next to the store credentials, w
 |---|---|---|
 | Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run issue-to-pr.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
 | Agent | `.eas/workflows/issue-to-pr.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
-| Ship | `main.yml`, `release.yml` | Unchanged. LLP 0001. |
+| Ship | `main-deploy-mobile.yml` | Unchanged by the factory. LLP 0001. |
 
 ### Why the workflow file is thin
 

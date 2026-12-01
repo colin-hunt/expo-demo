@@ -140,10 +140,11 @@ update, native changed means a new build.
 
 ### Releasing
 
-Merging to `main` ships to production on each platform, with no manual step
-(`main-deploy-mobile.yml`). If the newest store build has this commit's native
-fingerprint, the JavaScript goes over the air on `production` and keeps that
-build's version. If the native layer changed, the merge builds a new binary:
+Merging to `main` ships to production on both platforms together, with no
+manual step (`main-deploy-mobile.yml`). If the newest store build of each
+platform has this commit's native fingerprint, the JavaScript goes over the air
+on `production` and keeps those builds' version. If the native layer changed
+on either platform, the merge builds new binaries for both, at one version:
 
 - The version is the higher store version of the two platforms with the minor
   bumped, `1.4.x` → `1.5.0`. Nobody picks a version number, and nothing is

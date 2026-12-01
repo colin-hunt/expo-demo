@@ -1,30 +1,24 @@
 #!/usr/bin/env node
-// Works out the marketing version for a build or an update, from state that
-// lives in EAS. Nothing is committed back to the repo. The rules:
+// Works out the marketing version for a hotfix update (hotfix.yml), from
+// state that lives in EAS. Nothing is committed back to the repo. The rule:
 // @ref LLP 0001#versions — how the version is worked out
 //
-//   minor  goes up by one per store build on a new runtime
-//          (main-deploy-mobile.yml works this out in its own shell step;
-//          this script follows the same rule for the simulator build)
-//   patch  goes up by one per hotfix update on the same runtime
+//   patch  goes up by one per hotfix update on the same runtime. New binaries
+//          get the next minor in main-deploy-mobile.yml's Next Version job.
 //
 // The runtime is the fingerprint, and `version` is not part of it (the
 // fingerprint preset skips ExpoConfigVersions), so a version here is a label
 // only. A mistake becomes a wrong label, never an update a binary cannot run.
 //
-//   node .eas/scripts/app-version.mjs <mode> > version.json
+//   node .eas/scripts/app-version.mjs production-update > version.json
 //
-// Modes:
-//   preview-build      the simulator build of main (main-simulator.yml). A new
-//                      runtime gets the next minor, `.0`; the released runtime
-//                      gets the next patch.
-//   production-update  a hotfix update (hotfix.yml) to the store build(s) that
-//                      get-build matched. Always the next patch on that runtime.
+// The one mode, production-update, versions an update to the store build(s)
+// that get-build matched: always the next patch on that runtime.
 //
 // Inputs, from the environment:
 //   IOS_FINGERPRINT, ANDROID_FINGERPRINT   this run's hashes, from the
 //                                          fingerprint job
-//   IOS_MATCHED_VERSION,                   production-update only: `app_version`
+//   IOS_MATCHED_VERSION,                   `app_version`
 //   ANDROID_MATCHED_VERSION                of the store build get-build found,
 //                                          empty for a platform with no match
 //   EXPO_TOKEN                             read by eas-cli
@@ -53,7 +47,6 @@
 
 import { execFileSync } from 'node:child_process';
 
-const SEED = { major: 1, minor: 0, patch: 0 };
 const PLATFORMS = ['ios', 'android'];
 
 // --- Pure rules ----------------------------------------------------------
@@ -91,12 +84,12 @@ export function highestPatch(versions, { major, minor }) {
 /**
  * The decision. Pure, so it can be tested without EAS.
  *
- * @param input.mode       'preview-build' | 'production-update'
+ * @param input.mode       'production-update'
  * @param input.latest     { ios, android }: the latest finished production
  *                         store build per platform as { version, runtime },
  *                         or null when that platform has never been released
  * @param input.fingerprints { ios, android }: this run's hashes
- * @param input.matched    { ios, android }: production-update only, the
+ * @param input.matched    { ios, android }: the
  *                         version string of the store build get-build found,
  *                         or null
  * @param input.used       { [runtime]: version[] }: versions already used on
@@ -108,72 +101,29 @@ export function resolveVersion(input) {
   const latest = input.latest ?? {};
   const usedOn = (runtime) => (runtime && used[runtime]) || [];
 
-  if (mode === 'production-update') {
-    const matched = PLATFORMS.filter((p) => parseVersion(input.matched?.[p]));
-    if (matched.length === 0) {
-      const released = PLATFORMS.map((p) => parseVersion(latest[p]?.version)).filter(Boolean);
-      const base = released.length ? released.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b)) : null;
-      return {
-        version: null,
-        runtimeChanged: true,
-        baseVersion: base ? formatVersion(base) : 'none',
-        reason: 'no platform matched a store build',
-      };
-    }
-    const matchedVersions = matched.map((p) => parseVersion(input.matched[p]));
-    const base = matchedVersions.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
-    const onRuntime = matched.flatMap((p) => usedOn(fingerprints?.[p]));
-    const patch = highestPatch([...matchedVersions, ...onRuntime], base) + 1;
-    return {
-      version: formatVersion({ major: base.major, minor: base.minor, patch }),
-      runtimeChanged: false,
-      baseVersion: formatVersion(base),
-      reason: `next patch on the released runtime (${matched.join(', ')} matched ${formatVersion(base)})`,
-    };
-  }
-
-  if (mode !== 'preview-build') {
+  if (mode !== 'production-update') {
     throw new Error(`unknown mode "${mode}"`);
   }
-
-  const released = PLATFORMS.filter((p) => latest[p] && parseVersion(latest[p].version));
-  if (released.length === 0) {
+  const matched = PLATFORMS.filter((p) => parseVersion(input.matched?.[p]));
+  if (matched.length === 0) {
+    const released = PLATFORMS.map((p) => parseVersion(latest[p]?.version)).filter(Boolean);
+    const base = released.length ? released.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b)) : null;
     return {
-      version: formatVersion(SEED),
+      version: null,
       runtimeChanged: true,
-      baseVersion: 'none',
-      reason: 'no store build yet, seeding',
+      baseVersion: base ? formatVersion(base) : 'none',
+      reason: 'no platform matched a store build',
     };
   }
-
-  const base = released
-    .map((p) => parseVersion(latest[p].version))
-    .reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
-
-  // The released runtime means a match on both platforms. A platform that has
-  // never been released, or whose hash differs, makes this a new runtime.
-  const same = PLATFORMS.every(
-    (p) => latest[p] && fingerprints?.[p] && latest[p].runtime === fingerprints[p]
-  );
-
-  if (!same) {
-    const changed = PLATFORMS.filter((p) => !latest[p] || latest[p].runtime !== fingerprints?.[p]);
-    return {
-      version: formatVersion({ major: base.major, minor: base.minor + 1, patch: 0 }),
-      runtimeChanged: true,
-      baseVersion: formatVersion(base),
-      reason: `new runtime (${changed.join(', ')} changed since ${formatVersion(base)})`,
-    };
-  }
-
-  const onRuntime = PLATFORMS.flatMap((p) => usedOn(fingerprints[p]));
-  const releasedVersions = released.map((p) => parseVersion(latest[p].version));
-  const patch = highestPatch([...releasedVersions, ...onRuntime], base) + 1;
+  const matchedVersions = matched.map((p) => parseVersion(input.matched[p]));
+  const base = matchedVersions.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
+  const onRuntime = matched.flatMap((p) => usedOn(fingerprints?.[p]));
+  const patch = highestPatch([...matchedVersions, ...onRuntime], base) + 1;
   return {
     version: formatVersion({ major: base.major, minor: base.minor, patch }),
     runtimeChanged: false,
     baseVersion: formatVersion(base),
-    reason: `next patch on the released runtime (${formatVersion(base)})`,
+    reason: `next patch on the released runtime (${matched.join(', ')} matched ${formatVersion(base)})`,
   };
 }
 
@@ -226,8 +176,8 @@ function usedVersionsOnRuntime(runtime) {
 
 async function main() {
   const mode = process.argv[2];
-  if (!['preview-build', 'production-update'].includes(mode)) {
-    console.error('usage: app-version.mjs <preview-build|production-update>');
+  if (mode !== 'production-update') {
+    console.error('usage: app-version.mjs production-update');
     process.exit(2);
   }
   const env = process.env;

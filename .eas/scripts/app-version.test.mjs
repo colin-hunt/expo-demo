@@ -1,6 +1,6 @@
 // node --test .eas/scripts/app-version.test.mjs
 //
-// The rules from LLP 0001#versions, exercised on the pure
+// The hotfix version rule from LLP 0001#versions, exercised on the pure
 // function. Nothing here talks to EAS.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -25,77 +25,9 @@ function v(text) {
   return { major, minor, patch };
 }
 
-test('no store build yet seeds 1.0.0', () => {
-  for (const mode of ['preview-build']) {
-    const r = resolveVersion({ mode, latest: {}, fingerprints: { ios: 'I1', android: 'A1' } });
-    assert.equal(r.version, '1.0.0');
-    assert.equal(r.runtimeChanged, true);
-    assert.equal(r.baseVersion, 'none');
-  }
-});
-
-test('a new runtime gives the next minor, .0', () => {
-  for (const mode of ['preview-build']) {
-    const r = resolveVersion({ ...released, mode, fingerprints: { ios: 'I2', android: 'A2' } });
-    assert.equal(r.version, '1.5.0');
-    assert.equal(r.runtimeChanged, true);
-    assert.equal(r.baseVersion, '1.4.0');
-  }
-});
-
-test('the released runtime gives the patch after the highest used', () => {
-  for (const mode of ['preview-build']) {
-    const r = resolveVersion({ ...released, mode, fingerprints: { ios: 'I1', android: 'A1' } });
-    assert.equal(r.version, '1.4.4');
-    assert.equal(r.runtimeChanged, false);
-  }
-});
-
-test('two native changes before a release share one minor', () => {
-  const first = resolveVersion({ ...released, mode: 'preview-build', fingerprints: { ios: 'I2', android: 'A2' } });
-  // The second change hashes differently again, but 1.4.0 is still the latest
-  // store release, so the preview binary is 1.5.0 once more.
-  const second = resolveVersion({ ...released, mode: 'preview-build', fingerprints: { ios: 'I3', android: 'A3' } });
-  assert.equal(first.version, '1.5.0');
-  assert.equal(second.version, '1.5.0');
-});
-
-test("only one platform's fingerprint changed is a new runtime", () => {
-  const r = resolveVersion({ ...released, mode: 'preview-build', fingerprints: { ios: 'I1', android: 'A2' } });
-  assert.equal(r.version, '1.5.0');
-  assert.equal(r.runtimeChanged, true);
-  assert.match(r.reason, /android/);
-});
-
-test('a platform that was never released counts as a new runtime', () => {
-  const r = resolveVersion({
-    mode: 'preview-build',
-    latest: { ios: { version: '1.4.0', runtime: 'I1' }, android: null },
-    used: released.used,
-    fingerprints: { ios: 'I1', android: 'A1' },
-  });
-  assert.equal(r.version, '1.5.0');
-});
-
-test('the higher of the two store versions is the base', () => {
-  const r = resolveVersion({
-    mode: 'preview-build',
-    latest: { ios: { version: '1.6.0', runtime: 'I2' }, android: { version: '1.4.0', runtime: 'A1' } },
-    fingerprints: { ios: 'I3', android: 'A3' },
-  });
-  assert.equal(r.version, '1.7.0');
-});
-
-test('a same-runtime simulator build and the hotfixes after it keep counting patches', () => {
-  // 1.5.0 released on I2/A2, then hotfix 1.5.1, then a simulator build with
-  // no native change: 1.5.2.
-  const state = {
-    latest: { ios: { version: '1.5.0', runtime: 'I2' }, android: { version: '1.5.0', runtime: 'A2' } },
-    used: { I2: [v('1.5.0'), v('1.5.1')], A2: [v('1.5.0'), v('1.5.1')] },
-  };
-  const simulator = resolveVersion({ ...state, mode: 'preview-build', fingerprints: { ios: 'I2', android: 'A2' } });
-  assert.equal(simulator.version, '1.5.2');
-  // The next hotfix is 1.5.3, reaching 1.5.0 and 1.5.2 alike.
+test('hotfixes keep counting patches on a runtime with two store versions', () => {
+  // 1.5.0 and 1.5.2 are both store builds on I2/A2, and hotfix 1.5.1 went out
+  // between them. The next hotfix is 1.5.3, reaching 1.5.0 and 1.5.2 alike.
   const ota = resolveVersion({
     mode: 'production-update',
     matched: { ios: '1.5.2', android: '1.5.0' },

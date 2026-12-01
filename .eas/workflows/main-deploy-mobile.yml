@@ -1,5 +1,5 @@
 name: main-deploy-mobile
-# Every merge to main ships to production on each platform: an over-the-air update, or a new binary sent to the store.
+# Every merge to main ships to production: an over-the-air update to both platforms, or new binaries for both sent to the stores.
 # @ref LLP 0001#main-deploy-mobile-workflow
 
 on:
@@ -37,8 +37,8 @@ jobs:
   update_ios_production:
     name: Update (iOS production)
     type: update
-    needs: [fingerprint, find_ios_store_build]
-    if: ${{ needs.fingerprint.outputs.ios_fingerprint_hash == needs.find_ios_store_build.outputs.fingerprint_hash }}
+    needs: [fingerprint, find_ios_store_build, find_android_store_build]
+    if: ${{ needs.fingerprint.outputs.ios_fingerprint_hash == needs.find_ios_store_build.outputs.fingerprint_hash && needs.fingerprint.outputs.android_fingerprint_hash == needs.find_android_store_build.outputs.fingerprint_hash }}
     environment: production
     env:
       APP_VERSION: ${{ needs.find_ios_store_build.outputs.app_version }}
@@ -50,8 +50,8 @@ jobs:
   update_android_production:
     name: Update (Android production)
     type: update
-    needs: [fingerprint, find_android_store_build]
-    if: ${{ needs.fingerprint.outputs.android_fingerprint_hash == needs.find_android_store_build.outputs.fingerprint_hash }}
+    needs: [fingerprint, find_ios_store_build, find_android_store_build]
+    if: ${{ needs.fingerprint.outputs.ios_fingerprint_hash == needs.find_ios_store_build.outputs.fingerprint_hash && needs.fingerprint.outputs.android_fingerprint_hash == needs.find_android_store_build.outputs.fingerprint_hash }}
     environment: production
     env:
       APP_VERSION: ${{ needs.find_android_store_build.outputs.app_version }}
@@ -89,8 +89,7 @@ jobs:
   build_ios_production:
     name: Build (iOS production)
     type: build
-    needs: [fingerprint, find_ios_store_build, next_version]
-    if: ${{ needs.fingerprint.outputs.ios_fingerprint_hash != needs.find_ios_store_build.outputs.fingerprint_hash }}
+    needs: [next_version]
     env:
       APP_VERSION: ${{ needs.next_version.outputs.version }}
     params:
@@ -140,8 +139,7 @@ jobs:
   build_android_production:
     name: Build (Android production)
     type: build
-    needs: [fingerprint, find_android_store_build, next_version]
-    if: ${{ needs.fingerprint.outputs.android_fingerprint_hash != needs.find_android_store_build.outputs.fingerprint_hash }}
+    needs: [next_version]
     env:
       APP_VERSION: ${{ needs.next_version.outputs.version }}
     params:
@@ -162,7 +160,7 @@ jobs:
     type: custom
     needs: [next_version]
     after: [send_for_review, submit_play_production]
-    if: ${{ after.send_for_review.status == 'success' || after.submit_play_production.status == 'success' }}
+    if: ${{ after.send_for_review.status == 'success' && after.submit_play_production.status == 'success' }}
     environment: production
     runs_on: linux-medium
     env:

@@ -1,0 +1,51 @@
+name: main-simulator-preview
+# Every merge to main keeps an internal iOS simulator build that runs main's code, on the preview channel.
+# @ref LLP 0001#simulator-of-main
+
+on:
+  push:
+    branches: ['main']
+
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find Build (iOS Sim)
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build:
+    name: Build (iOS Sim)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: preview-simulator
+
+  publish_update:
+    name: Update (preview)
+    type: update
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    env:
+      APP_VARIANT: preview
+    params:
+      platform: ios
+      channel: preview

@@ -32,7 +32,7 @@ Merging to `main` ships. There is no manual step. Every merge does two things, s
 1. **Every merge updates preview.** If the native code is unchanged, the JavaScript goes over the air to the `preview` channel. If the native code changed, a new preview build goes to TestFlight and Play internal testing. [confirmed] (Colin Hunt, 2026-10-28)
 2. **Every merge updates production if it can, or says that it cannot.** If a store build can run the new JavaScript, it goes over the air on the `production` channel to all store users at once (100%, no staged rollout). If the native code changed, production gets nothing, and the run reports "Production OTA paused" to say that a store release is needed. [confirmed] (Colin Hunt, 2026-10-28)
 
-Also on every merge: the website deploys. A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28)
+A merge never builds a store binary; only a release does. [confirmed] (Colin Hunt, 2026-10-28) A merge that changes what the web export reads also deploys the website, from its own workflow, `main-deploy-web.yml`. [confirmed] (Colin Hunt, 2026-11-30)
 
 ## Releases
 
@@ -60,7 +60,7 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 ### Merge workflow
 
-`main.yml`. Two legs and the website, on every push to `main`.
+`main.yml`. Two legs, on every push to `main`.
 
 - It never builds a production binary. Only the release workflow does.
 - The `preview` build profile extends `production` and overrides only the channel. It produces the same bundle identifier, the same app config and so the same fingerprint as a release build. Testers run the binary that ships. The profile name exists so `get-build` can tell the TestFlight binary from a store release. Without it the production leg would match the binary the preview leg sent to TestFlight, decide a release was done, and publish an update nothing in the store could run.
@@ -75,7 +75,14 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 - Google Play allows one open edit per app. This workflow submits the package to the internal track and the release workflow submits the same package to the production track. When both submit in the same minute one edit replaces the other and the first fails with "This edit has expired". EAS has no cross-workflow concurrency group, so the submit is retried once after the other has had time to commit (#84).
 - `EXPO_TOKEN` is on the version job for `eas build:list` and `eas update:list`. `eas-cli` evaluates `app.config.ts` to find the project, which needs the config plugins installed, so the job runs `npm ci` first.
 - The submit profile, not the build profile, supplies the `ascAppId`.
-- The web build has no binary, so Settings shows the config version alone: the version this run worked out, or the latest store version while production is paused.
+
+### Web workflow
+
+`main-deploy-web.yml`. A push to `main` that changes a file the web export reads: `src/`, `assets/`, `public/`, `app.json`, `app.config.ts`, `metro.config.js`, `tsconfig.json`, `package.json` or `package-lock.json`. Markdown files never trigger it. [observed]
+
+- It is one `deploy` job: install, export and deploy to production. The web has no binary and no runtime, so it needs no fingerprint, no `get-build` and no version job. [confirmed] (Colin Hunt, 2026-11-30)
+- It sets no `APP_VERSION`, so Settings on the web shows `app.json`'s `0.0.0`. The deployment in EAS names the commit. [observed]
+- A change to an environment variable in the `production` EAS environment does not trigger it, and a failed deploy stays failed until the next merge that changes a web file. In both cases run it by hand: `npx eas-cli workflow:run .eas/workflows/main-deploy-web.yml --ref main`. [observed]
 
 ### Release workflow
 
@@ -101,10 +108,10 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 
 ### Simulator of main
 
-`main-simulator.yml`. Every push to `main`, in a file of its own because `main.yml` is at the EAS limit of 16384 characters per workflow.
+`main-simulator-preview.yml`. Every push to `main`. It keeps an iOS simulator build for internal use that always runs `main`'s code, so anyone can pull it down and load `main`. [confirmed] (Colin Hunt, 2026-11-30) It was `main-simulator.yml` before 2026-11-30. [observed]
 
-- The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. The merge workflow's updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
+- The `preview-simulator` profile sets `APP_VARIANT=preview`, the `.preview` bundle identifier. That is a different app config, so a different fingerprint and runtime from the TestFlight and Play builds. Its own fingerprint job (`environment: preview`, `APP_VARIANT=preview`) finds the matching simulator build. The merge workflow's other updates on `preview` cannot run on this build, so it gets updates of its own on the same channel; EAS picks the update whose runtime matches each binary.
 - This is the build the `/preview` command repacks (LLP 0003), so a merge that changes native code saves the next `/preview` a full build.
-- The production hashes are computed only for the version script, which compares them with the store builds the same way the merge workflow does, so the simulator app carries the version of the TestFlight build of this commit.
+- The simulator build carries no worked-out version label, so it needs no production fingerprint and no version job. [confirmed] (Colin Hunt, 2026-11-30) Neither the build nor its updates set `APP_VERSION` or a `message`, so both show `app.json`'s `0.0.0` and EAS labels them with the commit message. [confirmed] (Colin Hunt, 2026-12-01)
 - `wait_for_in_progress` makes a merge that lands during a simulator build wait for it and update it, instead of starting a duplicate.
 

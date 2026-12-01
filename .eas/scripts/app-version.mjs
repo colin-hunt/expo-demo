@@ -45,15 +45,12 @@
 //
 // Output: one JSON object on stdout with `version`, `runtime_changed`
 // ("true"/"false"), `base_version` (the latest store version, or "none"),
-// `replaced_pending` ("true" when the version is a reused pending one),
-// `web_version` and `release_notes`. Progress goes to stderr.
+// `replaced_pending` ("true" when the version is a reused pending one)
+// and `release_notes`. Progress goes to stderr.
 //
 // production-update with no matched platform is not an error: the native
 // layer changed and production OTA is paused. `version` is then "none" and
 // `base_version` says what the stores have, for the run's doc job.
-// `web_version` is the version for the web deploy, which has no runtime to
-// wait on: the version just worked out, or the latest store version while
-// production OTA is paused.
 //
 // A workflow env value cannot be empty, so a platform with no matched build
 // passes any non-version text, such as "none", in *_MATCHED_VERSION.
@@ -383,7 +380,6 @@ async function main() {
         runtime_changed: String(result.runtimeChanged),
         base_version: result.baseVersion,
         replaced_pending: String(Boolean(result.replacedPending)),
-        web_version: result.version ?? (result.baseVersion !== 'none' ? result.baseVersion : '0.0.0'),
         release_notes: (env.NOTES ?? '').trim() || DEFAULT_NOTES,
       },
       null,

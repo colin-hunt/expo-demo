@@ -33,7 +33,7 @@ Four tabs, each its own stack:
 On the web, `/demos/index.html` is a bento of the demos in this repository:
 the release pipeline, the software factory, and what a reviewer can ask for.
 The pages are plain HTML under `public/demos/` and deploy with the website on
-every merge; the rules of record stay in `llp/`.
+every merge that changes the website; the rules of record stay in `llp/`.
 
 Source layout:
 
@@ -123,8 +123,9 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | File | Trigger | What it does |
 | --- | --- | --- |
 | `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
-| `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused"; web deploy |
-| `main-simulator.yml` | Push to `main` | iOS simulator build of `main` (`preview-simulator`), or an OTA update to it on `preview` |
+| `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused" |
+| `main-simulator-preview.yml` | Push to `main` | Keeps an iOS simulator build that runs `main`'s code, for anyone to pull down: a new `preview-simulator` build when native code changed, otherwise an OTA update to it on `preview` |
+| `main-deploy-web.yml` | Push to `main` that changes a file the web export reads | Web deploy to production |
 | `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `hotfix.yml` | Push to `release/*.x` | OTA update on `production` for the runtime that branch shipped, as the next patch on that runtime; nothing else |
 | `store-screenshots.yml` | Manual dispatch | Replaces the App Store screenshots with `fastlane/screenshots`; `release.yml` does the same on every release |

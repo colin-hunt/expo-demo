@@ -123,12 +123,11 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | File | Trigger | What it does |
 | --- | --- | --- |
 | `pr-previews.yml` | Push to an open PR | Reuses or builds a dev client per platform, publishes the JS to a branch named after the PR, comments install links on the PR |
-| `main.yml` | Push to `main` | Preview build to TestFlight and Play internal, or an OTA update on `preview`; an OTA update on `production` when a store build matches, otherwise "production OTA paused" |
+| `main-deploy-mobile.yml` | Push to `main` | An OTA update on `production` to both platforms when the newest store builds have this commit's fingerprints; if either differs, new binaries for both platforms at the next minor, submitted to App Review and the Play production track, and tagged `vX.Y.0` |
 | `main-simulator-preview.yml` | Push to `main` | Keeps an iOS simulator build that runs `main`'s code, for anyone to pull down: a new `preview-simulator` build when native code changed, otherwise an OTA update to it on `preview` |
 | `main-deploy-web.yml` | Push to `main` that changes a file the web export reads | Web deploy to production |
-| `release.yml` | Manual dispatch | Store release: builds both platforms with the next version, submits them with the listing, and tags the commit |
 | `hotfix.yml` | Push to `release/*.x` | OTA update on `production` for the runtime that branch shipped, as the next patch on that runtime; nothing else |
-| `store-screenshots.yml` | Manual dispatch | Replaces the App Store screenshots with `fastlane/screenshots`; `release.yml` does the same on every release |
+| `store-screenshots.yml` | Manual dispatch | Replaces the App Store screenshots with `fastlane/screenshots` |
 | `testflight-feedback.yml` | TestFlight screenshot feedback | Files a GitHub issue with the screenshot attached |
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS agent job |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
@@ -141,53 +140,35 @@ update, native changed means a new build.
 
 ### Releasing
 
-Merging to `main` ships. JavaScript reaches production over the air for as
-long as the native layer matches the store builds, and every production
-publish gets the next patch version. When a `main` run says **Production OTA
-paused**, the native layer changed, and the next store release is yours to
-start:
+Merging to `main` ships to production on both platforms together, with no
+manual step (`main-deploy-mobile.yml`). If the newest store build of each
+platform has this commit's native fingerprint, the JavaScript goes over the air
+on `production` and keeps those builds' version. If the native layer changed
+on either platform, the merge builds new binaries for both, at one version:
 
-```bash
-eas workflow:run .eas/workflows/release.yml -F notes="What changed"
-```
-
-Nobody picks a version number. `.eas/scripts/app-version.mjs` works it out
-from EAS: a new runtime (the fingerprint differs from the latest store build)
-gets the next minor, `1.4.x` → `1.5.0`; a release on the same runtime gets
-the next patch; `-F major=true` asks for `2.0.0`. Preview builds of unreleased
-native work carry the version the release will ship. The state lives in EAS
-builds and in production update messages prefixed `vX.Y.Z:`, and nothing is
-committed back.
-
-A release that has not gone live yet can be replaced. If work lands while
-1.5.0 waits for review and you want it in that release, run Release with
-`-F replace_pending=true`: the run reuses 1.5.0 with a higher build number,
-cancels the waiting submission, and submits the new build, so the review
-clock does not restart from a new version. The version job asks App Store
-Connect first and never reuses a version that already went live.
-
-The release builds iOS and Android from the commit it runs on, uploads to
-TestFlight and the Play production track, and then fastlane and EAS Metadata
-take over: the App Store version is created, the listing (`store.config.js`)
-and "What's New" are pushed, the build is selected; on Android `supply`
-uploads the listing from `store/play/metadata` with the release notes. With
-`-F submit_for_review=true` the iOS version goes to review and the Play
-release goes live; without it both stay as drafts. A GitHub release `vX.Y.Z`
-on the commit records what shipped. Merges to `main` then OTA to the new
-build again.
+- The version is the higher store version of the two platforms with the minor
+  bumped, `1.4.x` → `1.5.0`. Nobody picks a version number, and nothing is
+  committed back.
+- iOS: TestFlight, then fastlane and EAS Metadata. A previous version still
+  waiting for or in review is pulled from review and renamed to the new
+  version; otherwise a new App Store version is created. The listing
+  (`store.config.js`) and a default "What's New" are pushed, the build is
+  selected, and it is submitted for review with automatic release.
+- Android: the AAB goes to the Play production track and goes live
+  (`releaseStatus: completed`).
+- A GitHub release `vX.Y.0` on the commit records what shipped.
 
 Rollback for a bad OTA is `eas update:republish` on `production` (or
 `eas update:roll-back-to-embedded`). There is no staged rollout on `main`;
 do one deliberately from a separate manual workflow if a change needs it.
 
-The release workflow needs these in the `production` EAS environment, besides
-`EXPO_TOKEN`, `GH_TOKEN` (contents: write) and `GITHUB_REPO`:
+The App Store steps need these in the `production` EAS environment, besides
+`EXPO_TOKEN`, `GH_TOKEN` (contents: write, for the tag) and `GITHUB_REPO`:
 
 | Variable | Type | Used by |
 | --- | --- | --- |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID` | plain | fastlane `app_store_connect_api_key`, EAS Metadata |
 | `ASC_API_KEY_P8` | file, secret | same |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | file, secret | fastlane `supply` |
 
 EAS Build and EAS Submit keep using the credentials stored in EAS. The
 variables exist only because custom jobs cannot read those; the same key can
@@ -200,23 +181,22 @@ the binaries most users still run. Fix those from a release branch, cut
 lazily from the tag the first time it is needed and kept after that:
 
 ```bash
-git switch -c release/1.1.x v1.1.0   # once; later hotfixes start from the branch
-git cherry-pick <fix landed on main>  # fix on main first, so the next release has it
-git push -u origin release/1.1.x
+git switch -c release/1.2.x v1.2.0   # once; later hotfixes start from the branch
+git cherry-pick <fix landed on main>  # fix on main first, so the next binary has it
+git push -u origin release/1.2.x
 ```
 
 `hotfix.yml` runs on every push to a branch named `release/<major>.<minor>.x`. A
-feature branch under `release/` does not match. It is `main.yml`'s
-production leg alone: the branch commit's fingerprint finds the store builds
+feature branch under `release/` does not match. It is an OTA update and
+nothing else: the branch commit's fingerprint finds the store builds
 for that runtime and the JavaScript goes to them as the next patch on that
 runtime, `1.1.2` → `1.1.3`, whatever `main` is at. Patches are counted per
 runtime, so the two lines never collide. The tag never moves; the branch is
 the line of fixes, and a bug that comes back means the branch, not the tag,
 was the wrong starting point.
 
-A native hotfix cannot go over the air. Run Release from the branch:
-the stores need a version above everything they already have, so it gets the
-next number after the latest store build, not after the branch.
+A native hotfix cannot go over the air: merge it to `main`, which builds and
+submits a new binary.
 
 ### Persona swarm
 

@@ -19,10 +19,6 @@
         "simulator": true
       }
     },
-    "preview": {
-      "extends": "production",
-      "channel": "preview"
-    },
     "preview-simulator": {
       "ios": {
         "simulator": true
@@ -56,13 +52,6 @@
       },
       "android": {
         "track": "production",
-        "releaseStatus": "draft"
-      }
-    },
-    "preview": {
-      "extends": "production",
-      "android": {
-        "track": "internal",
         "releaseStatus": "completed"
       }
     }

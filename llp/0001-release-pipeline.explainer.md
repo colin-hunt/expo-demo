@@ -106,6 +106,21 @@ Moved here from the comments in `.eas/workflows/` on 2026-11-10, so the files st
 - A native hotfix cannot go over the air. Run the release workflow from the branch; the store needs a version above everything it already has, so the script numbers that release after the latest store build, not after the branch.
 - A branch whose native layer never shipped has nothing to hotfix. The run says "No store build matches this branch" in a doc job instead of failing silently.
 
+### Main deploy (mobile) workflow
+
+`main-deploy-mobile.yml`. Every push to `main`. It is to replace `main.yml`, which is deleted once this file covers everything it does; `release.yml` and `hotfix.yml` stay (`hotfix.yml` for demos). [confirmed] (Colin Hunt, 2026-12-01)
+
+- Every merge ships to production on each platform, by an over-the-air update or by a new binary. There is no "paused" state and no manual release step. [confirmed] (Colin Hunt, 2026-12-01)
+- Each platform compares this commit's fingerprint with the newest finished `production` store build (`get-build` with no fingerprint filter). Equal: an update on the `production` channel. Different, or no build: a new binary. [confirmed] (Colin Hunt, 2026-12-01)
+- An update never changes the version: it carries the `app_version` of the store build it lands on. A new binary takes the higher of the two platforms' store versions with the minor bumped (1.6.x to 1.7.0), so the platforms stay on one version line. "Next Version" is shell only, with no API calls. [confirmed] (Colin Hunt, 2026-12-01)
+- iOS: build, then the `testflight` job with a changelog, because it waits until App Store Connect has processed the build and the review step cannot select a build that is still processing (as in the release workflow). Then "Send for Review" runs four steps, in this order. [observed]
+  1. `fastlane ios pull_from_review` cancels a review submission that is waiting for review, in review or has unresolved issues (`deliver` `reject_if_possible`), so its version becomes editable. It must run before step 2 and must not pass `app_version`: `deliver` renames the editable version before it rejects, and a version waiting for review counts as editable (fastlane 2.240.1 `Runner#run`, `App#get_edit_app_store_version`). [observed]
+  2. `fastlane ios prepare_version` makes version X exist: `App#ensure_version!` renames the editable version to X if there is one, or creates X when the previous version is live. [observed]
+  3. `eas metadata:push` writes the listing and the default What's New on X. It also sets automatic release (`store.config.json`, `release.automaticRelease`); `deliver`'s own `automatic_release` has no effect with `skip_metadata`. [observed]
+  4. `fastlane ios submit_review` selects the new build and submits it for review.
+- Android: build, then `submit` with the `production` submit profile. Open: that profile sets `releaseStatus: draft`, which the release workflow needs (its Play job turns the draft into a release, or keeps it a draft). Until this is decided, the AAB from this workflow lands on the production track as a draft and does not go live. [observed]
+- Runs queue and are never cancelled: `cancel_in_progress: false` with the default `queue: single`, so a run in progress always finishes and only the newest waiting run starts after it; it contains every commit of the runs it replaced. [inferred]
+
 ### Simulator of main
 
 `main-simulator-preview.yml`. Every push to `main`. It keeps an iOS simulator build for internal use that always runs `main`'s code, so anyone can pull it down and load `main`. [confirmed] (Colin Hunt, 2026-11-30) It was `main-simulator.yml` before 2026-11-30. [observed]

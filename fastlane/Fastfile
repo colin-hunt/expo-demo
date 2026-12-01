@@ -1,6 +1,7 @@
-# Three lanes, called by .eas/workflows/release.yml on a macOS runner after EAS
-# has built and uploaded the binaries. They are thin wrappers around `deliver`
-# and `supply`, and they never prompt: credentials come from the environment.
+# Lanes called by .eas/workflows/release.yml and main-deploy-mobile.yml on a
+# macOS runner after EAS has built and uploaded the binaries. They are thin
+# wrappers around `deliver` and `supply`, and they never prompt: credentials
+# come from the environment.
 #
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8 (a file path)  App Store Connect
 #   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (a file path)           Google Play
@@ -29,7 +30,24 @@ def asc_key
 end
 
 platform :ios do
-  desc "Create App Store version `version` if it is missing. No metadata, screenshots, binary or submission."
+  desc "Cancel the review submission that is waiting for review, in review or has unresolved issues, so its version becomes editable again. Nothing else."
+  lane :pull_from_review do
+    # No app_version on purpose: deliver renames the editable version before it
+    # rejects, and a version waiting for review counts as editable but cannot
+    # be renamed. prepare_version renames it after this lane.
+    deliver(
+      api_key: asc_key,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      reject_if_possible: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Make App Store version `version` exist: rename the editable version if there is one, or create it. No metadata, screenshots, binary or submission."
   lane :prepare_version do |options|
     version = options.fetch(:version)
     deliver(

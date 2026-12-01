@@ -100,7 +100,7 @@ jobs:
   submit_testflight:
     name: Submit (TestFlight)
     type: testflight
-    needs: [build_ios_production]
+    needs: [build_ios_production, build_android_production]
     params:
       build_id: ${{ needs.build_ios_production.outputs.build_id }}
       profile: production
@@ -150,7 +150,7 @@ jobs:
   submit_play_production:
     name: Submit (Play production)
     type: submit
-    needs: [build_android_production]
+    needs: [build_android_production, build_ios_production]
     params:
       build_id: ${{ needs.build_android_production.outputs.build_id }}
       profile: production

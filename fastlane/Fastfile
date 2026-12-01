@@ -30,21 +30,36 @@ def asc_key
 end
 
 platform :ios do
-  desc "Cancel the review submission that is waiting for review, in review or has unresolved issues, so its version becomes editable again. Nothing else."
-  lane :pull_from_review do
-    # No app_version on purpose: deliver renames the editable version before it
-    # rejects, and a version waiting for review counts as editable but cannot
-    # be renamed. prepare_version renames it after this lane.
-    deliver(
-      api_key: asc_key,
-      skip_binary_upload: true,
-      skip_metadata: true,
-      skip_screenshots: true,
-      reject_if_possible: true,
-      submit_for_review: false,
-      run_precheck_before_submit: false,
-      force: true
-    )
+  desc "Cancel the review submission of a version older than `version` that is waiting for review, in review or has unresolved issues, and wait until it is cancelled, so its version becomes editable again. Fails if the pending version is not older."
+  lane :pull_from_review do |options|
+    target = Gem::Version.new(options.fetch(:version))
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: asc_key)
+    app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
+    platform = Spaceship::ConnectAPI::Platform::IOS
+    state = Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState
+    submissions = lambda do |states|
+      app.get_review_submissions(
+        filter: { platform: platform, state: states.join(",") },
+        includes: "appStoreVersionForReview"
+      )
+    end
+
+    pending = submissions.call([state::WAITING_FOR_REVIEW, state::IN_REVIEW, state::UNRESOLVED_ISSUES])
+    pending.each do |submission|
+      pending_version = submission.app_store_version_for_review&.version_string.to_s
+      unless pending_version.empty? || Gem::Version.new(pending_version) < target
+        UI.user_error!("#{pending_version} is in review and is not older than #{target}; not cancelling it.")
+      end
+      UI.message("Cancelling the review submission of #{pending_version} (#{submission.state})")
+      submission.cancel_submission
+    end
+
+    deadline = Time.now + 15 * 60
+    until submissions.call([state::WAITING_FOR_REVIEW, state::IN_REVIEW, state::UNRESOLVED_ISSUES, state::CANCELING]).empty?
+      UI.user_error!("The review submission was not cancelled within 15 minutes.") if Time.now > deadline
+      UI.message("Waiting for the cancellation to take effect...")
+      sleep(15)
+    end
   end
 
   desc "Make App Store version `version` exist: rename the editable version if there is one, or create it. No metadata, screenshots, binary or submission."

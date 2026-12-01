@@ -78,12 +78,12 @@ jobs:
           set -euo pipefail
           latest=$(printf '%s\n' "$IOS_VERSION" "$ANDROID_VERSION" | { grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' || true; } | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
           if [ -z "$latest" ]; then
-            echo "No store build has a version (iOS: $IOS_VERSION, Android: $ANDROID_VERSION)." >&2
-            exit 1
+            version=1.0.0
+          else
+            IFS=. read -r major minor _ <<< "$latest"
+            version="$((10#$major)).$((10#$minor + 1)).0"
           fi
-          IFS=. read -r major minor _ <<< "$latest"
-          version="$major.$((minor + 1)).0"
-          echo "Latest store version $latest (iOS $IOS_VERSION, Android $ANDROID_VERSION). Next version $version."
+          echo "Latest store version ${latest:-none} (iOS $IOS_VERSION, Android $ANDROID_VERSION). Next version $version."
           set-output version "$version"
 
   build_ios_production:
@@ -123,7 +123,7 @@ jobs:
       - name: Install fastlane
         run: bundle install --quiet
       - name: Pull the previous build from review
-        run: bundle exec fastlane ios pull_from_review
+        run: bundle exec fastlane ios pull_from_review version:"$VERSION"
       - name: Make App Store version ${{ env.VERSION }}
         run: bundle exec fastlane ios prepare_version version:"$VERSION"
       - name: Push the listing and What's New (EAS Metadata)

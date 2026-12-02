@@ -132,7 +132,12 @@ jobs:
           set -eo pipefail
           export APP_VERSION="$VERSION"
           export EXPO_ASC_API_KEY_PATH="$ASC_API_KEY_P8" EXPO_ASC_KEY_ID="$ASC_KEY_ID" EXPO_ASC_ISSUER_ID="$ASC_ISSUER_ID"
-          npx --yes eas-cli@latest metadata:push --profile production --non-interactive
+          npx --yes eas-cli@latest metadata:push --profile production --non-interactive 2>&1 | tee metadata-push.log
+          # eas-cli logs a failed validation or upload and still exits 0. @ref LLP 0001#main-deploy-mobile-workflow
+          if grep -qE 'Store configuration (validation failed|upload encountered)' metadata-push.log; then
+            echo "EAS Metadata push failed; see the errors above." >&2
+            exit 1
+          fi
       - name: Attach build ${{ env.BUILD_NUMBER }} and submit for review
         run: bundle exec fastlane ios submit_review version:"$VERSION" build:"$BUILD_NUMBER"
 

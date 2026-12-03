@@ -69,10 +69,13 @@ export default function NewTripScreen() {
             label="Name"
             onChangeText={setName}
             autoFocus
-            placeholder="Iceland Weekend"
+            placeholder="Trip name"
             error={err ?? undefined}
             onSubmitEditing={submit}
           />
+          <FieldGroup.SectionFooter>
+            <SectionNote>A trip needs a name before you can create it.</SectionNote>
+          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
 
         <TripDatesSection value={dates} onChange={setDates} />

@@ -68,6 +68,9 @@ export function TagChip({
       <Pressable
         onPress={onPress}
         onLongPress={onLongPress}
+        accessibilityRole="button"
+        accessibilityLabel={tag.display_name}
+        accessibilityState={{ selected: !!selected }}
         style={({ pressed }: any) => ({ ...base, opacity: pressed ? 0.65 : 1 })}>
         {inner}
       </Pressable>

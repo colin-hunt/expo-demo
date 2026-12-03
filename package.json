@@ -1,7 +1,18 @@
 {
   "name": "baggins",
-  "main": "expo-router/entry",
   "version": "1.0.0",
+  "description": "A tag-driven packing list app for iOS, Android, and web.",
+  "license": "MIT",
+  "author": "Colin Hunt",
+  "homepage": "https://github.com/colin-hunt/expo-demo#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colin-hunt/expo-demo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/colin-hunt/expo-demo/issues"
+  },
+  "main": "expo-router/entry",
   "dependencies": {
     "@expo/material-symbols": "^0.1.1",
     "@expo/ui": "~58.0.30",

@@ -65,10 +65,9 @@ jobs:
       FLOW: beach-trip
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       PR: ${{ github.event.pull_request.number }}
+      WORKFLOW_URL: ${{ workflow.url }}
     outputs:
-      result: ${{ steps.flow.outputs.result }}
-      seconds: ${{ steps.flow.outputs.seconds }}
-      session_url: ${{ steps.flow.outputs.session_url }}
+      row: ${{ steps.flow.outputs.row }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -79,8 +78,14 @@ jobs:
         with:
           type: other
           name: maestro-beach-trip
-          path: out/**/*
-          ignore_error: true
+          path: |
+            out/recording.mp4
+            out/final.png
+            out/flow.log
+            out/app.log
+            out/session.txt
+      - name: Fail the job if the flow failed
+        run: exit "$(cat out/exit-code 2>/dev/null || echo 1)"
 
   trip_length:
     name: 'Maestro: trip-length'
@@ -93,10 +98,9 @@ jobs:
       FLOW: trip-length
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       PR: ${{ github.event.pull_request.number }}
+      WORKFLOW_URL: ${{ workflow.url }}
     outputs:
-      result: ${{ steps.flow.outputs.result }}
-      seconds: ${{ steps.flow.outputs.seconds }}
-      session_url: ${{ steps.flow.outputs.session_url }}
+      row: ${{ steps.flow.outputs.row }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -107,8 +111,14 @@ jobs:
         with:
           type: other
           name: maestro-trip-length
-          path: out/**/*
-          ignore_error: true
+          path: |
+            out/recording.mp4
+            out/final.png
+            out/flow.log
+            out/app.log
+            out/session.txt
+      - name: Fail the job if the flow failed
+        run: exit "$(cat out/exit-code 2>/dev/null || echo 1)"
 
   item_search:
     name: 'Maestro: item-search'
@@ -121,10 +131,9 @@ jobs:
       FLOW: item-search
       BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       PR: ${{ github.event.pull_request.number }}
+      WORKFLOW_URL: ${{ workflow.url }}
     outputs:
-      result: ${{ steps.flow.outputs.result }}
-      seconds: ${{ steps.flow.outputs.seconds }}
-      session_url: ${{ steps.flow.outputs.session_url }}
+      row: ${{ steps.flow.outputs.row }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -135,8 +144,14 @@ jobs:
         with:
           type: other
           name: maestro-item-search
-          path: out/**/*
-          ignore_error: true
+          path: |
+            out/recording.mp4
+            out/final.png
+            out/flow.log
+            out/app.log
+            out/session.txt
+      - name: Fail the job if the flow failed
+        run: exit "$(cat out/exit-code 2>/dev/null || echo 1)"
 
   comment:
     name: Post the results on the PR
@@ -147,10 +162,10 @@ jobs:
       payload: |
         ### 🧪 Maestro E2E on Expo Simulators
 
-        | Flow | Result | Time | Session |
-        | --- | --- | --- | --- |
-        | `beach-trip` | ${{ after.beach_trip.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.beach_trip.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.beach_trip.outputs.session_url || workflow.url }}) |
-        | `trip-length` | ${{ after.trip_length.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.trip_length.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.trip_length.outputs.session_url || workflow.url }}) |
-        | `item-search` | ${{ after.item_search.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.item_search.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.item_search.outputs.session_url || workflow.url }}) |
+        | Flow | Result | Time | Session | Evidence |
+        | --- | --- | --- | --- | --- |
+        ${{ after.beach_trip.outputs.row || '| `beach-trip` | ⚠️ did not run | – | – | – |' }}
+        ${{ after.trip_length.outputs.row || '| `trip-length` | ⚠️ did not run | – | – | – |' }}
+        ${{ after.item_search.outputs.row || '| `item-search` | ⚠️ did not run | – | – | – |' }}
 
-        Each flow ran on its own iOS simulator session. Screenshots, recordings and logs: [workflow run](${{ workflow.url }}) (artifacts per flow).
+        Each flow runs on its own iOS simulator session, in parallel. [Workflow run](${{ workflow.url }})

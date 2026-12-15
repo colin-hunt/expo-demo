@@ -44,7 +44,7 @@ printf '%s' "$S" \
   > out/session-start.json
 if [ "$LIVE" != 1 ]; then
   echo "Simulator session did not become live:" >&2
-  cat out/session-start.json >&2
+  node -e 'try { const s = JSON.parse(require("fs").readFileSync("out/session-start.json", "utf8")); console.error(s.id, s.status, s.deviceRunSessionUrl) } catch { console.error("no session details") }'
   exit 1
 fi
 

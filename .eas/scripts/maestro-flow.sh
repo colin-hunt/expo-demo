@@ -13,6 +13,7 @@ FLOW="$1"
 APP_ID="${APP_ID:-lol.cloin.expodemo.preview}"
 AD() { npx --yes eas-cli@latest simulator:exec npx --yes agent-device@latest "$@" --session "$FLOW"; }
 mkdir -p out
+npx --yes agent-device@latest plugins add @agent-device/maestro
 
 row() { set-output row "| \`$FLOW\` | $1 | $2 | $3 | [recording, screenshot, logs]($WORKFLOW_URL) |"; }
 

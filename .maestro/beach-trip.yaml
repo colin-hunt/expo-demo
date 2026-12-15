@@ -1,0 +1,17 @@
+# A new Beach trip opens with its suggested packing items.
+# Return submits the Name field: tapping Create while it has focus can crash the app.
+appId: lol.cloin.expodemo.preview
+name: Beach trip suggests items
+---
+- launchApp:
+    clearState: true
+- assertVisible: "No trips yet"
+- tapOn: "New trip"
+- tapOn: "🏖️, Beach"
+- inputText: "Beach Weekend"
+- pressKey: Enter
+- assertVisible: "Beach Weekend"
+- assertVisible: "Beach towel, remove"
+- assertVisible: "Sunscreen, remove"
+- assertVisible: "Swimsuit, remove"
+- assertVisible: "Lock in list \\(6\\)"

@@ -1,0 +1,156 @@
+name: PR Maestro E2E
+# Every push to a PR runs each Maestro flow in .maestro/ on its own Expo Simulators
+# session, in parallel, and posts one comment with a row per flow.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-maestro-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find an iOS simulator build with this fingerprint
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack it with this PR's JavaScript
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} Maestro'
+
+  build:
+    name: Build an iOS simulator app (no matching build)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} Maestro'
+
+  # One job per flow: each gets its own simulator session, and they run in parallel.
+
+  beach_trip:
+    name: 'Maestro: beach-trip'
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      FLOW: beach-trip
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      PR: ${{ github.event.pull_request.number }}
+    outputs:
+      result: ${{ steps.flow.outputs.result }}
+      seconds: ${{ steps.flow.outputs.seconds }}
+      session_url: ${{ steps.flow.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: flow
+        run: bash .eas/scripts/maestro-flow.sh "$FLOW"
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: maestro-beach-trip
+          path: out/**/*
+          ignore_error: true
+
+  trip_length:
+    name: 'Maestro: trip-length'
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      FLOW: trip-length
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      PR: ${{ github.event.pull_request.number }}
+    outputs:
+      result: ${{ steps.flow.outputs.result }}
+      seconds: ${{ steps.flow.outputs.seconds }}
+      session_url: ${{ steps.flow.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: flow
+        run: bash .eas/scripts/maestro-flow.sh "$FLOW"
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: maestro-trip-length
+          path: out/**/*
+          ignore_error: true
+
+  item_search:
+    name: 'Maestro: item-search'
+    type: custom
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      FLOW: item-search
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      PR: ${{ github.event.pull_request.number }}
+    outputs:
+      result: ${{ steps.flow.outputs.result }}
+      seconds: ${{ steps.flow.outputs.seconds }}
+      session_url: ${{ steps.flow.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: flow
+        run: bash .eas/scripts/maestro-flow.sh "$FLOW"
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: maestro-item-search
+          path: out/**/*
+          ignore_error: true
+
+  comment:
+    name: Post the results on the PR
+    type: github-comment
+    after: [beach_trip, trip_length, item_search]
+    if: ${{ always() }}
+    params:
+      payload: |
+        ### 🧪 Maestro E2E on Expo Simulators
+
+        | Flow | Result | Time | Session |
+        | --- | --- | --- | --- |
+        | `beach-trip` | ${{ after.beach_trip.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.beach_trip.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.beach_trip.outputs.session_url || workflow.url }}) |
+        | `trip-length` | ${{ after.trip_length.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.trip_length.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.trip_length.outputs.session_url || workflow.url }}) |
+        | `item-search` | ${{ after.item_search.outputs.result == 'pass' && '✅ pass' || '❌ fail' }} | ${{ after.item_search.outputs.seconds || '–' }} s | [session, recording, logs](${{ after.item_search.outputs.session_url || workflow.url }}) |
+
+        Each flow ran on its own iOS simulator session. Screenshots, recordings and logs: [workflow run](${{ workflow.url }}) (artifacts per flow).

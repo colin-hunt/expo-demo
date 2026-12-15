@@ -1,0 +1,12 @@
+# Searching the item catalogue narrows the list to the matching item.
+appId: lol.cloin.expodemo.preview
+name: Item search
+---
+- launchApp:
+    clearState: true
+- tapOn: "Items"
+- assertVisible: "Beanie.*"
+- tapOn: "Search items, tags, and notes"
+- inputText: "sunscreen"
+- assertVisible: "Sunscreen.*"
+- assertNotVisible: "Beanie.*"

@@ -1,0 +1,106 @@
+<h3>How each run works</h3>
+<ul>
+  <li>
+    <b>Setup</b> (same for all three, timed apart):
+    <code>simctl terminate</code>, <code>simctl uninstall</code> and
+    <code>simctl install</code> of the same <code>.app</code>, so every run
+    starts from a fresh install with no trips, as
+    <code>tasks/main.yaml</code> asks (<code>start: fresh</code>).
+  </li>
+  <li>
+    <b>Test</b>: the wall time of the runner's CLI process, from spawn to exit.
+    It includes everything the runner does on its own: Maestro starts a JVM and
+    its XCTest driver; agent-device starts a new replay daemon and its XCTest
+    runner for each <code>replay</code>.
+  </li>
+  <li>
+    <b>Teardown</b>: <code>simctl terminate</code> of the app, plus, for the
+    Maestro flow on agent-device, <code>agent-device close</code> of the session
+    that the flow leaves open (a Maestro flow has no close step). The native
+    <code>.ad</code> script ends with <code>close</code>, so that step is inside
+    its test time.
+  </li>
+  <li>
+    One warm-up run per runner (not counted), then 10 timed rounds. Each round
+    runs all three, and the order rotates every round, so a busy period on the
+    host hits all runners.
+  </li>
+  <li>
+    All runs used one simulator: iPhone 17 Pro, iOS 27.2, slimmed with
+    <code>simslim on</code>, on m6.
+  </li>
+</ul>
+<h3>Why a local simulator, not Expo Simulators</h3>
+<p>
+  <code>eas simulator:start --type</code> offers <code>agent-device</code>,
+  <code>appium</code>, <code>argent</code> and
+  <code>web-preview-only</code> (eas-cli latest, 2026-12-15). Classic Maestro
+  drives a simulator through <code>simctl</code> and an
+  <code>xcodebuild</code> XCTest driver on the same Mac, so it cannot reach a
+  cloud session. To keep the comparison fair, all three ran on the same local
+  simulator.
+</p>
+<h3>What is the same, and what is not</h3>
+<ul>
+  <li>Runners 1 and 2 run the <b>same YAML file</b>, byte for byte.</li>
+  <li>
+    Runner 3 runs the same steps and the same checks in agent-device's own
+    <code>.ad</code> format. It was recorded with
+    <code>agent-device open --save-script</code>, then edited by hand (<code
+      >bench/flows/recorded.ad</code
+    >
+    is the raw recording).
+  </li>
+  <li>
+    Maestro waits on its own before each tap (until the element appears and the
+    screen stops moving). An <code>.ad</code> <code>press</code> resolves its
+    target once, so the script has a <code>wait</code> for each target before
+    each <code>press</code>, plus one <code>wait stable</code> after the New
+    Trip sheet opens. Without that wait, the tap on Beach failed because the
+    sheet was still animating ("covered by another visible element").
+  </li>
+  <li>
+    Maestro <code>assertVisible</code> matches text as a regular expression; the
+    <code>.ad</code> waits match exact labels. Both check the same five things:
+    the trip title, Beach towel, Sunscreen, Swimsuit, and "Lock in list (6)".
+  </li>
+  <li>
+    <code>pressKey: Enter</code> (YAML) and
+    <code>keyboard enter</code> (<code>.ad</code>) both send Return.
+  </li>
+</ul>
+<h3>Why the test creates the trip with Return, not the Create button</h3>
+<p>
+  The first version tapped Create. The app crashed twice in five tries, under
+  different runners:
+  <code
+    >NSInternalInconsistencyException: The first responder contained inside of a
+    deleted section or item refused to resign</code
+  >. The crash happens when Create is tapped while the Name field still has
+  focus. That is an app bug, not a runner bug: a person who types a name and
+  taps Create can hit it. To keep the benchmark deterministic, the test taps the
+  Beach tag first, types the name, and then presses Return, which submits the
+  form. With this path, 36 of 36 runs passed.
+</p>
+<h3>Flakes and other findings</h3>
+<ul>
+  <li>No runner failed in the timed runs, the warm-ups or the video runs.</li>
+  <li>
+    The host was busy: other agents on m6 raised the one-minute load average
+    from 4 to 19 during the runs. Rotating the order spreads this load across
+    the runners, but it explains the spread. Maestro's times rose most under
+    load.
+  </li>
+  <li>
+    agent-device <code>replay</code> of a Maestro flow starts a new daemon in a
+    temporary state folder and leaves it running after <code>close</code>. Seven
+    of them were still running after the benchmark. They were stopped with
+    <code>agent-device daemon stop --state-dir …</code>. A
+    <code>.ad</code> script that ends with <code>close</code> did not leave its
+    daemon running.
+  </li>
+  <li>
+    The first Maestro run on a new simulator took 20.7 s (it installs its
+    driver). The warm-up rows show the first run of each runner in this session.
+  </li>
+</ul>

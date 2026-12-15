@@ -1,0 +1,16 @@
+context platform=ios
+open "lol.cloin.expodemo.preview"
+wait "label=\"No trips yet\"" 10000
+wait "role=\"button\" label=\"New trip\"" 10000
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+wait stable 300 10000
+wait "label=\"🏖️, Beach\"" 10000
+press "role=\"other\" label=\"🏖️, Beach\" || label=\"🏖️, Beach\""
+type "Beach Weekend"
+keyboard enter
+wait "label=\"Beach Weekend\"" 10000
+wait "label=\"Beach towel, remove\"" 10000
+wait "label=\"Sunscreen, remove\"" 10000
+wait "label=\"Swimsuit, remove\"" 10000
+wait "label=\"Lock in list (6)\"" 10000
+close

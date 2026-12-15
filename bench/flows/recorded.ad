@@ -1,0 +1,16 @@
+context platform=ios device="agent-bench-maestro-agent-device" kind=simulator theme=unknown
+open "lol.cloin.expodemo.preview"
+# agent-device:target-v1 {"role":"statictext","label":"No trips yet","ancestry":[{"role":"other","label":"🧳"},{"role":"other","label":"🧳"},{"role":"scrollview","label":"🧳"},{"role":"other","label":"Vertical scroll bar, 1 page"},{"role":"other","label":"New trip"},{"role":"other","label":"Toolbar"},{"role":"other","label":"Tab Bar"},{"role":"application","label":"Baggins (Preview)"}],"sibling":1,"viewportOrder":0,"scrollRegion":{"role":"scrollview","label":"🧳"},"rect":{"x":143.6666717529297,"y":304.6666717529297,"width":114.33333587646484,"height":26.33333396911621},"verification":"verified"}
+wait "label=\"No trips yet\""
+# agent-device:target-v1 {"role":"button","label":"New trip","ancestry":[{"role":"navigationbar","label":"New trip"},{"role":"other","label":"Toolbar"},{"role":"other","label":"Tab Bar"},{"role":"application","label":"Baggins (Preview)"}],"sibling":0,"viewportOrder":0,"rect":{"x":346,"y":66,"width":36,"height":36},"verification":"verified"}
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+type "Beach Weekend"
+# agent-device:target-v1 {"role":"other","label":"🏖️, Beach","ancestry":[{"role":"other","label":"✈️, Air Travel"},{"role":"cell"},{"role":"collectionview","label":"Vertical scroll bar, 2 pages"},{"role":"other","label":"Cancel"},{"role":"other","label":"Toolbar"},{"role":"application","label":"Baggins (Preview)"}],"sibling":0,"viewportOrder":0,"scrollRegion":{"role":"collectionview","label":"Vertical scroll bar, 2 pages"},"rect":{"x":141.66666412353516,"y":466.6666666666667,"width":85.66666412353516,"height":27.66666603088379},"verification":"verified"}
+press "role=\"other\" label=\"🏖️, Beach\" || label=\"🏖️, Beach\""
+# agent-device:target-v1 {"role":"button","label":"Create","ancestry":[{"role":"navigationbar","label":"Cancel"},{"role":"other","label":"Cancel"},{"role":"other","label":"Toolbar"},{"role":"application","label":"Baggins (Preview)"}],"sibling":2,"viewportOrder":0,"rect":{"x":307.3333333333333,"y":82,"width":74.66666666666669,"height":36},"verification":"verified"}
+press "role=\"button\" label=\"Create\" || label=\"Create\""
+# agent-device:target-v1 {"role":"other","label":"Beach towel, remove","ancestry":[{"role":"scrollview"},{"role":"application","label":"Baggins (Preview)"}],"sibling":8,"viewportOrder":0,"scrollRegion":{"role":"scrollview"},"rect":{"x":0,"y":280.6666679382324,"width":402,"height":52},"verification":"verified"}
+wait "label=\"Beach towel, remove\""
+# agent-device:target-v1 {"role":"other","label":"Lock in list (6)","ancestry":[{"role":"scrollview"},{"role":"application","label":"Baggins (Preview)"}],"sibling":22,"viewportOrder":0,"scrollRegion":{"role":"scrollview"},"rect":{"x":16,"y":696.6666450500488,"width":370,"height":44},"verification":"verified"}
+wait "label=\"Lock in list (6)\""
+close

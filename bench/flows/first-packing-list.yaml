@@ -1,0 +1,19 @@
+# tasks/main.yaml ("Make a first packing list") as a deterministic flow.
+# The harness reinstalls the app before each run, so launchApp starts fresh.
+# The trip is created with Return from the Name field, not the Create button:
+# tapping Create while the Name field is focused can crash the app
+# (NSInternalInconsistencyException, see bench/README.md).
+appId: lol.cloin.expodemo.preview
+name: First packing list
+---
+- launchApp
+- assertVisible: "No trips yet"
+- tapOn: "New trip"
+- tapOn: "🏖️, Beach"
+- inputText: "Beach Weekend"
+- pressKey: Enter
+- assertVisible: "Beach Weekend"
+- assertVisible: "Beach towel, remove"
+- assertVisible: "Sunscreen, remove"
+- assertVisible: "Swimsuit, remove"
+- assertVisible: "Lock in list \\(6\\)"

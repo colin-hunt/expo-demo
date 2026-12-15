@@ -1,33 +1,37 @@
 <h3>How each run works</h3>
 <ul>
   <li>
-    <b>Setup</b> (same for all three, timed apart):
+    <b>Setup</b> (same for all four, timed apart):
     <code>simctl terminate</code>, <code>simctl uninstall</code> and
     <code>simctl install</code> of the same <code>.app</code>, so every run
     starts from a fresh install with no trips, as
     <code>tasks/main.yaml</code> asks (<code>start: fresh</code>).
   </li>
   <li>
-    <b>Test</b>: the wall time of the runner's CLI process, from spawn to exit.
-    It includes everything the runner does on its own: Maestro starts a JVM and
-    its XCTest driver; agent-device starts a new replay daemon and its XCTest
-    runner for each <code>replay</code>.
+    <b>Test</b>: the wall time of the runner's command, from start to exit. It
+    includes everything the runner does on its own: Maestro starts a JVM and its
+    XCTest driver; agent-device starts a new replay daemon and its XCTest runner
+    for each <code>replay</code>; e2e loads its config and runs its
+    <code>prepare</code> phase (it starts the iOS runner and opens the app once)
+    before the test. "Runner's own step time" is what the runner reports itself:
+    agent-device's "Replayed N steps in X s" and e2e's "Duration".
   </li>
   <li>
     <b>Teardown</b>: <code>simctl terminate</code> of the app, plus, for the
     Maestro flow on agent-device, <code>agent-device close</code> of the session
-    that the flow leaves open (a Maestro flow has no close step). The native
-    <code>.ad</code> script ends with <code>close</code>, so that step is inside
-    its test time.
+    that the flow leaves open (a Maestro flow has no close step). The
+    <code>.ad</code> script ends with <code>close</code>, and e2e closes its own
+    session, so those steps are inside the test time.
   </li>
   <li>
-    One warm-up run per runner (not counted), then 10 timed rounds. Each round
-    runs all three, and the order rotates every round, so a busy period on the
-    host hits all runners.
+    One warm-up run per runner (not counted), then 10 timed rounds. All four
+    runners ran in the same rounds, and the order rotated every round, so a busy
+    period on the host hits all of them.
   </li>
   <li>
     All runs used one simulator: iPhone 17 Pro, iOS 27.2, slimmed with
-    <code>simslim on</code>, on m6.
+    <code>simslim on</code>, on m6. It was made new for this run, the same way
+    as for the first run.
   </li>
 </ul>
 <h3>Why a local simulator, not Expo Simulators</h3>
@@ -37,14 +41,14 @@
   <code>web-preview-only</code> (eas-cli latest, 2026-12-15). Classic Maestro
   drives a simulator through <code>simctl</code> and an
   <code>xcodebuild</code> XCTest driver on the same Mac, so it cannot reach a
-  cloud session. To keep the comparison fair, all three ran on the same local
+  cloud session. To keep the comparison fair, all four ran on the same local
   simulator.
 </p>
 <h3>What is the same, and what is not</h3>
 <ul>
   <li>Runners 1 and 2 run the <b>same YAML file</b>, byte for byte.</li>
   <li>
-    Runner 3 runs the same steps and the same checks in agent-device's own
+    Runner 3 runs the same steps and checks in agent-device's
     <code>.ad</code> format. It was recorded with
     <code>agent-device open --save-script</code>, then edited by hand (<code
       >bench/flows/recorded.ad</code
@@ -52,21 +56,50 @@
     is the raw recording).
   </li>
   <li>
-    Maestro waits on its own before each tap (until the element appears and the
-    screen stops moving). An <code>.ad</code> <code>press</code> resolves its
-    target once, so the script has a <code>wait</code> for each target before
-    each <code>press</code>, plus one <code>wait stable</code> after the New
-    Trip sheet opens. Without that wait, the tap on Beach failed because the
-    sheet was still animating ("covered by another visible element").
+    Runner 4 is e2e 0.26.1 in its scripted mode: locators and
+    <code>expect</code> only, no <code>agent</code> step, no model configured,
+    cache off. Its config has no <code>agents</code> block, so a model call is
+    not possible. The steps and the five checks are the same. Its locators are
+    e2e's own: <code>getByRole('button', 'New trip')</code>,
+    <code>getByLabel('🏖️, Beach')</code>,
+    <code>getByPlaceholder('Iceland Weekend')</code> for the Name field (Maestro
+    types into the focused field instead), and
+    <code>getByText('Beach Weekend').first()</code> for the title, because the
+    title shows in two nodes.
+  </li>
+  <li>
+    e2e's mobile engine is built on agent-device:
+    <code>@e2e-dev/mobile</code> 0.13.1 pins agent-device 0.21.45, not the
+    0.22.4 that runners 2 and 3 use. Its daemon stays up between runs (it was
+    started once and reused by every e2e run), while each
+    <code>agent-device replay</code> starts a new one. So e2e had a warm daemon
+    and still took longer: about 5 s of each e2e run is the run's start and its
+    <code>prepare</code> phase, outside its own "Duration".
+  </li>
+  <li>
+    Waits before taps: Maestro waits on its own until the element appears and
+    the screen stops moving. The <code>.ad</code> script has a
+    <code>wait</code> before each <code>press</code> and one
+    <code>wait stable</code> after the New Trip sheet opens. e2e waits
+    <code>transition</code> ms before it acts on a control that just appeared;
+    the default 500 ms was too short for the New Trip sheet (see Flakes), so the
+    config sets <code>transition: 1000</code>, the option e2e's docs name for
+    slower transitions. The test steps did not change.
   </li>
   <li>
     Maestro <code>assertVisible</code> matches text as a regular expression; the
-    <code>.ad</code> waits match exact labels. Both check the same five things:
-    the trip title, Beach towel, Sunscreen, Swimsuit, and "Lock in list (6)".
+    <code>.ad</code> waits and e2e's locators match exact labels. All four check
+    the same five things: the trip title, Beach towel, Sunscreen, Swimsuit, and
+    "Lock in list (6)".
   </li>
   <li>
-    <code>pressKey: Enter</code> (YAML) and
-    <code>keyboard enter</code> (<code>.ad</code>) both send Return.
+    <code>pressKey: Enter</code> (YAML),
+    <code>keyboard enter</code> (<code>.ad</code>) and
+    <code>press('Enter')</code> (e2e) all send Return.
+  </li>
+  <li>
+    The recordings use <code>xcrun simctl io recordVideo</code> for all four,
+    not each runner's own recorder.
   </li>
 </ul>
 <h3>Why the test creates the trip with Return, not the Create button</h3>
@@ -80,27 +113,40 @@
   focus. That is an app bug, not a runner bug: a person who types a name and
   taps Create can hit it. To keep the benchmark deterministic, the test taps the
   Beach tag first, types the name, and then presses Return, which submits the
-  form. With this path, 36 of 36 runs passed.
+  form.
 </p>
 <h3>Flakes and other findings</h3>
 <ul>
-  <li>No runner failed in the timed runs, the warm-ups or the video runs.</li>
+  <li>All 44 runs of this benchmark passed (4 warm-ups, 40 timed, 4 video).</li>
   <li>
-    The host was busy: other agents on m6 raised the one-minute load average
-    from 4 to 19 during the runs. Rotating the order spreads this load across
-    the runners, but it explains the spread. Maestro's times rose most under
-    load.
+    e2e with its default <code>transition</code> (500 ms) failed 2 of 3 trial
+    runs before the benchmark: its tap on the Beach tag landed while the New
+    Trip sheet was still sliding in, so the trip was made without the tag and
+    opened with no items. With <code>transition: 1000</code> it passed 4 of 4
+    trials and all 12 benchmark runs. The <code>.ad</code> script had the same
+    problem until it got its <code>wait stable</code>.
   </li>
   <li>
-    agent-device <code>replay</code> of a Maestro flow starts a new daemon in a
-    temporary state folder and leaves it running after <code>close</code>. Seven
-    of them were still running after the benchmark. They were stopped with
-    <code>agent-device daemon stop --state-dir …</code>. A
-    <code>.ad</code> script that ends with <code>close</code> did not leave its
-    daemon running.
+    The host was busy: other agents on m6 put the one-minute load average
+    between 4.1 and 16.2 (median 8.3) during the runs. The run table shows it at
+    the start and end of each run.
   </li>
   <li>
-    The first Maestro run on a new simulator took 20.7 s (it installs its
-    driver). The warm-up rows show the first run of each runner in this session.
+    <code>agent-device replay</code> of a Maestro flow starts a new daemon in a
+    temporary state folder and leaves it running after <code>close</code>; six
+    were still running after this benchmark (seven after the first one). They
+    were stopped with <code>agent-device daemon stop --state-dir …</code>.
+  </li>
+  <li>
+    e2e's agent-device 0.21.45 daemon uses the same state folder
+    (<code>~/.agent-device</code>) as the global agent-device 0.22.4 CLI. While
+    it ran, <code>agent-device plugins list</code> from 0.22.4 warned that the
+    running daemon could not register the 0.22.4 plugins. Runners 2 and 3 were
+    not affected, because each <code>replay</code> runs its own daemon.
+  </li>
+  <li>
+    The first benchmark (three runners, before e2e was added) gave medians of
+    18.5 s, 12.3 s and 11.4 s, all 30 runs passing. This page shows only the new
+    run, with all four runners in the same rounds.
   </li>
 </ul>

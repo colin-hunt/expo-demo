@@ -40,6 +40,10 @@ const env = {
   ...process.env,
   MAESTRO_CLI_NO_ANALYTICS: "1",
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
+  E2E_TELEMETRY_DISABLED: "1",
+  DO_NOT_TRACK: "1",
+  NO_COLOR: "1",
+  SIM_UDID: opts.udid,
 };
 
 const RUNNERS = {
@@ -93,6 +97,15 @@ const RUNNERS = {
     ],
     internalSeconds: (log) => matchSeconds(log),
   },
+  e2e: {
+    label: "e2e (scripted)",
+    cwd: path.join(benchDir, "e2e"),
+    cmd: [path.join(benchDir, "e2e/node_modules/.bin/e2e"), "run"],
+    internalSeconds: (log) => {
+      const m = log.match(/Duration\s+([\d.]+)s/);
+      return m ? Number(m[1]) : null;
+    },
+  },
 };
 
 function matchSeconds(log) {
@@ -118,10 +131,10 @@ function timed(fn) {
   return (performance.now() - t) / 1000;
 }
 
-function spawnTimed(cmd) {
+function spawnTimed(cmd, cwd = flowsDir) {
   return new Promise((resolve) => {
     const t = performance.now();
-    const child = spawn(cmd[0], cmd.slice(1), { env, cwd: flowsDir });
+    const child = spawn(cmd[0], cmd.slice(1), { env, cwd });
     let out = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (out += d));
@@ -173,7 +186,7 @@ async function once(name, { round, warmup, video }) {
   const videoFile = video ? path.join(videoDir, `${name}.mp4`) : null;
   const recorder = videoFile ? await startVideo(videoFile) : null;
   const load = os.loadavg()[0];
-  const { code, out, seconds } = await spawnTimed(r.cmd);
+  const { code, out, seconds } = await spawnTimed(r.cmd, r.cwd);
   if (recorder) await stopVideo(recorder);
   const crashed = /is not running/.test(out);
   const teardownSeconds = timed(() => {
@@ -194,6 +207,7 @@ async function once(name, { round, warmup, video }) {
     internalSeconds: r.internalSeconds(out),
     teardownSeconds: +teardownSeconds.toFixed(2),
     loadAvg1m: +load.toFixed(2),
+    loadAvg1mEnd: +os.loadavg()[0].toFixed(2),
     appCrashed: crashed,
     failure:
       code === 0
@@ -241,6 +255,14 @@ const versions = {
   macOS: run(["sw_vers", "-productVersion"]).trim(),
   host: os.hostname(),
   cpu: os.cpus()[0].model,
+  e2e: run([
+    path.join(benchDir, "e2e/node_modules/.bin/e2e"),
+    "--version",
+  ]).trim(),
+  e2ePackages: ["@e2e-dev/core", "@e2e-dev/mobile", "agent-device"].map(
+    (name) =>
+      `${name}@${JSON.parse(fs.readFileSync(path.join(benchDir, "e2e/node_modules", name, "package.json"), "utf8")).version}`,
+  ),
 };
 const device = JSON.parse(run(["xcrun", "simctl", "list", "devices", "-j"]));
 const sim = Object.entries(device.devices)

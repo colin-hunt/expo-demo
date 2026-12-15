@@ -44,33 +44,33 @@ code{overflow-wrap:anywhere;font-size:14px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band hero"><div class="in">
-<h1>agent-device replay (.ad) ran the test in a median 11.4 s, 1.6× faster than Classic Maestro (18.5 s)</h1>
+<h1>agent-device replay (.ad) ran the test in a median 10.9 s, 1.5× faster than Classic Maestro (16.8 s)</h1>
 <p>One UI test on the Baggins app (colin-hunt/expo-demo, build <a style="color:#fff" href="https://expo.dev/accounts/cloin/projects/expo-demo/builds/156fc52a-35d8-4406-9e8d-47b2f1cdc98e">156fc52a</a>, commit 128953e): from a fresh install, create a weekend beach trip with the Beach tag and check that it opens with its suggested packing items. Each runner ran it 10 times on the same simulator, after one warm-up run. Times are the wall time of the runner's CLI process.</p>
-<div class="bars"><div class="bar"><span class="bl">Classic Maestro</span><span class="track"><span class="range" style="left:72.00170040916095%;width:20.59089218343163%;background:#7c3aed33"></span><span class="fill" style="width:82.14216129089394%;background:#7c3aed"></span></span><b>18.5 s</b></div><div class="bar"><span class="bl">agent-device --maestro</span><span class="track"><span class="range" style="left:46.89409639194431%;width:13.904387409887173%;background:#0a7cff33"></span><span class="fill" style="width:54.289104982553084%;background:#0a7cff"></span></span><b>12.3 s</b></div><div class="bar"><span class="bl">agent-device replay (.ad)</span><span class="track"><span class="range" style="left:45.69849620064828%;width:12.31025382149246%;background:#00a86233"></span><span class="fill" style="width:50.63588217581522%;background:#00a862"></span></span><b>11.4 s</b></div></div>
+<div class="bars"><div class="bar"><span class="bl">Classic Maestro</span><span class="track"><span class="range" style="left:69.06024281542955%;width:19.114031043491618%;background:#7c3aed33"></span><span class="fill" style="width:80.89845550945135%;background:#7c3aed"></span></span><b>16.8 s</b></div><div class="bar"><span class="bl">agent-device --maestro</span><span class="track"><span class="range" style="left:50.52251421546027%;width:7.876133394805596%;background:#0a7cff33"></span><span class="fill" style="width:55.757261410788374%;background:#0a7cff"></span></span><b>11.6 s</b></div><div class="bar"><span class="bl">agent-device replay (.ad)</span><span class="track"><span class="range" style="left:49.94621177193791%;width:9.124788689104042%;background:#00a86233"></span><span class="fill" style="width:52.56358536960196%;background:#00a862"></span></span><b>10.9 s</b></div><div class="bar"><span class="bl">e2e (scripted)</span><span class="track"><span class="range" style="left:66.17873059781772%;width:26.413861994774862%;background:#e8590c33"></span><span class="fill" style="width:72.5180574765637%;background:#e8590c"></span></span><b>15.1 s</b></div></div>
 <p class="key">Bar: median test time of the passing runs. Pale band: min to max.</p>
 </div></header>
 
 <section class="band"><div class="in">
 <h2>Summary</h2>
-<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>Median (s)</th><th>Min (s)</th><th>Max (s)</th><th>Pass</th><th>Runner's own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Warm-up run (s)</th></tr></thead><tbody><tr><td><i style="background:#7c3aed"></i>Classic Maestro</td><td>18.5</td><td>16.3</td><td>20.9</td><td>10/10</td><td>–</td><td>0.7</td><td>0.1</td><td>15.7</td></tr><tr><td><i style="background:#0a7cff"></i>agent-device --maestro</td><td>12.3</td><td>10.6</td><td>13.7</td><td>10/10</td><td>11.8</td><td>0.7</td><td>0.6</td><td>11.0</td></tr><tr><td><i style="background:#00a862"></i>agent-device replay (.ad)</td><td>11.4</td><td>10.3</td><td>13.1</td><td>10/10</td><td>10.5</td><td>0.7</td><td>0.1</td><td>10.4</td></tr></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>Median (s)</th><th>Min (s)</th><th>Max (s)</th><th>Pass</th><th>Runner's own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Warm-up run (s)</th></tr></thead><tbody><tr><td><i style="background:#7c3aed"></i>Classic Maestro</td><td>16.8</td><td>14.4</td><td>18.4</td><td>10/10</td><td>–</td><td>0.6</td><td>0.1</td><td>19.7</td></tr><tr><td><i style="background:#0a7cff"></i>agent-device --maestro</td><td>11.6</td><td>10.5</td><td>12.2</td><td>10/10</td><td>11.1</td><td>0.7</td><td>0.6</td><td>13.4</td></tr><tr><td><i style="background:#00a862"></i>agent-device replay (.ad)</td><td>10.9</td><td>10.4</td><td>12.3</td><td>10/10</td><td>10.1</td><td>0.6</td><td>0.1</td><td>12.9</td></tr><tr><td><i style="background:#e8590c"></i>e2e (scripted)</td><td>15.1</td><td>13.8</td><td>19.3</td><td>10/10</td><td>9.5</td><td>0.6</td><td>0.1</td><td>17.4</td></tr></tbody></table></div>
 <p style="color:var(--mute);font-size:14px">Median, min and max use passing timed runs only. "Runner's own step time" is the time agent-device reports for its replay steps (Maestro prints none). Setup is the reinstall of the app before every run (same for all). Teardown closes what the runner left open and stops the app.</p>
 </div></section>
 
 <section class="band mist"><div class="in">
 <h2>Every run</h2>
 <svg id="chart" role="img" aria-label="Test time of every timed run, by round and runner"></svg>
-<details><summary>Run table</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Runner</th><th>Result</th><th>Test (s)</th><th>Own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Host load (1 min)</th><th>Failure</th></tr></thead><tbody><tr><td>1</td><td>agent-device --maestro</td><td>pass</td><td>10.6</td><td>10.3</td><td>0.5</td><td>0.5</td><td>5.21</td><td></td></tr><tr><td>1</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.3</td><td>9.6</td><td>0.6</td><td>0.1</td><td>5.04</td><td></td></tr><tr><td>1</td><td>Classic Maestro</td><td>pass</td><td>16.3</td><td>–</td><td>0.6</td><td>0.1</td><td>4.73</td><td></td></tr><tr><td>2</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.5</td><td>0.8</td><td>0.1</td><td>5.12</td><td></td></tr><tr><td>2</td><td>Classic Maestro</td><td>pass</td><td>18.0</td><td>–</td><td>0.7</td><td>0.1</td><td>5.42</td><td></td></tr><tr><td>2</td><td>agent-device --maestro</td><td>pass</td><td>11.6</td><td>11.1</td><td>0.8</td><td>0.6</td><td>6.74</td><td></td></tr><tr><td>3</td><td>Classic Maestro</td><td>pass</td><td>19.1</td><td>–</td><td>0.7</td><td>0.1</td><td>6.95</td><td></td></tr><tr><td>3</td><td>agent-device --maestro</td><td>pass</td><td>11.5</td><td>11.1</td><td>0.7</td><td>0.5</td><td>6.86</td><td></td></tr><tr><td>3</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.3</td><td>10.3</td><td>0.5</td><td>0.1</td><td>6</td><td></td></tr><tr><td>4</td><td>agent-device --maestro</td><td>pass</td><td>13.5</td><td>12.8</td><td>1.0</td><td>0.6</td><td>9.43</td><td></td></tr><tr><td>4</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.5</td><td>0.8</td><td>0.1</td><td>15.7</td><td></td></tr><tr><td>4</td><td>Classic Maestro</td><td>pass</td><td>17.1</td><td>–</td><td>0.7</td><td>0.1</td><td>16.05</td><td></td></tr><tr><td>5</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.8</td><td>9.9</td><td>0.6</td><td>0.1</td><td>14.84</td><td></td></tr><tr><td>5</td><td>Classic Maestro</td><td>pass</td><td>16.5</td><td>–</td><td>0.6</td><td>0.1</td><td>12.73</td><td></td></tr><tr><td>5</td><td>agent-device --maestro</td><td>pass</td><td>12.5</td><td>12.0</td><td>0.8</td><td>0.6</td><td>11.44</td><td></td></tr><tr><td>6</td><td>Classic Maestro</td><td>pass</td><td>19.6</td><td>–</td><td>0.8</td><td>0.1</td><td>11.12</td><td></td></tr><tr><td>6</td><td>agent-device --maestro</td><td>pass</td><td>12.3</td><td>11.9</td><td>0.7</td><td>0.6</td><td>11.7</td><td></td></tr><tr><td>6</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.4</td><td>10.4</td><td>0.6</td><td>0.1</td><td>11.02</td><td></td></tr><tr><td>7</td><td>agent-device --maestro</td><td>pass</td><td>11.4</td><td>10.9</td><td>0.7</td><td>0.6</td><td>10.1</td><td></td></tr><tr><td>7</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.4</td><td>10.6</td><td>0.6</td><td>0.1</td><td>10.35</td><td></td></tr><tr><td>7</td><td>Classic Maestro</td><td>pass</td><td>17.6</td><td>–</td><td>0.6</td><td>0.1</td><td>9.6</td><td></td></tr><tr><td>8</td><td>agent-device replay (.ad)</td><td>pass</td><td>12.5</td><td>11.4</td><td>0.9</td><td>0.1</td><td>9.09</td><td></td></tr><tr><td>8</td><td>Classic Maestro</td><td>pass</td><td>19.3</td><td>–</td><td>0.9</td><td>0.1</td><td>9</td><td></td></tr><tr><td>8</td><td>agent-device --maestro</td><td>pass</td><td>13.7</td><td>13.2</td><td>0.9</td><td>0.9</td><td>9.92</td><td></td></tr><tr><td>9</td><td>Classic Maestro</td><td>pass</td><td>20.9</td><td>–</td><td>1.6</td><td>0.1</td><td>10.02</td><td></td></tr><tr><td>9</td><td>agent-device --maestro</td><td>pass</td><td>12.2</td><td>11.6</td><td>0.8</td><td>0.6</td><td>11.48</td><td></td></tr><tr><td>9</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.7</td><td>0.7</td><td>0.1</td><td>10.98</td><td></td></tr><tr><td>10</td><td>agent-device --maestro</td><td>pass</td><td>12.5</td><td>12.0</td><td>0.7</td><td>1.0</td><td>11.29</td><td></td></tr><tr><td>10</td><td>agent-device replay (.ad)</td><td>pass</td><td>13.1</td><td>11.8</td><td>1.2</td><td>0.1</td><td>13.46</td><td></td></tr><tr><td>10</td><td>Classic Maestro</td><td>pass</td><td>20.9</td><td>–</td><td>1.0</td><td>0.1</td><td>19.41</td><td></td></tr></tbody></table></div></details>
+<details><summary>Run table</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Runner</th><th>Result</th><th>Test (s)</th><th>Own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Host load (1 min)</th><th>Failure</th></tr></thead><tbody><tr><td>1</td><td>agent-device --maestro</td><td>pass</td><td>11.5</td><td>11.0</td><td>0.9</td><td>0.6</td><td>7.53 → 8.27</td><td></td></tr><tr><td>1</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.8</td><td>9.8</td><td>0.9</td><td>0.1</td><td>8.27 → 9.67</td><td></td></tr><tr><td>1</td><td>e2e (scripted)</td><td>pass</td><td>16.8</td><td>9.8</td><td>0.9</td><td>0.1</td><td>9.67 → 8.61</td><td></td></tr><tr><td>1</td><td>Classic Maestro</td><td>pass</td><td>17.8</td><td>–</td><td>0.7</td><td>0.1</td><td>8.61 → 8.08</td><td></td></tr><tr><td>2</td><td>agent-device replay (.ad)</td><td>pass</td><td>12.3</td><td>11.1</td><td>0.7</td><td>0.1</td><td>8.08 → 12.08</td><td></td></tr><tr><td>2</td><td>e2e (scripted)</td><td>pass</td><td>19.3</td><td>10.2</td><td>1.4</td><td>0.1</td><td>12.08 → 16.23</td><td></td></tr><tr><td>2</td><td>Classic Maestro</td><td>pass</td><td>17.6</td><td>–</td><td>0.7</td><td>0.1</td><td>16.23 → 13.93</td><td></td></tr><tr><td>2</td><td>agent-device --maestro</td><td>pass</td><td>11.7</td><td>11.2</td><td>0.7</td><td>0.6</td><td>13.37 → 11.84</td><td></td></tr><tr><td>3</td><td>e2e (scripted)</td><td>pass</td><td>14.8</td><td>9.0</td><td>0.6</td><td>0.1</td><td>11.84 → 10.43</td><td></td></tr><tr><td>3</td><td>Classic Maestro</td><td>pass</td><td>16.1</td><td>–</td><td>0.6</td><td>0.1</td><td>10.43 → 10.85</td><td></td></tr><tr><td>3</td><td>agent-device --maestro</td><td>pass</td><td>11.8</td><td>11.4</td><td>0.6</td><td>0.6</td><td>10.38 → 10.73</td><td></td></tr><tr><td>3</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.8</td><td>0.7</td><td>0.1</td><td>10.73 → 11.59</td><td></td></tr><tr><td>4</td><td>Classic Maestro</td><td>pass</td><td>16.9</td><td>–</td><td>0.7</td><td>0.1</td><td>10.98 → 9.87</td><td></td></tr><tr><td>4</td><td>agent-device --maestro</td><td>pass</td><td>11.8</td><td>11.3</td><td>0.7</td><td>0.6</td><td>9.87 → 9.32</td><td></td></tr><tr><td>4</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.4</td><td>10.7</td><td>0.7</td><td>0.1</td><td>9.32 → 9.22</td><td></td></tr><tr><td>4</td><td>e2e (scripted)</td><td>pass</td><td>15.4</td><td>9.6</td><td>0.7</td><td>0.1</td><td>9.22 → 9.12</td><td></td></tr><tr><td>5</td><td>agent-device --maestro</td><td>pass</td><td>12.0</td><td>11.6</td><td>0.7</td><td>0.6</td><td>9.12 → 8.51</td><td></td></tr><tr><td>5</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.5</td><td>0.7</td><td>0.1</td><td>8.51 → 8.58</td><td></td></tr><tr><td>5</td><td>e2e (scripted)</td><td>pass</td><td>15.5</td><td>9.5</td><td>0.8</td><td>0.1</td><td>8.54 → 8.51</td><td></td></tr><tr><td>5</td><td>Classic Maestro</td><td>pass</td><td>16.8</td><td>–</td><td>0.6</td><td>0.1</td><td>8.51 → 9.22</td><td></td></tr><tr><td>6</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.0</td><td>10.2</td><td>0.6</td><td>0.1</td><td>9.22 → 8.63</td><td></td></tr><tr><td>6</td><td>e2e (scripted)</td><td>pass</td><td>16.0</td><td>9.5</td><td>0.6</td><td>0.1</td><td>8.58 → 8.4</td><td></td></tr><tr><td>6</td><td>Classic Maestro</td><td>pass</td><td>17.4</td><td>–</td><td>0.7</td><td>0.1</td><td>8.4 → 8.02</td><td></td></tr><tr><td>6</td><td>agent-device --maestro</td><td>pass</td><td>11.4</td><td>10.9</td><td>0.7</td><td>0.5</td><td>10.5 → 9.42</td><td></td></tr><tr><td>7</td><td>e2e (scripted)</td><td>pass</td><td>14.6</td><td>9.1</td><td>0.6</td><td>0.1</td><td>9.42 → 7.97</td><td></td></tr><tr><td>7</td><td>Classic Maestro</td><td>pass</td><td>15.5</td><td>–</td><td>0.5</td><td>0.1</td><td>7.97 → 7.83</td><td></td></tr><tr><td>7</td><td>agent-device --maestro</td><td>pass</td><td>11.1</td><td>10.8</td><td>0.6</td><td>0.5</td><td>7.83 → 6.92</td><td></td></tr><tr><td>7</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.6</td><td>9.9</td><td>0.5</td><td>0.1</td><td>6.92 → 6.63</td><td></td></tr><tr><td>8</td><td>Classic Maestro</td><td>pass</td><td>15.1</td><td>–</td><td>0.5</td><td>0.1</td><td>6.63 → 6.08</td><td></td></tr><tr><td>8</td><td>agent-device --maestro</td><td>pass</td><td>10.5</td><td>10.2</td><td>0.5</td><td>0.6</td><td>6.08 → 5.74</td><td></td></tr><tr><td>8</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.8</td><td>10.1</td><td>0.5</td><td>0.1</td><td>5.74 → 4.97</td><td></td></tr><tr><td>8</td><td>e2e (scripted)</td><td>pass</td><td>14.1</td><td>9.5</td><td>0.5</td><td>0.1</td><td>4.97 → 4.55</td><td></td></tr><tr><td>9</td><td>agent-device --maestro</td><td>pass</td><td>11.0</td><td>10.7</td><td>0.5</td><td>0.6</td><td>4.55 → 4.53</td><td></td></tr><tr><td>9</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.4</td><td>9.7</td><td>0.5</td><td>0.1</td><td>4.53 → 4.14</td><td></td></tr><tr><td>9</td><td>e2e (scripted)</td><td>pass</td><td>14.1</td><td>9.3</td><td>0.5</td><td>0.1</td><td>4.14 → 4.81</td><td></td></tr><tr><td>9</td><td>Classic Maestro</td><td>pass</td><td>14.4</td><td>–</td><td>0.5</td><td>0.1</td><td>4.81 → 5.14</td><td></td></tr><tr><td>10</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.5</td><td>9.8</td><td>0.6</td><td>0.1</td><td>5.14 → 4.66</td><td></td></tr><tr><td>10</td><td>e2e (scripted)</td><td>pass</td><td>13.8</td><td>9.2</td><td>0.5</td><td>0.1</td><td>4.66 → 5.07</td><td></td></tr><tr><td>10</td><td>Classic Maestro</td><td>pass</td><td>18.4</td><td>–</td><td>0.7</td><td>0.1</td><td>5.07 → 6.25</td><td></td></tr><tr><td>10</td><td>agent-device --maestro</td><td>pass</td><td>12.2</td><td>11.7</td><td>0.7</td><td>0.6</td><td>6.25 → 6.8</td><td></td></tr></tbody></table></div></details>
 </div></section>
 
 <section class="band"><div class="in">
 <h2>Recordings</h2>
-<p>One extra run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all three. Times include the recorder's overhead.</p>
-<div class="vids"><figure><video src="videos/maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#7c3aed"></i>Classic Maestro<br><span>16.8 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#0a7cff"></i>agent-device --maestro<br><span>11.3 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-replay.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#00a862"></i>agent-device replay (.ad)<br><span>10.9 s, pass</span></figcaption></figure></div>
+<p>One extra run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all four. Times include the recorder's overhead.</p>
+<div class="vids"><figure><video src="videos/maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#7c3aed"></i>Classic Maestro<br><span>18.9 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#0a7cff"></i>agent-device --maestro<br><span>12.4 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-replay.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#00a862"></i>agent-device replay (.ad)<br><span>11.8 s, pass</span></figcaption></figure><figure><video src="videos/e2e.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#e8590c"></i>e2e (scripted)<br><span>15.6 s, pass</span></figcaption></figure></div>
 </div></section>
 
 <section class="band mist"><div class="in">
 <h2>Test source</h2>
-<div class="srcs"><section class="src"><h3><i style="background:#7c3aed"></i>Classic Maestro</h3><p><code>maestro --device $UDID test first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
+<div class="srcs"><section class="src"><h3><i style="background:#7c3aed"></i>Classic Maestro</h3><p><code>maestro --device $UDID test first-packing-list.yaml</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
 # The harness reinstalls the app before each run, so launchApp starts fresh.
 # The trip is created with Return from the Name field, not the Create button:
 # tapping Create while the Name field is focused can crash the app
@@ -89,7 +89,7 @@ name: First packing list
 - assertVisible: &quot;Sunscreen, remove&quot;
 - assertVisible: &quot;Swimsuit, remove&quot;
 - assertVisible: &quot;Lock in list \\(6\\)&quot;
-</pre></div></section><section class="src"><h3><i style="background:#0a7cff"></i>agent-device --maestro</h3><p><code>agent-device replay first-packing-list.yaml --maestro --platform ios --udid $UDID --session bench-adm</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
+</pre></div></section><section class="src"><h3><i style="background:#0a7cff"></i>agent-device --maestro</h3><p><code>agent-device replay first-packing-list.yaml --maestro --platform ios --udid $UDID --session bench-adm</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
 # The harness reinstalls the app before each run, so launchApp starts fresh.
 # The trip is created with Return from the Name field, not the Create button:
 # tapping Create while the Name field is focused can crash the app
@@ -108,7 +108,7 @@ name: First packing list
 - assertVisible: &quot;Sunscreen, remove&quot;
 - assertVisible: &quot;Swimsuit, remove&quot;
 - assertVisible: &quot;Lock in list \\(6\\)&quot;
-</pre></div></section><section class="src"><h3><i style="background:#00a862"></i>agent-device replay (.ad)</h3><p><code>agent-device replay first-packing-list.ad --platform ios --udid $UDID --session bench-ad</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>context platform=ios
+</pre></div></section><section class="src"><h3><i style="background:#00a862"></i>agent-device replay (.ad)</h3><p><code>agent-device replay first-packing-list.ad --platform ios --udid $UDID --session bench-ad</code></p><p><code>flows/first-packing-list.ad</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>context platform=ios
 open &quot;lol.cloin.expodemo.preview&quot;
 wait &quot;label=\&quot;No trips yet\&quot;&quot; 10000
 wait &quot;role=\&quot;button\&quot; label=\&quot;New trip\&quot;&quot; 10000
@@ -124,6 +124,49 @@ wait &quot;label=\&quot;Sunscreen, remove\&quot;&quot; 10000
 wait &quot;label=\&quot;Swimsuit, remove\&quot;&quot; 10000
 wait &quot;label=\&quot;Lock in list (6)\&quot;&quot; 10000
 close
+</pre></div></section><section class="src"><h3><i style="background:#e8590c"></i>e2e (scripted)</h3><p><code>cd bench/e2e &amp;&amp; SIM_UDID=$UDID node_modules/.bin/e2e run</code></p><p><code>e2e/tests/first-packing-list.e2e.ts</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>// tasks/main.yaml (&quot;Make a first packing list&quot;), the same steps and checks as
+// ../flows/first-packing-list.yaml. The harness reinstalls the app before
+// each run, so app.open() starts fresh.
+import { expect } from &quot;e2e&quot;;
+import { test } from &quot;@e2e-dev/mobile&quot;;
+
+test(&quot;first packing list&quot;, async ({ app, screen }) =&gt; {
+  await app.open();
+  await expect(screen.getByText(&quot;No trips yet&quot;)).toBeVisible();
+  await screen.getByRole(&quot;button&quot;, &quot;New trip&quot;).tap();
+  await screen.getByLabel(&quot;🏖️, Beach&quot;).tap();
+  await screen
+    .getByPlaceholder(&quot;Iceland Weekend&quot;)
+    .pressSequentially(&quot;Beach Weekend&quot;);
+  await screen.getByPlaceholder(&quot;Iceland Weekend&quot;).press(&quot;Enter&quot;);
+  await expect(screen.getByText(&quot;Beach Weekend&quot;).first()).toBeVisible();
+  await expect(screen.getByLabel(&quot;Beach towel, remove&quot;)).toBeVisible();
+  await expect(screen.getByLabel(&quot;Sunscreen, remove&quot;)).toBeVisible();
+  await expect(screen.getByLabel(&quot;Swimsuit, remove&quot;)).toBeVisible();
+  await expect(screen.getByLabel(&quot;Lock in list (6)&quot;)).toBeVisible();
+});
+</pre></div><p><code>e2e/e2e.config.ts</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>import type { E2EConfig } from &quot;e2e&quot;;
+import { mobile } from &quot;@e2e-dev/mobile&quot;;
+
+// No agents block: the test uses locators and expect only, so no model is called.
+export default {
+  tests: &quot;tests/**/*.e2e.ts&quot;,
+  workers: 1,
+  retries: 0,
+  cache: &quot;off&quot;,
+  targets: [
+    {
+      name: &quot;ios&quot;,
+      engine: mobile({
+        platform: &quot;ios&quot;,
+        device: process.env.SIM_UDID,
+        session: &quot;bench-e2e&quot;,
+        transition: 1000,
+      }),
+      app: { bundleId: &quot;lol.cloin.expodemo.preview&quot; },
+    },
+  ],
+} satisfies E2EConfig;
 </pre></div></section></div>
 </div></section>
 
@@ -132,41 +175,46 @@ close
 <dl class="facts">
 <div><dt>Maestro</dt><dd>2.14.0</dd></div>
 <div><dt>agent-device</dt><dd>0.22.4; plugins @agent-device/maestro@0.22.4 (maestro), @agent-device/replay@0.22.4 (ad)</dd></div>
+<div><dt>e2e</dt><dd>0.26.1; @e2e-dev/core@0.26.1, @e2e-dev/mobile@0.13.1, agent-device@0.21.45 (from npm)</dd></div>
 <div><dt>Simulator</dt><dd>agent-bench-maestro-agent-device: iPhone 17 Pro, iOS 27.2, slimmed (simslim)</dd></div>
 <div><dt>Host</dt><dd>m6 (Mac mini, Apple M6), macOS 27.2.1, Xcode 27.3 Build version 27C47</dd></div>
 <div><dt>App</dt><dd>lol.cloin.expodemo.preview, EAS preview-simulator build 156fc52a</dd></div>
-<div><dt>Generated</dt><dd>2026-12-15T19:06:39.064Z</dd></div>
+<div><dt>Generated</dt><dd>2026-12-15T19:32:05.242Z</dd></div>
 </dl>
 <div class="notes"><h3>How each run works</h3>
 <ul>
   <li>
-    <b>Setup</b> (same for all three, timed apart):
+    <b>Setup</b> (same for all four, timed apart):
     <code>simctl terminate</code>, <code>simctl uninstall</code> and
     <code>simctl install</code> of the same <code>.app</code>, so every run
     starts from a fresh install with no trips, as
     <code>tasks/main.yaml</code> asks (<code>start: fresh</code>).
   </li>
   <li>
-    <b>Test</b>: the wall time of the runner's CLI process, from spawn to exit.
-    It includes everything the runner does on its own: Maestro starts a JVM and
-    its XCTest driver; agent-device starts a new replay daemon and its XCTest
-    runner for each <code>replay</code>.
+    <b>Test</b>: the wall time of the runner's command, from start to exit. It
+    includes everything the runner does on its own: Maestro starts a JVM and its
+    XCTest driver; agent-device starts a new replay daemon and its XCTest runner
+    for each <code>replay</code>; e2e loads its config and runs its
+    <code>prepare</code> phase (it starts the iOS runner and opens the app once)
+    before the test. "Runner's own step time" is what the runner reports itself:
+    agent-device's "Replayed N steps in X s" and e2e's "Duration".
   </li>
   <li>
     <b>Teardown</b>: <code>simctl terminate</code> of the app, plus, for the
     Maestro flow on agent-device, <code>agent-device close</code> of the session
-    that the flow leaves open (a Maestro flow has no close step). The native
-    <code>.ad</code> script ends with <code>close</code>, so that step is inside
-    its test time.
+    that the flow leaves open (a Maestro flow has no close step). The
+    <code>.ad</code> script ends with <code>close</code>, and e2e closes its own
+    session, so those steps are inside the test time.
   </li>
   <li>
-    One warm-up run per runner (not counted), then 10 timed rounds. Each round
-    runs all three, and the order rotates every round, so a busy period on the
-    host hits all runners.
+    One warm-up run per runner (not counted), then 10 timed rounds. All four
+    runners ran in the same rounds, and the order rotated every round, so a busy
+    period on the host hits all of them.
   </li>
   <li>
     All runs used one simulator: iPhone 17 Pro, iOS 27.2, slimmed with
-    <code>simslim on</code>, on m6.
+    <code>simslim on</code>, on m6. It was made new for this run, the same way
+    as for the first run.
   </li>
 </ul>
 <h3>Why a local simulator, not Expo Simulators</h3>
@@ -176,14 +224,14 @@ close
   <code>web-preview-only</code> (eas-cli latest, 2026-12-15). Classic Maestro
   drives a simulator through <code>simctl</code> and an
   <code>xcodebuild</code> XCTest driver on the same Mac, so it cannot reach a
-  cloud session. To keep the comparison fair, all three ran on the same local
+  cloud session. To keep the comparison fair, all four ran on the same local
   simulator.
 </p>
 <h3>What is the same, and what is not</h3>
 <ul>
   <li>Runners 1 and 2 run the <b>same YAML file</b>, byte for byte.</li>
   <li>
-    Runner 3 runs the same steps and the same checks in agent-device's own
+    Runner 3 runs the same steps and checks in agent-device's
     <code>.ad</code> format. It was recorded with
     <code>agent-device open --save-script</code>, then edited by hand (<code
       >bench/flows/recorded.ad</code
@@ -191,21 +239,50 @@ close
     is the raw recording).
   </li>
   <li>
-    Maestro waits on its own before each tap (until the element appears and the
-    screen stops moving). An <code>.ad</code> <code>press</code> resolves its
-    target once, so the script has a <code>wait</code> for each target before
-    each <code>press</code>, plus one <code>wait stable</code> after the New
-    Trip sheet opens. Without that wait, the tap on Beach failed because the
-    sheet was still animating ("covered by another visible element").
+    Runner 4 is e2e 0.26.1 in its scripted mode: locators and
+    <code>expect</code> only, no <code>agent</code> step, no model configured,
+    cache off. Its config has no <code>agents</code> block, so a model call is
+    not possible. The steps and the five checks are the same. Its locators are
+    e2e's own: <code>getByRole('button', 'New trip')</code>,
+    <code>getByLabel('🏖️, Beach')</code>,
+    <code>getByPlaceholder('Iceland Weekend')</code> for the Name field (Maestro
+    types into the focused field instead), and
+    <code>getByText('Beach Weekend').first()</code> for the title, because the
+    title shows in two nodes.
+  </li>
+  <li>
+    e2e's mobile engine is built on agent-device:
+    <code>@e2e-dev/mobile</code> 0.13.1 pins agent-device 0.21.45, not the
+    0.22.4 that runners 2 and 3 use. Its daemon stays up between runs (it was
+    started once and reused by every e2e run), while each
+    <code>agent-device replay</code> starts a new one. So e2e had a warm daemon
+    and still took longer: about 5 s of each e2e run is the run's start and its
+    <code>prepare</code> phase, outside its own "Duration".
+  </li>
+  <li>
+    Waits before taps: Maestro waits on its own until the element appears and
+    the screen stops moving. The <code>.ad</code> script has a
+    <code>wait</code> before each <code>press</code> and one
+    <code>wait stable</code> after the New Trip sheet opens. e2e waits
+    <code>transition</code> ms before it acts on a control that just appeared;
+    the default 500 ms was too short for the New Trip sheet (see Flakes), so the
+    config sets <code>transition: 1000</code>, the option e2e's docs name for
+    slower transitions. The test steps did not change.
   </li>
   <li>
     Maestro <code>assertVisible</code> matches text as a regular expression; the
-    <code>.ad</code> waits match exact labels. Both check the same five things:
-    the trip title, Beach towel, Sunscreen, Swimsuit, and "Lock in list (6)".
+    <code>.ad</code> waits and e2e's locators match exact labels. All four check
+    the same five things: the trip title, Beach towel, Sunscreen, Swimsuit, and
+    "Lock in list (6)".
   </li>
   <li>
-    <code>pressKey: Enter</code> (YAML) and
-    <code>keyboard enter</code> (<code>.ad</code>) both send Return.
+    <code>pressKey: Enter</code> (YAML),
+    <code>keyboard enter</code> (<code>.ad</code>) and
+    <code>press('Enter')</code> (e2e) all send Return.
+  </li>
+  <li>
+    The recordings use <code>xcrun simctl io recordVideo</code> for all four,
+    not each runner's own recorder.
   </li>
 </ul>
 <h3>Why the test creates the trip with Return, not the Create button</h3>
@@ -219,36 +296,49 @@ close
   focus. That is an app bug, not a runner bug: a person who types a name and
   taps Create can hit it. To keep the benchmark deterministic, the test taps the
   Beach tag first, types the name, and then presses Return, which submits the
-  form. With this path, 36 of 36 runs passed.
+  form.
 </p>
 <h3>Flakes and other findings</h3>
 <ul>
-  <li>No runner failed in the timed runs, the warm-ups or the video runs.</li>
+  <li>All 44 runs of this benchmark passed (4 warm-ups, 40 timed, 4 video).</li>
   <li>
-    The host was busy: other agents on m6 raised the one-minute load average
-    from 4 to 19 during the runs. Rotating the order spreads this load across
-    the runners, but it explains the spread. Maestro's times rose most under
-    load.
+    e2e with its default <code>transition</code> (500 ms) failed 2 of 3 trial
+    runs before the benchmark: its tap on the Beach tag landed while the New
+    Trip sheet was still sliding in, so the trip was made without the tag and
+    opened with no items. With <code>transition: 1000</code> it passed 4 of 4
+    trials and all 12 benchmark runs. The <code>.ad</code> script had the same
+    problem until it got its <code>wait stable</code>.
   </li>
   <li>
-    agent-device <code>replay</code> of a Maestro flow starts a new daemon in a
-    temporary state folder and leaves it running after <code>close</code>. Seven
-    of them were still running after the benchmark. They were stopped with
-    <code>agent-device daemon stop --state-dir …</code>. A
-    <code>.ad</code> script that ends with <code>close</code> did not leave its
-    daemon running.
+    The host was busy: other agents on m6 put the one-minute load average
+    between 4.1 and 16.2 (median 8.3) during the runs. The run table shows it at
+    the start and end of each run.
   </li>
   <li>
-    The first Maestro run on a new simulator took 20.7 s (it installs its
-    driver). The warm-up rows show the first run of each runner in this session.
+    <code>agent-device replay</code> of a Maestro flow starts a new daemon in a
+    temporary state folder and leaves it running after <code>close</code>; six
+    were still running after this benchmark (seven after the first one). They
+    were stopped with <code>agent-device daemon stop --state-dir …</code>.
+  </li>
+  <li>
+    e2e's agent-device 0.21.45 daemon uses the same state folder
+    (<code>~/.agent-device</code>) as the global agent-device 0.22.4 CLI. While
+    it ran, <code>agent-device plugins list</code> from 0.22.4 warned that the
+    running daemon could not register the 0.22.4 plugins. Runners 2 and 3 were
+    not affected, because each <code>replay</code> runs its own daemon.
+  </li>
+  <li>
+    The first benchmark (three runners, before e2e was added) gave medians of
+    18.5 s, 12.3 s and 11.4 s, all 30 runs passing. This page shows only the new
+    run, with all four runners in the same rounds.
   </li>
 </ul>
 </div>
 </div></section>
 
 <script>{
-const runs=[{"round":1,"runner":"agent-device-maestro","t":10.59,"pass":true},{"round":1,"runner":"agent-device-replay","t":10.32,"pass":true},{"round":1,"runner":"maestro","t":16.26,"pass":true},{"round":2,"runner":"agent-device-replay","t":11.47,"pass":true},{"round":2,"runner":"maestro","t":18.04,"pass":true},{"round":2,"runner":"agent-device-maestro","t":11.55,"pass":true},{"round":3,"runner":"maestro","t":19.06,"pass":true},{"round":3,"runner":"agent-device-maestro","t":11.53,"pass":true},{"round":3,"runner":"agent-device-replay","t":11.28,"pass":true},{"round":4,"runner":"agent-device-maestro","t":13.47,"pass":true},{"round":4,"runner":"agent-device-replay","t":11.49,"pass":true},{"round":4,"runner":"maestro","t":17.08,"pass":true},{"round":5,"runner":"agent-device-replay","t":10.79,"pass":true},{"round":5,"runner":"maestro","t":16.53,"pass":true},{"round":5,"runner":"agent-device-maestro","t":12.48,"pass":true},{"round":6,"runner":"maestro","t":19.65,"pass":true},{"round":6,"runner":"agent-device-maestro","t":12.32,"pass":true},{"round":6,"runner":"agent-device-replay","t":11.37,"pass":true},{"round":7,"runner":"agent-device-maestro","t":11.41,"pass":true},{"round":7,"runner":"agent-device-replay","t":11.4,"pass":true},{"round":7,"runner":"maestro","t":17.65,"pass":true},{"round":8,"runner":"agent-device-replay","t":12.53,"pass":true},{"round":8,"runner":"maestro","t":19.25,"pass":true},{"round":8,"runner":"agent-device-maestro","t":13.73,"pass":true},{"round":9,"runner":"maestro","t":20.91,"pass":true},{"round":9,"runner":"agent-device-maestro","t":12.2,"pass":true},{"round":9,"runner":"agent-device-replay","t":11.5,"pass":true},{"round":10,"runner":"agent-device-maestro","t":12.5,"pass":true},{"round":10,"runner":"agent-device-replay","t":13.1,"pass":true},{"round":10,"runner":"maestro","t":20.88,"pass":true}];
-const colors={"maestro":"#7c3aed","agent-device-maestro":"#0a7cff","agent-device-replay":"#00a862"};const labels={"maestro":"Classic Maestro","agent-device-maestro":"agent-device --maestro","agent-device-replay":"agent-device replay (.ad)"};const rounds=[1,2,3,4,5,6,7,8,9,10];
+const runs=[{"round":1,"runner":"agent-device-maestro","t":11.54,"pass":true},{"round":1,"runner":"agent-device-replay","t":10.85,"pass":true},{"round":1,"runner":"e2e","t":16.75,"pass":true},{"round":1,"runner":"maestro","t":17.78,"pass":true},{"round":2,"runner":"agent-device-replay","t":12.3,"pass":true},{"round":2,"runner":"e2e","t":19.28,"pass":true},{"round":2,"runner":"maestro","t":17.6,"pass":true},{"round":2,"runner":"agent-device-maestro","t":11.68,"pass":true},{"round":3,"runner":"e2e","t":14.78,"pass":true},{"round":3,"runner":"maestro","t":16.09,"pass":true},{"round":3,"runner":"agent-device-maestro","t":11.79,"pass":true},{"round":3,"runner":"agent-device-replay","t":11.54,"pass":true},{"round":4,"runner":"maestro","t":16.9,"pass":true},{"round":4,"runner":"agent-device-maestro","t":11.82,"pass":true},{"round":4,"runner":"agent-device-replay","t":11.45,"pass":true},{"round":4,"runner":"e2e","t":15.42,"pass":true},{"round":5,"runner":"agent-device-maestro","t":12.03,"pass":true},{"round":5,"runner":"agent-device-replay","t":11.46,"pass":true},{"round":5,"runner":"e2e","t":15.48,"pass":true},{"round":5,"runner":"maestro","t":16.79,"pass":true},{"round":6,"runner":"agent-device-replay","t":11.04,"pass":true},{"round":6,"runner":"e2e","t":16.04,"pass":true},{"round":6,"runner":"maestro","t":17.43,"pass":true},{"round":6,"runner":"agent-device-maestro","t":11.39,"pass":true},{"round":7,"runner":"e2e","t":14.6,"pass":true},{"round":7,"runner":"maestro","t":15.51,"pass":true},{"round":7,"runner":"agent-device-maestro","t":11.12,"pass":true},{"round":7,"runner":"agent-device-replay","t":10.6,"pass":true},{"round":8,"runner":"maestro","t":15.05,"pass":true},{"round":8,"runner":"agent-device-maestro","t":10.52,"pass":true},{"round":8,"runner":"agent-device-replay","t":10.79,"pass":true},{"round":8,"runner":"e2e","t":14.12,"pass":true},{"round":9,"runner":"agent-device-maestro","t":11.02,"pass":true},{"round":9,"runner":"agent-device-replay","t":10.4,"pass":true},{"round":9,"runner":"e2e","t":14.05,"pass":true},{"round":9,"runner":"maestro","t":14.38,"pass":true},{"round":10,"runner":"agent-device-replay","t":10.49,"pass":true},{"round":10,"runner":"e2e","t":13.78,"pass":true},{"round":10,"runner":"maestro","t":18.36,"pass":true},{"round":10,"runner":"agent-device-maestro","t":12.16,"pass":true}];
+const colors={"maestro":"#7c3aed","agent-device-maestro":"#0a7cff","agent-device-replay":"#00a862","e2e":"#e8590c"};const labels={"maestro":"Classic Maestro","agent-device-maestro":"agent-device --maestro","agent-device-replay":"agent-device replay (.ad)","e2e":"e2e (scripted)"};const rounds=[1,2,3,4,5,6,7,8,9,10];
 const svg=document.getElementById('chart');
 const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,l=44,r=12,t=12,b=34;
 const max=Math.ceil(Math.max(...runs.map(d=>d.t))*1.1);const x=i=>l+(i+.5)*(W-l-r)/rounds.length,y=v=>H-b-(v/max)*(H-t-b);

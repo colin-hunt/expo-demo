@@ -19,11 +19,12 @@ const esc = (s) =>
       ],
   );
 
-const ORDER = ["maestro", "agent-device-maestro", "agent-device-replay"];
+const ORDER = ["maestro", "agent-device-maestro", "agent-device-replay", "e2e"];
 const COLORS = {
   maestro: "#7c3aed",
   "agent-device-maestro": "#0a7cff",
   "agent-device-replay": "#00a862",
+  e2e: "#e8590c",
 };
 const SOURCES = {
   maestro: [
@@ -37,6 +38,10 @@ const SOURCES = {
   "agent-device-replay": [
     "flows/first-packing-list.ad",
     "agent-device replay first-packing-list.ad --platform ios --udid $UDID --session bench-ad",
+  ],
+  e2e: [
+    ["e2e/tests/first-packing-list.e2e.ts", "e2e/e2e.config.ts"],
+    "cd bench/e2e && SIM_UDID=$UDID node_modules/.bin/e2e run",
   ],
 };
 
@@ -100,7 +105,7 @@ const table = stats
 const runRows = timed
   .map(
     (r) =>
-      `<tr><td>${r.round}</td><td>${esc(data.runners[r.runner])}</td><td>${r.pass ? "pass" : '<b class="bad">fail</b>'}</td><td>${f1(r.testSeconds)}</td><td>${f1(r.internalSeconds)}</td><td>${f1(r.setupSeconds)}</td><td>${f1(r.teardownSeconds)}</td><td>${r.loadAvg1m}</td><td>${esc(r.failure ?? "")}</td></tr>`,
+      `<tr><td>${r.round}</td><td>${esc(data.runners[r.runner])}</td><td>${r.pass ? "pass" : '<b class="bad">fail</b>'}</td><td>${f1(r.testSeconds)}</td><td>${f1(r.internalSeconds)}</td><td>${f1(r.setupSeconds)}</td><td>${f1(r.teardownSeconds)}</td><td>${r.loadAvg1m}${r.loadAvg1mEnd != null ? ` → ${r.loadAvg1mEnd}` : ""}</td><td>${esc(r.failure ?? "")}</td></tr>`,
   )
   .join("");
 
@@ -115,9 +120,15 @@ const videos = ORDER.filter((n) =>
 
 const sources = ORDER.filter((n) => data.runners[n])
   .map((n) => {
-    const [file, cmd] = SOURCES[n];
-    const src = fs.readFileSync(path.join(benchDir, file), "utf8");
-    return `<section class="src"><h3><i style="background:${COLORS[n]}"></i>${esc(data.runners[n])}</h3><p><code>${esc(cmd)}</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>${esc(src)}</pre></div></section>`;
+    const [files, cmd] = SOURCES[n];
+    const pres = [files]
+      .flat()
+      .map((file) => {
+        const src = fs.readFileSync(path.join(benchDir, file), "utf8");
+        return `<p><code>${esc(file)}</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>${esc(src)}</pre></div>`;
+      })
+      .join("");
+    return `<section class="src"><h3><i style="background:${COLORS[n]}"></i>${esc(data.runners[n])}</h3><p><code>${esc(cmd)}</code></p>${pres}</section>`;
   })
   .join("");
 
@@ -194,7 +205,7 @@ code{overflow-wrap:anywhere;font-size:14px}
 
 <section class="band"><div class="in">
 <h2>Recordings</h2>
-<p>One extra run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all three. Times include the recorder's overhead.</p>
+<p>One extra run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all four. Times include the recorder's overhead.</p>
 <div class="vids">${videos}</div>
 </div></section>
 
@@ -207,7 +218,8 @@ code{overflow-wrap:anywhere;font-size:14px}
 <h2>Setup and method</h2>
 <dl class="facts">
 <div><dt>Maestro</dt><dd>${esc(v.maestro)}</dd></div>
-<div><dt>agent-device</dt><dd>${esc(v.agentDevice)}; plugins ${esc(v.agentDevicePlugins.join(", "))}</dd></div>
+<div><dt>agent-device</dt><dd>${esc(v.agentDevice)}; plugins ${esc(v.agentDevicePlugins.filter((l) => l.startsWith("@")).join(", "))}</dd></div>
+${v.e2e ? `<div><dt>e2e</dt><dd>${esc(v.e2e)}; ${esc(v.e2ePackages.join(", "))} (from npm)</dd></div>` : ""}
 <div><dt>Simulator</dt><dd>${esc(sim.name ?? "")}: ${esc(sim.deviceTypeIdentifier?.split(".").pop()?.replace(/-/g, " ") ?? "")}, ${esc(runtime)}, slimmed (simslim)</dd></div>
 <div><dt>Host</dt><dd>${esc(v.host)} (Mac mini, ${esc(v.cpu)}), macOS ${esc(v.macOS)}, ${esc(v.xcode)}</dd></div>
 <div><dt>App</dt><dd>lol.cloin.expodemo.preview, EAS preview-simulator build 156fc52a</dd></div>

@@ -1,0 +1,10 @@
+{
+  "name": "bench-e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@e2e-dev/core": "0.26.1",
+    "@e2e-dev/mobile": "0.13.1",
+    "e2e": "0.26.1"
+  }
+}

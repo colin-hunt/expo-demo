@@ -1,0 +1,18 @@
+✓ first-packing-list.ad 9.45s
+    steps:
+      open "<arg>" (line 2, 2.29s, timing {"runnerDemand":"possible","runnerPrewarmKind":"session","runnerPrewarmScheduled":true,"openDispatchDurationMs":220,"launchUrlDurationMs":0,"runnerPrewarmWaited":false,"postOpenObservation":"unobservable","postOpenSettleDurationMs":1880,"totalDurationMs":2100})
+      wait "<arg>" "<arg>" (line 3, 1.40s)
+      wait "<arg>" "<arg>" (line 4, 0.046s)
+      press "<arg>" (line 5, 0.157s)
+      wait "<arg>" "<arg>" "<arg>" (line 6, 0.983s)
+      wait "<arg>" "<arg>" (line 7, 0.076s)
+      press "<arg>" (line 8, 0.183s)
+      type "<text>" (line 9, 1.65s)
+      keyboard "<arg>" (line 10, 1.58s)
+      wait "<arg>" "<arg>" (line 11, 0.084s)
+      wait "<arg>" "<arg>" (line 12, 0.078s)
+      wait "<arg>" "<arg>" (line 13, 0.066s)
+      wait "<arg>" "<arg>" (line 14, 0.069s)
+      wait "<arg>" "<arg>" (line 15, 0.092s)
+      close (line 16, 0.684s)
+Test summary: 1 passed (1) in 9.45s

@@ -1,0 +1,13 @@
+Running on agent-bench-maestro-agent-device - iOS 27.2 - CD3CE34D-A05C-4D6C-81C8-8BAAA2FC5CFA
+ > Flow First packing list
+Launch app "lol.cloin.expodemo.preview"... COMPLETED
+Assert that "No trips yet" is visible... COMPLETED
+Tap on "New trip"... COMPLETED
+Tap on "🏖️, Beach"... COMPLETED
+Input text Beach Weekend... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Beach Weekend" is visible... COMPLETED
+Assert that "Beach towel, remove" is visible... COMPLETED
+Assert that "Sunscreen, remove" is visible... COMPLETED
+Assert that "Swimsuit, remove" is visible... COMPLETED
+Assert that "Lock in list \(6\)" is visible... COMPLETED

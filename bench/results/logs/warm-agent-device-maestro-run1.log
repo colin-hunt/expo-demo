@@ -1,0 +1,14 @@
+✓ First packing list 13.6s
+    steps:
+      launchApp (line 9, 1.80s, timing {"hierarchyCaptures":0,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "No trips yet" (line 10, 4.84s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      tapOn "New trip" (line 11, 0.484s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":1,"settleTimeouts":0})
+      tapOn "🏖️, Beach" (line 12, 1.59s, timing {"hierarchyCaptures":2,"screenshotCaptures":0,"tapRetries":0,"settleLatches":1,"settleTimeouts":0})
+      inputText "<text>" (line 13, 2.77s, timing {"hierarchyCaptures":4,"screenshotCaptures":0,"tapRetries":0,"settleLatches":2,"settleTimeouts":0})
+      pressKey "enter" (line 14, 1.27s, timing {"hierarchyCaptures":0,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "Beach Weekend" (line 15, 0.077s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "Beach towel, remove" (line 16, 0.081s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "Sunscreen, remove" (line 17, 0.079s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "Swimsuit, remove" (line 18, 0.079s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+      assertVisible "Lock in list \\(6\\)" (line 19, 0.091s, timing {"hierarchyCaptures":1,"screenshotCaptures":0,"tapRetries":0,"settleLatches":0,"settleTimeouts":0})
+Test summary: 1 passed (1) in 13.6s

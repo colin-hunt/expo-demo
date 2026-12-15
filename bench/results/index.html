@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maestro vs agent-device</title>
-<meta name="claude:search" content="A benchmark page that compares three ways to run the same iOS UI test: classic Maestro, a Maestro flow run by agent-device, and a native agent-device replay script. It shows a summary table of median, minimum and maximum test times and pass rates, a bar chart, a per-run dot chart, three recordings side by side, the test sources and method notes.">
+<meta name="claude:search" content="A benchmark page that compares four ways to run the same iOS UI test: classic Maestro, a Maestro flow run by agent-device, a native agent-device script, and e2e in scripted mode. For a cold and a warm mode it shows stacked bars of where each runner's time goes (tool start-up, driver start, app launch, test steps, shutdown), tables of medians, per-run charts, four recordings, the test sources and the method.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -9,68 +9,76 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .5em}
-h1{font-size:clamp(30px,4.4vw,50px);font-weight:700;max-width:22ch}
-h2{font-size:clamp(24px,3vw,34px);font-weight:700}h3{font-size:19px;font-weight:500;display:flex;align-items:center;gap:.5em}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(28px,4vw,46px);font-weight:700;max-width:28ch}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700}h3{font-size:19px;font-weight:500;display:flex;align-items:center;gap:.5em;margin-top:1.6em}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
-.hero{background:var(--band);color:#fff}.hero p{max-width:68ch;margin:0 0 1.2em;color:#eafaf2}
-.bars{display:grid;gap:14px;margin-top:24px}
-.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5em;align-items:center;gap:12px;font-weight:600}
-.track{position:relative;height:30px;background:#ffffff22;border-radius:4px}
-.fill{position:absolute;left:0;top:7px;height:16px;border-radius:3px;border:2px solid #fff}
-.range{position:absolute;top:0;height:30px}
-.bar b{font:700 22px "Space Grotesk",sans-serif;text-align:end}
-.key{font-size:14px;color:#d9f5e6;margin-top:10px}
+.hero{background:var(--band);color:#fff}.hero p{max-width:72ch;margin:0 0 1em;color:#eafaf2}.hero a{color:#fff}
+.nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px}.nav a{color:#fff;font-weight:600}
+.lead{max-width:78ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:12px 0 16px}.key i,td i,h3 i,figcaption i,.bl i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;flex:none}
+.sb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.5em;align-items:center;gap:12px;font-weight:600;margin-top:14px}
+.stack-track{display:flex;height:30px;border-radius:4px;overflow:hidden;background:var(--line)}
+.seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.sb b{font:700 20px "Space Grotesk",sans-serif;text-align:end}
+.say{margin:4px 0 0;color:var(--mute);font-size:15px;max-width:90ch}
+.small{color:var(--mute);font-size:14px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;vertical-align:top}th:first-child,td:first-child{text-align:start}
-th{font-weight:600;color:var(--mute);font-size:14px}td:first-child{white-space:nowrap}
-td i,h3 i,figcaption i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:8px;vertical-align:-1px;flex:none}
-.bad{color:var(--bad)}
-.scroll,pre{overflow-x:auto}
-.mist{background:var(--mist)}
-#chart{width:100%;height:300px;display:block}
-.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px}
-figure{margin:0}video{width:100%;max-height:620px;background:#000;border-radius:10px;display:block}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;vertical-align:top}th:first-child,td:first-child{text-align:start;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}td small{display:block;color:var(--mute);font-size:12px}
+.bad{color:var(--bad)}.scroll,pre{overflow-x:auto}.mist{background:var(--mist)}
+.chart{width:100%;height:260px;display:block;margin-top:8px}
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px}
+figure{margin:0}video{width:100%;max-height:560px;background:#000;border-radius:10px;display:block}
 figcaption{font-weight:600;margin-top:8px}figcaption span{font-weight:400;color:var(--mute)}
 .srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
 pre{background:light-dark(#f4f6f5,#0f1d16);border:1px solid var(--line);border-radius:8px;padding:14px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:0}
 .cp{position:relative}.cp button{position:absolute;right:8px;top:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;font:600 13px Inter,sans-serif;cursor:pointer}
-button:focus-visible{outline:3px solid var(--band);outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--band);outline-offset:2px}
+summary{cursor:pointer;font-weight:600;margin-top:12px}
 code{overflow-wrap:anywhere;font-size:14px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 32px}.facts div{border-top:1px solid var(--line);padding-top:8px}.facts dt{color:var(--mute);font-size:14px}.facts dd{margin:0}
-.notes{max-width:78ch}.notes li{margin-bottom:.5em}
-@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,1fr) 4.5em}.bar .track{grid-column:1/-1;grid-row:2}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.notes{max-width:84ch}.notes li{margin-bottom:.5em}.notes table{margin:8px 0 16px;font-size:14px}.notes td,.notes th{text-align:start}
+@media(max-width:600px){table{font-size:13px}.sb{grid-template-columns:minmax(0,1fr) 4.5em}.sb .stack-track{grid-column:1/-1;grid-row:2}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band hero"><div class="in">
-<h1>agent-device replay (.ad) ran the test in a median 10.9 s, 1.5× faster than Classic Maestro (16.8 s)</h1>
-<p>One UI test on the Baggins app (colin-hunt/expo-demo, build <a style="color:#fff" href="https://expo.dev/accounts/cloin/projects/expo-demo/builds/156fc52a-35d8-4406-9e8d-47b2f1cdc98e">156fc52a</a>, commit 128953e): from a fresh install, create a weekend beach trip with the Beach tag and check that it opens with its suggested packing items. Each runner ran it 10 times on the same simulator, after one warm-up run. Times are the wall time of the runner's CLI process.</p>
-<div class="bars"><div class="bar"><span class="bl">Classic Maestro</span><span class="track"><span class="range" style="left:69.06024281542955%;width:19.114031043491618%;background:#7c3aed33"></span><span class="fill" style="width:80.89845550945135%;background:#7c3aed"></span></span><b>16.8 s</b></div><div class="bar"><span class="bl">agent-device --maestro</span><span class="track"><span class="range" style="left:50.52251421546027%;width:7.876133394805596%;background:#0a7cff33"></span><span class="fill" style="width:55.757261410788374%;background:#0a7cff"></span></span><b>11.6 s</b></div><div class="bar"><span class="bl">agent-device replay (.ad)</span><span class="track"><span class="range" style="left:49.94621177193791%;width:9.124788689104042%;background:#00a86233"></span><span class="fill" style="width:52.56358536960196%;background:#00a862"></span></span><b>10.9 s</b></div><div class="bar"><span class="bl">e2e (scripted)</span><span class="track"><span class="range" style="left:66.17873059781772%;width:26.413861994774862%;background:#e8590c33"></span><span class="fill" style="width:72.5180574765637%;background:#e8590c"></span></span><b>15.1 s</b></div></div>
-<p class="key">Bar: median test time of the passing runs. Pale band: min to max.</p>
+<h1>agent-device .ad is fastest in both modes (11.3 s cold, 9.1 s warm); Maestro and e2e spend 6 to 10 s of every run starting their XCTest driver or runner</h1>
+<p>One UI test on the Baggins app (colin-hunt/expo-demo, build <a href="https://expo.dev/accounts/cloin/projects/expo-demo/builds/156fc52a-35d8-4406-9e8d-47b2f1cdc98e">156fc52a</a>, commit 128953e): from a fresh install, create a weekend beach trip with the Beach tag and check that it opens with its suggested packing items. Four runners, two modes (cold and warm), 1 warm-up and 10 timed runs per runner per mode, the app reinstalled before every run, the order rotated every round. Each run's wall time is split into five phases from each tool's own timestamps. 91 of 92 runs passed.</p>
+<div class="nav"><a href="#cold">Cold mode</a><a href="#warm">Warm mode</a><a href="#videos">Recordings</a><a href="#source">Test source</a><a href="#method">Method</a></div>
 </div></header>
-
-<section class="band"><div class="in">
-<h2>Summary</h2>
-<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>Median (s)</th><th>Min (s)</th><th>Max (s)</th><th>Pass</th><th>Runner's own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Warm-up run (s)</th></tr></thead><tbody><tr><td><i style="background:#7c3aed"></i>Classic Maestro</td><td>16.8</td><td>14.4</td><td>18.4</td><td>10/10</td><td>–</td><td>0.6</td><td>0.1</td><td>19.7</td></tr><tr><td><i style="background:#0a7cff"></i>agent-device --maestro</td><td>11.6</td><td>10.5</td><td>12.2</td><td>10/10</td><td>11.1</td><td>0.7</td><td>0.6</td><td>13.4</td></tr><tr><td><i style="background:#00a862"></i>agent-device replay (.ad)</td><td>10.9</td><td>10.4</td><td>12.3</td><td>10/10</td><td>10.1</td><td>0.6</td><td>0.1</td><td>12.9</td></tr><tr><td><i style="background:#e8590c"></i>e2e (scripted)</td><td>15.1</td><td>13.8</td><td>19.3</td><td>10/10</td><td>9.5</td><td>0.6</td><td>0.1</td><td>17.4</td></tr></tbody></table></div>
-<p style="color:var(--mute);font-size:14px">Median, min and max use passing timed runs only. "Runner's own step time" is the time agent-device reports for its replay steps (Maestro prints none). Setup is the reinstall of the app before every run (same for all). Teardown closes what the runner left open and stops the app.</p>
+<section class="band" id="cold"><div class="in">
+<h2>Cold: every run starts its driver from nothing</h2>
+<p class="lead">Every run starts each tool&#39;s driver or daemon from nothing: before each run the harness stops every agent-device daemon, quits every runner app and kills every leftover xcodebuild on the simulator.</p>
+<div class="key"><span><i style="background:#8a8f98"></i>a. Tool start-up</span><span><i style="background:#ff4f00"></i>b. Driver / daemon start</span><span><i style="background:#0a7cff"></i>c. App launch to first screen</span><span><i style="background:#00a862"></i>d. Test steps and checks</span><span><i style="background:#b9a3ff"></i>e. Shutdown</span></div>
+<div class="sbs"><div class="sb"><span class="bl"><i style="background:#7c3aed"></i>Classic Maestro</span><span class="stack-track"><span class="seg" style="width:7.168591818352783%;background:#8a8f98" title="Tool start-up: 1.45 s">1.4</span><span class="seg" style="width:29.740871613663135%;background:#ff4f00" title="Driver / daemon start: 6.01 s">6.0</span><span class="seg" style="width:16.044580376320138%;background:#0a7cff" title="App launch to first screen: 3.24 s">3.2</span><span class="seg" style="width:33.29918539854105%;background:#00a862" title="Test steps and checks: 6.73 s">6.7</span><span class="seg" style="width:8.984866031218141%;background:#b9a3ff" title="Shutdown: 1.82 s">1.8</span></span><b>19.5 s</b></div><p class="say">6.0 s of its 19.5 s goes to starting the XCTest driver, 1.4 s to the JVM and CLI start and 1.8 s to stopping the driver. The test itself is launch 3.2 s and steps 6.7 s.</p><div class="sb"><span class="bl"><i style="background:#0a7cff"></i>agent-device --maestro</span><span class="stack-track"><span class="seg" style="width:1.1927032297017748%;background:#8a8f98" title="Tool start-up: 0.24 s"></span><span class="seg" style="width:1.210024645900763%;background:#ff4f00" title="Driver / daemon start: 0.24 s"></span><span class="seg" style="width:15.957973295325198%;background:#0a7cff" title="App launch to first screen: 3.22 s">3.2</span><span class="seg" style="width:43.095683503083215%;background:#00a862" title="Test steps and checks: 8.71 s">8.7</span><span class="seg" style="width:2.1824984410725423%;background:#b9a3ff" title="Shutdown: 0.44 s"></span></span><b>12.8 s</b></div><p class="say">Tool and daemon start take 0.5 s and shutdown 0.4 s; the rest of its 12.8 s is the test: launch 3.2 s, steps 8.7 s. Its XCTest runner starts in the background and is ready 6.0 s after the launch, so the first tap waits for it inside the steps.</p><div class="sb"><span class="bl"><i style="background:#00a862"></i>agent-device .ad</span><span class="stack-track"><span class="seg" style="width:1.031861507854025%;background:#8a8f98" title="Tool start-up: 0.21 s"></span><span class="seg" style="width:1.034335995882452%;background:#ff4f00" title="Driver / daemon start: 0.21 s"></span><span class="seg" style="width:14.997871940295553%;background:#0a7cff" title="App launch to first screen: 3.03 s">3.0</span><span class="seg" style="width:35.95926002909998%;background:#00a862" title="Test steps and checks: 7.27 s">7.3</span><span class="seg" style="width:2.140432144589284%;background:#b9a3ff" title="Shutdown: 0.43 s"></span></span><b>11.3 s</b></div><p class="say">Tool and daemon start take 0.4 s and shutdown 0.4 s; the rest of its 11.3 s is the test: launch 3.0 s, steps 7.3 s. Its XCTest runner starts in the background and is ready 5.7 s after the launch, so the first tap waits for it inside the steps.</p><div class="sb"><span class="bl"><i style="background:#e8590c"></i>e2e (scripted)</span><span class="stack-track"><span class="seg" style="width:3.580584177133751%;background:#8a8f98" title="Tool start-up: 0.72 s"></span><span class="seg" style="width:30.757886193346597%;background:#ff4f00" title="Driver / daemon start: 6.21 s">6.2</span><span class="seg" style="width:13.240985440112441%;background:#0a7cff" title="App launch to first screen: 2.68 s">2.7</span><span class="seg" style="width:30.859340202512104%;background:#00a862" title="Test steps and checks: 6.24 s">6.2</span><span class="seg" style="width:2.1948708812146767%;background:#b9a3ff" title="Shutdown: 0.44 s"></span></span><b>16.4 s</b></div><p class="say">6.2 s of its 16.4 s is e2e&#39;s prepare step: it starts its iOS runner (3.8 s) and opens the app once (1.9 s) in every run. Then launch 2.7 s and steps 6.2 s; start-up and shutdown are under a second.</p></div>
+<p class="small">Bars: the median of each phase over the passing timed runs, so the segments can add up to a little more or less than the median total at the end of the bar.</p>
+<h3>Medians per phase (min–max)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>a. Tool start-up (s)</th><th>b. Driver / daemon start (s)</th><th>c. App launch to first screen (s)</th><th>d. Test steps and checks (s)</th><th>e. Shutdown (s)</th><th>Total (s)</th><th>Pass</th></tr></thead><tbody><tr><td><i style="background:#7c3aed"></i>Classic Maestro</td><td>1.45<small>1.3–2.3</small></td><td>6.01<small>3.9–8.6</small></td><td>3.24<small>2.5–3.8</small></td><td>6.73<small>6.4–7.2</small></td><td>1.82<small>1.5–2.3</small></td><td><b>19.5</b><small>15.7–22.8</small></td><td>10/10</td></tr><tr><td><i style="background:#0a7cff"></i>agent-device --maestro</td><td>0.24<small>0.2–0.4</small></td><td>0.24<small>0.2–0.4</small></td><td>3.22<small>2.7–4.3</small></td><td>8.71<small>7.6–9.4</small></td><td>0.44<small>0.4–0.5</small></td><td><b>12.8</b><small>11.4–14.1</small></td><td>10/10</td></tr><tr><td><i style="background:#00a862"></i>agent-device .ad</td><td>0.21<small>0.2–0.2</small></td><td>0.21<small>0.1–0.2</small></td><td>3.03<small>2.7–3.5</small></td><td>7.27<small>6.5–7.9</small></td><td>0.43<small>0.4–0.5</small></td><td><b>11.3</b><small>9.9–12.2</small></td><td>10/10</td></tr><tr><td><i style="background:#e8590c"></i>e2e (scripted)</td><td>0.72<small>0.6–0.8</small></td><td>6.21<small>5.2–9.7</small></td><td>2.68<small>2.5–3.1</small></td><td>6.24<small>6.1–6.7</small></td><td>0.44<small>0.4–0.5</small></td><td><b>16.4</b><small>14.9–20.4</small></td><td>10/10</td></tr></tbody></table></div>
+<h3>Every run</h3>
+<svg class="chart" data-mode="cold" role="img" aria-label="Total time of every timed cold run, by round and runner"></svg>
+<details><summary>Every cold run</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Runner</th><th>Result</th><th>Total (s)</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>Setup (s)</th><th>Teardown (s)</th><th>Host load</th><th>Bench daemons at start</th><th>Failure</th></tr></thead><tbody><tr><td>1</td><td>agent-device --maestro</td><td>pass</td><td>12.8</td><td>0.23</td><td>0.25</td><td>4.32</td><td>7.59</td><td>0.42</td><td>0.8</td><td>0.1</td><td>9.56 → 8.54</td><td>none</td><td></td></tr><tr><td>1</td><td>agent-device .ad</td><td>pass</td><td>11.3</td><td>0.21</td><td>0.22</td><td>3.08</td><td>7.34</td><td>0.44</td><td>0.7</td><td>0.1</td><td>8.54 → 8.46</td><td>none</td><td></td></tr><tr><td>1</td><td>e2e (scripted)</td><td>pass</td><td>16.2</td><td>0.73</td><td>6.10</td><td>2.72</td><td>6.22</td><td>0.44</td><td>0.7</td><td>0.1</td><td>8.46 → 8.1</td><td>none</td><td></td></tr><tr><td>1</td><td>Classic Maestro</td><td>pass</td><td>19.7</td><td>1.41</td><td>6.47</td><td>2.97</td><td>6.83</td><td>1.98</td><td>0.7</td><td>0.1</td><td>8.1 → 8.55</td><td>none</td><td></td></tr><tr><td>2</td><td>agent-device .ad</td><td>pass</td><td>11.5</td><td>0.22</td><td>0.22</td><td>3.11</td><td>7.49</td><td>0.43</td><td>1.0</td><td>0.1</td><td>8.55 → 8.24</td><td>none</td><td></td></tr><tr><td>2</td><td>e2e (scripted)</td><td>pass</td><td>16.8</td><td>0.72</td><td>6.25</td><td>2.67</td><td>6.67</td><td>0.46</td><td>0.7</td><td>0.1</td><td>8.24 → 8.6</td><td>none</td><td></td></tr><tr><td>2</td><td>Classic Maestro</td><td>pass</td><td>19.9</td><td>2.27</td><td>5.56</td><td>3.23</td><td>7.20</td><td>1.67</td><td>1.2</td><td>0.1</td><td>8.64 → 9.01</td><td>none</td><td></td></tr><tr><td>2</td><td>agent-device --maestro</td><td>pass</td><td>12.4</td><td>0.23</td><td>0.24</td><td>3.11</td><td>8.39</td><td>0.47</td><td>0.7</td><td>0.2</td><td>9.01 → 8.88</td><td>none</td><td></td></tr><tr><td>3</td><td>e2e (scripted)</td><td>pass</td><td>16.4</td><td>0.77</td><td>6.18</td><td>2.80</td><td>6.27</td><td>0.42</td><td>0.8</td><td>0.1</td><td>8.88 → 7.8</td><td>none</td><td></td></tr><tr><td>3</td><td>Classic Maestro</td><td>pass</td><td>18.2</td><td>1.41</td><td>4.96</td><td>3.11</td><td>6.79</td><td>1.92</td><td>0.6</td><td>0.2</td><td>7.5 → 8.5</td><td>none</td><td></td></tr><tr><td>3</td><td>agent-device --maestro</td><td>pass</td><td>14.1</td><td>0.40</td><td>0.41</td><td>3.45</td><td>9.39</td><td>0.46</td><td>1.1</td><td>0.1</td><td>8.86 → 8.89</td><td>none</td><td></td></tr><tr><td>3</td><td>agent-device .ad</td><td>pass</td><td>11.3</td><td>0.24</td><td>0.20</td><td>3.28</td><td>7.19</td><td>0.44</td><td>0.8</td><td>0.1</td><td>11.38 → 11.09</td><td>none</td><td></td></tr><tr><td>4</td><td>Classic Maestro</td><td>pass</td><td>21.7</td><td>1.49</td><td>8.03</td><td>3.38</td><td>6.94</td><td>1.82</td><td>1.2</td><td>0.1</td><td>9.75 → 9.11</td><td>none</td><td></td></tr><tr><td>4</td><td>agent-device --maestro</td><td>pass</td><td>12.2</td><td>0.23</td><td>0.23</td><td>3.12</td><td>8.16</td><td>0.42</td><td>0.7</td><td>0.1</td><td>9.11 → 7.95</td><td>none</td><td></td></tr><tr><td>4</td><td>agent-device .ad</td><td>pass</td><td>11.6</td><td>0.17</td><td>0.12</td><td>2.96</td><td>7.95</td><td>0.43</td><td>0.7</td><td>0.1</td><td>7.95 → 9.08</td><td>none</td><td></td></tr><tr><td>4</td><td>e2e (scripted)</td><td>pass</td><td>17.0</td><td>0.73</td><td>6.92</td><td>2.63</td><td>6.23</td><td>0.45</td><td>0.9</td><td>0.1</td><td>8.99 → 7.71</td><td>none</td><td></td></tr><tr><td>5</td><td>agent-device --maestro</td><td>pass</td><td>11.4</td><td>0.20</td><td>0.25</td><td>2.70</td><td>7.87</td><td>0.42</td><td>0.5</td><td>0.1</td><td>7.71 → 6.74</td><td>none</td><td></td></tr><tr><td>5</td><td>agent-device .ad</td><td>pass</td><td>9.9</td><td>0.18</td><td>0.12</td><td>2.72</td><td>6.46</td><td>0.41</td><td>0.6</td><td>0.1</td><td>6.74 → 6.01</td><td>none</td><td></td></tr><tr><td>5</td><td>e2e (scripted)</td><td>pass</td><td>14.9</td><td>0.56</td><td>5.24</td><td>2.55</td><td>6.08</td><td>0.44</td><td>0.6</td><td>0.1</td><td>6.01 → 6.34</td><td>none</td><td></td></tr><tr><td>5</td><td>Classic Maestro</td><td>pass</td><td>15.7</td><td>1.26</td><td>3.88</td><td>2.48</td><td>6.54</td><td>1.50</td><td>0.6</td><td>0.1</td><td>9.19 → 7.89</td><td>none</td><td></td></tr><tr><td>6</td><td>agent-device .ad</td><td>pass</td><td>10.4</td><td>0.17</td><td>0.12</td><td>2.77</td><td>6.87</td><td>0.45</td><td>0.6</td><td>0.1</td><td>7.89 → 9.95</td><td>none</td><td></td></tr><tr><td>6</td><td>e2e (scripted)</td><td>pass</td><td>17.8</td><td>0.82</td><td>7.27</td><td>2.95</td><td>6.24</td><td>0.47</td><td>0.9</td><td>0.1</td><td>11.23 → 10.79</td><td>none</td><td></td></tr><tr><td>6</td><td>Classic Maestro</td><td>pass</td><td>20.4</td><td>1.71</td><td>6.13</td><td>3.83</td><td>6.75</td><td>2.00</td><td>0.8</td><td>0.1</td><td>10.79 → 11</td><td>none</td><td></td></tr><tr><td>6</td><td>agent-device --maestro</td><td>pass</td><td>13.9</td><td>0.30</td><td>0.25</td><td>3.56</td><td>9.32</td><td>0.47</td><td>0.9</td><td>0.1</td><td>11 → 14.9</td><td>none</td><td></td></tr><tr><td>7</td><td>e2e (scripted)</td><td>pass</td><td>20.4</td><td>0.82</td><td>9.72</td><td>3.06</td><td>6.36</td><td>0.44</td><td>0.7</td><td>0.1</td><td>9.76 → 9.13</td><td>none</td><td></td></tr><tr><td>7</td><td>Classic Maestro</td><td>pass</td><td>18.9</td><td>1.40</td><td>5.95</td><td>3.25</td><td>6.63</td><td>1.71</td><td>0.6</td><td>0.1</td><td>9.13 → 9.03</td><td>none</td><td></td></tr><tr><td>7</td><td>agent-device --maestro</td><td>pass</td><td>12.8</td><td>0.24</td><td>0.23</td><td>3.19</td><td>8.70</td><td>0.43</td><td>0.7</td><td>0.1</td><td>9.03 → 8.49</td><td>none</td><td></td></tr><tr><td>7</td><td>agent-device .ad</td><td>pass</td><td>12.2</td><td>0.24</td><td>0.23</td><td>3.50</td><td>7.76</td><td>0.48</td><td>0.8</td><td>0.1</td><td>8.49 → 11.18</td><td>none</td><td></td></tr><tr><td>8</td><td>Classic Maestro</td><td>pass</td><td>22.8</td><td>2.28</td><td>8.60</td><td>3.53</td><td>6.56</td><td>1.81</td><td>1.1</td><td>0.1</td><td>9.85 → 11.69</td><td>none</td><td></td></tr><tr><td>8</td><td>agent-device --maestro</td><td>pass</td><td>12.7</td><td>0.24</td><td>0.23</td><td>2.79</td><td>8.99</td><td>0.45</td><td>0.7</td><td>0.1</td><td>11.69 → 12.7</td><td>none</td><td></td></tr><tr><td>8</td><td>agent-device .ad</td><td>pass</td><td>11.5</td><td>0.24</td><td>0.24</td><td>3.23</td><td>7.37</td><td>0.43</td><td>0.8</td><td>0.1</td><td>12.7 → 13.29</td><td>none</td><td></td></tr><tr><td>8</td><td>e2e (scripted)</td><td>pass</td><td>16.4</td><td>0.63</td><td>6.50</td><td>2.52</td><td>6.25</td><td>0.45</td><td>0.6</td><td>0.1</td><td>12.79 → 12.53</td><td>none</td><td></td></tr><tr><td>9</td><td>agent-device --maestro</td><td>pass</td><td>13.6</td><td>0.25</td><td>0.23</td><td>3.25</td><td>9.43</td><td>0.42</td><td>0.8</td><td>0.1</td><td>9.82 → 9.19</td><td>none</td><td></td></tr><tr><td>9</td><td>agent-device .ad</td><td>pass</td><td>10.1</td><td>0.17</td><td>0.12</td><td>2.75</td><td>6.62</td><td>0.43</td><td>0.6</td><td>0.1</td><td>9.19 → 9</td><td>none</td><td></td></tr><tr><td>9</td><td>e2e (scripted)</td><td>pass</td><td>14.9</td><td>0.59</td><td>5.19</td><td>2.50</td><td>6.21</td><td>0.43</td><td>0.6</td><td>0.1</td><td>8.6 → 8.13</td><td>none</td><td></td></tr><tr><td>9</td><td>Classic Maestro</td><td>pass</td><td>19.4</td><td>1.49</td><td>6.07</td><td>3.72</td><td>6.38</td><td>1.70</td><td>0.7</td><td>0.1</td><td>8.13 → 7.33</td><td>none</td><td></td></tr><tr><td>10</td><td>agent-device .ad</td><td>pass</td><td>10.5</td><td>0.20</td><td>0.23</td><td>2.98</td><td>6.68</td><td>0.43</td><td>0.7</td><td>0.1</td><td>7.33 → 7.58</td><td>none</td><td></td></tr><tr><td>10</td><td>e2e (scripted)</td><td>pass</td><td>15.7</td><td>0.66</td><td>5.71</td><td>2.68</td><td>6.16</td><td>0.45</td><td>0.6</td><td>0.1</td><td>7.53 → 7.77</td><td>none</td><td></td></tr><tr><td>10</td><td>Classic Maestro</td><td>pass</td><td>17.7</td><td>1.27</td><td>4.42</td><td>2.96</td><td>6.71</td><td>2.30</td><td>0.7</td><td>0.1</td><td>7.77 → 8.02</td><td>none</td><td></td></tr><tr><td>10</td><td>agent-device --maestro</td><td>pass</td><td>13.6</td><td>0.31</td><td>0.25</td><td>3.86</td><td>8.72</td><td>0.45</td><td>0.9</td><td>0.1</td><td>8.02 → 8.54</td><td>none</td><td></td></tr></tbody></table></div></details>
+</div></section><section class="band mist" id="warm"><div class="in">
+<h2>Warm: each tool keeps what it can between runs</h2>
+<p class="lead">Each tool keeps what it can between runs, using only documented options: agent-device keeps its daemon and XCTest runner (a fixed AGENT_DEVICE_STATE_DIR); e2e keeps its daemon but starts its iOS runner again in every run&#39;s prepare step; Maestro gets --no-reinstall-driver but still starts its XCTest driver in every run.</p>
+<div class="key"><span><i style="background:#8a8f98"></i>a. Tool start-up</span><span><i style="background:#ff4f00"></i>b. Driver / daemon start</span><span><i style="background:#0a7cff"></i>c. App launch to first screen</span><span><i style="background:#00a862"></i>d. Test steps and checks</span><span><i style="background:#b9a3ff"></i>e. Shutdown</span></div>
+<div class="sbs"><div class="sb"><span class="bl"><i style="background:#7c3aed"></i>Classic Maestro</span><span class="stack-track"><span class="seg" style="width:8.005209131300749%;background:#8a8f98" title="Tool start-up: 2.19 s">2.2</span><span class="seg" style="width:37.85192643014%;background:#ff4f00" title="Driver / daemon start: 10.38 s">10.4</span><span class="seg" style="width:15.583619689640832%;background:#0a7cff" title="App launch to first screen: 4.27 s">4.3</span><span class="seg" style="width:26.534468544580385%;background:#00a862" title="Test steps and checks: 7.27 s">7.3</span><span class="seg" style="width:7.262871442433262%;background:#b9a3ff" title="Shutdown: 1.99 s">2.0</span></span><b>27.1 s</b></div><p class="say">10.4 s of its 27.1 s goes to starting the XCTest driver (it starts again in every run; --no-reinstall-driver only skips the reinstall), 2.2 s to the JVM and CLI start and 2.0 s to stopping the driver. The test itself is launch 4.3 s and steps 7.3 s.</p><div class="sb"><span class="bl"><i style="background:#0a7cff"></i>agent-device --maestro</span><span class="stack-track"><span class="seg" style="width:1.3715919951556537%;background:#8a8f98" title="Tool start-up: 0.38 s"></span><span class="seg" style="width:0%;background:#ff4f00" title="Driver / daemon start: 0.00 s"></span><span class="seg" style="width:16.49923030342825%;background:#0a7cff" title="App launch to first screen: 4.52 s">4.5</span><span class="seg" style="width:28.529843069447786%;background:#00a862" title="Test steps and checks: 7.82 s">7.8</span><span class="seg" style="width:1.694426813164365%;background:#b9a3ff" title="Shutdown: 0.46 s"></span></span><b>14.1 s</b></div><p class="say">Tool and daemon start take 0.4 s and shutdown 0.5 s; the rest of its 14.1 s is the test: launch 4.5 s, steps 7.8 s. The runner stayed up in 2 of 10 runs (median total 11.4 s). It had to start again in 8 runs, nearly always right after a Maestro or e2e run had used the simulator; then the first tap waited for it.</p><div class="sb"><span class="bl"><i style="background:#00a862"></i>agent-device .ad</span><span class="stack-track"><span class="seg" style="width:0.9666805285006602%;background:#8a8f98" title="Tool start-up: 0.27 s"></span><span class="seg" style="width:0%;background:#ff4f00" title="Driver / daemon start: 0.00 s"></span><span class="seg" style="width:11.767967490351433%;background:#0a7cff" title="App launch to first screen: 3.23 s">3.2</span><span class="seg" style="width:17.7431475118008%;background:#00a862" title="Test steps and checks: 4.86 s">4.9</span><span class="seg" style="width:1.5795195050595692%;background:#b9a3ff" title="Shutdown: 0.43 s"></span></span><b>9.1 s</b></div><p class="say">Tool and daemon start take 0.3 s and shutdown 0.4 s; the rest of its 9.1 s is the test: launch 3.2 s, steps 4.9 s. The runner stayed up in 7 of 10 runs (median total 8.4 s). It had to start again in 3 runs, nearly always right after a Maestro or e2e run had used the simulator; then the first tap waited for it.</p><div class="sb"><span class="bl"><i style="background:#e8590c"></i>e2e (scripted)</span><span class="stack-track"><span class="seg" style="width:3.2648266905965695%;background:#8a8f98" title="Tool start-up: 0.90 s"></span><span class="seg" style="width:23.783988852167184%;background:#ff4f00" title="Driver / daemon start: 6.52 s">6.5</span><span class="seg" style="width:11.567335682549409%;background:#0a7cff" title="App launch to first screen: 3.17 s">3.2</span><span class="seg" style="width:23.765749596912457%;background:#00a862" title="Test steps and checks: 6.51 s">6.5</span><span class="seg" style="width:1.853108333880511%;background:#b9a3ff" title="Shutdown: 0.51 s"></span></span><b>17.3 s</b></div><p class="say">6.5 s of its 17.3 s is e2e&#39;s prepare step: it starts its iOS runner (4.3 s) and opens the app once (2.0 s) in every run, even with its daemon kept. Then launch 3.2 s and steps 6.5 s; start-up and shutdown are under a second.</p></div>
+<p class="small">Bars: the median of each phase over the passing timed runs, so the segments can add up to a little more or less than the median total at the end of the bar.</p>
+<h3>Medians per phase (min–max)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>a. Tool start-up (s)</th><th>b. Driver / daemon start (s)</th><th>c. App launch to first screen (s)</th><th>d. Test steps and checks (s)</th><th>e. Shutdown (s)</th><th>Total (s)</th><th>Pass</th></tr></thead><tbody><tr><td><i style="background:#7c3aed"></i>Classic Maestro</td><td>2.19<small>1.3–2.9</small></td><td>10.38<small>4.4–14.7</small></td><td>4.27<small>2.9–5.5</small></td><td>7.27<small>6.3–10.2</small></td><td>1.99<small>1.6–2.5</small></td><td><b>27.1</b><small>16.5–34.8</small></td><td>10/10</td></tr><tr><td><i style="background:#0a7cff"></i>agent-device --maestro</td><td>0.38<small>0.2–0.6</small></td><td>0.00<small>0.0–0.0</small></td><td>4.52<small>2.9–15.3</small></td><td>7.82<small>5.8–9.7</small></td><td>0.46<small>0.4–0.7</small></td><td><b>14.1</b><small>10.3–23.9</small></td><td>10/10</td></tr><tr><td><i style="background:#00a862"></i>agent-device .ad</td><td>0.27<small>0.2–0.5</small></td><td>0.00<small>0.0–0.0</small></td><td>3.23<small>2.9–8.3</small></td><td>4.86<small>4.2–8.2</small></td><td>0.43<small>0.4–0.7</small></td><td><b>9.1</b><small>7.9–15.8</small></td><td>10/10</td></tr><tr><td><i style="background:#e8590c"></i>e2e (scripted)</td><td>0.90<small>0.7–2.3</small></td><td>6.52<small>5.3–13.2</small></td><td>3.17<small>2.5–3.9</small></td><td>6.51<small>6.0–7.9</small></td><td>0.51<small>0.4–0.7</small></td><td><b>17.3</b><small>15.4–27.3</small></td><td>9/10</td></tr></tbody></table></div>
+<h3>Every run</h3>
+<svg class="chart" data-mode="warm" role="img" aria-label="Total time of every timed warm run, by round and runner"></svg>
+<details><summary>Every warm run</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Runner</th><th>Result</th><th>Total (s)</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>Setup (s)</th><th>Teardown (s)</th><th>Host load</th><th>Bench daemons at start</th><th>Failure</th></tr></thead><tbody><tr><td>1</td><td>agent-device --maestro</td><td>pass</td><td>13.8</td><td>0.20</td><td>0.00</td><td>6.65</td><td>6.53</td><td>0.43</td><td>0.7</td><td>0.1</td><td>9.95 → 9.3</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>1</td><td>agent-device .ad</td><td>pass</td><td>8.0</td><td>0.24</td><td>0.00</td><td>3.06</td><td>4.22</td><td>0.42</td><td>0.6</td><td>0.1</td><td>9.3 → 8.55</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>1</td><td>e2e (scripted)</td><td>pass</td><td>15.7</td><td>0.69</td><td>5.72</td><td>2.75</td><td>6.04</td><td>0.46</td><td>0.7</td><td>0.1</td><td>8.55 → 7.92</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>1</td><td>Classic Maestro</td><td>pass</td><td>19.4</td><td>1.40</td><td>6.64</td><td>3.33</td><td>6.39</td><td>1.65</td><td>0.7</td><td>0.1</td><td>7.92 → 8.54</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>2</td><td>agent-device .ad</td><td>pass</td><td>9.2</td><td>0.21</td><td>0.00</td><td>2.93</td><td>5.63</td><td>0.42</td><td>1.0</td><td>0.1</td><td>8.54 → 7.75</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>2</td><td>e2e (scripted)</td><td>pass</td><td>15.4</td><td>0.70</td><td>5.35</td><td>2.50</td><td>6.40</td><td>0.44</td><td>0.6</td><td>0.1</td><td>7.75 → 7.34</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>2</td><td>Classic Maestro</td><td>pass</td><td>16.5</td><td>1.32</td><td>4.42</td><td>2.94</td><td>6.27</td><td>1.58</td><td>0.6</td><td>0.1</td><td>7.34 → 7.37</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>2</td><td>agent-device --maestro</td><td>pass</td><td>12.3</td><td>0.22</td><td>0.00</td><td>2.89</td><td>8.82</td><td>0.41</td><td>0.7</td><td>0.1</td><td>7.37 → 6.83</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>3</td><td>e2e (scripted)</td><td><b class="bad">fail</b></td><td>41.8</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.7</td><td>0.1</td><td>6.83 → 6.86</td><td>.state/agent-device, .state/e2e</td><td>   × |ios| tests/first-packing-list.e2e.ts &gt; first packing list 34.44s |      Failed  × |ios| tests/first-packing-list.e2e.ts:11 &gt; first packing list</td></tr><tr><td>3</td><td>Classic Maestro</td><td>pass</td><td>21.3</td><td>1.81</td><td>6.06</td><td>4.36</td><td>7.00</td><td>2.06</td><td>0.9</td><td>0.3</td><td>6.86 → 18.35</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>3</td><td>agent-device --maestro</td><td>pass</td><td>14.4</td><td>0.40</td><td>0.00</td><td>3.60</td><td>9.72</td><td>0.70</td><td>1.3</td><td>0.4</td><td>18.35 → 27</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>3</td><td>agent-device .ad</td><td>pass</td><td>9.8</td><td>0.34</td><td>0.00</td><td>3.70</td><td>5.07</td><td>0.70</td><td>1.8</td><td>0.2</td><td>27 → 39.62</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>4</td><td>Classic Maestro</td><td>pass</td><td>31.7</td><td>2.64</td><td>11.35</td><td>5.52</td><td>9.97</td><td>2.18</td><td>1.4</td><td>0.3</td><td>16.6 → 23.05</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>4</td><td>agent-device --maestro</td><td>pass</td><td>12.6</td><td>0.58</td><td>0.00</td><td>4.45</td><td>7.02</td><td>0.60</td><td>1.6</td><td>0.3</td><td>23.05 → 33.68</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>4</td><td>agent-device .ad</td><td>pass</td><td>9.6</td><td>0.46</td><td>0.00</td><td>3.73</td><td>4.88</td><td>0.53</td><td>2.3</td><td>0.2</td><td>33.68 → 41.9</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>4</td><td>e2e (scripted)</td><td>pass</td><td>27.3</td><td>2.33</td><td>13.17</td><td>3.90</td><td>7.24</td><td>0.68</td><td>2.1</td><td>0.2</td><td>47.11 → 74.03</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>5</td><td>agent-device --maestro</td><td>pass</td><td>14.8</td><td>0.52</td><td>0.00</td><td>4.60</td><td>9.20</td><td>0.46</td><td>2.2</td><td>0.1</td><td>50.93 → 47.61</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>5</td><td>agent-device .ad</td><td>pass</td><td>9.0</td><td>0.35</td><td>0.00</td><td>3.30</td><td>4.84</td><td>0.54</td><td>1.0</td><td>0.2</td><td>47.61 → 46.35</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>5</td><td>e2e (scripted)</td><td>pass</td><td>19.9</td><td>1.35</td><td>7.92</td><td>3.52</td><td>6.63</td><td>0.51</td><td>1.2</td><td>0.1</td><td>46.35 → 38.52</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>5</td><td>Classic Maestro</td><td>pass</td><td>27.2</td><td>2.24</td><td>11.76</td><td>3.66</td><td>7.55</td><td>1.95</td><td>0.9</td><td>0.2</td><td>38.52 → 32.05</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>6</td><td>agent-device .ad</td><td>pass</td><td>15.8</td><td>0.35</td><td>0.00</td><td>8.32</td><td>6.65</td><td>0.43</td><td>1.1</td><td>0.1</td><td>13.44 → 12.66</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>6</td><td>e2e (scripted)</td><td>pass</td><td>20.3</td><td>1.07</td><td>6.97</td><td>3.71</td><td>7.91</td><td>0.58</td><td>0.8</td><td>0.2</td><td>12.66 → 12.05</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>6</td><td>Classic Maestro</td><td>pass</td><td>34.8</td><td>2.48</td><td>14.71</td><td>4.96</td><td>10.21</td><td>2.47</td><td>1.3</td><td>0.3</td><td>12.21 → 13.22</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>6</td><td>agent-device --maestro</td><td>pass</td><td>14.8</td><td>0.42</td><td>0.00</td><td>4.74</td><td>9.09</td><td>0.52</td><td>1.1</td><td>0.3</td><td>13.22 → 15.01</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>7</td><td>e2e (scripted)</td><td>pass</td><td>18.9</td><td>0.72</td><td>7.86</td><td>3.26</td><td>6.33</td><td>0.70</td><td>0.9</td><td>0.3</td><td>9.71 → 9.11</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>7</td><td>Classic Maestro</td><td>pass</td><td>27.3</td><td>2.90</td><td>9.40</td><td>4.74</td><td>8.51</td><td>1.74</td><td>1.9</td><td>0.1</td><td>9.11 → 15.08</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>7</td><td>agent-device --maestro</td><td>pass</td><td>11.8</td><td>0.29</td><td>0.00</td><td>3.13</td><td>7.93</td><td>0.47</td><td>0.8</td><td>0.1</td><td>15.08 → 15.19</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>7</td><td>agent-device .ad</td><td>pass</td><td>8.4</td><td>0.26</td><td>0.00</td><td>3.15</td><td>4.55</td><td>0.50</td><td>1.1</td><td>0.2</td><td>14.77 → 14.47</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>8</td><td>Classic Maestro</td><td>pass</td><td>27.1</td><td>2.15</td><td>12.16</td><td>4.18</td><td>6.93</td><td>1.72</td><td>1.5</td><td>0.1</td><td>13.8 → 12.57</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>8</td><td>agent-device --maestro</td><td>pass</td><td>10.3</td><td>0.35</td><td>0.00</td><td>3.65</td><td>5.79</td><td>0.45</td><td>1.0</td><td>0.1</td><td>12.57 → 12.02</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>8</td><td>agent-device .ad</td><td>pass</td><td>7.9</td><td>0.19</td><td>0.00</td><td>3.07</td><td>4.24</td><td>0.42</td><td>0.8</td><td>0.1</td><td>11.46 → 11.1</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>8</td><td>e2e (scripted)</td><td>pass</td><td>17.3</td><td>0.90</td><td>6.52</td><td>2.85</td><td>6.51</td><td>0.47</td><td>0.7</td><td>0.1</td><td>11.1 → 11.76</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>9</td><td>agent-device --maestro</td><td>pass</td><td>15.9</td><td>0.31</td><td>0.00</td><td>8.94</td><td>6.20</td><td>0.43</td><td>1.3</td><td>0.1</td><td>9.85 → 9.57</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>9</td><td>agent-device .ad</td><td>pass</td><td>8.2</td><td>0.28</td><td>0.00</td><td>3.15</td><td>4.30</td><td>0.42</td><td>0.9</td><td>0.1</td><td>9.57 → 9.9</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>9</td><td>e2e (scripted)</td><td>pass</td><td>17.0</td><td>0.88</td><td>6.13</td><td>2.84</td><td>6.59</td><td>0.56</td><td>0.8</td><td>0.2</td><td>9.9 → 10.15</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>9</td><td>Classic Maestro</td><td>pass</td><td>30.4</td><td>2.73</td><td>12.56</td><td>4.70</td><td>8.21</td><td>2.19</td><td>1.3</td><td>0.2</td><td>10.15 → 19.89</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>10</td><td>agent-device .ad</td><td>pass</td><td>12.9</td><td>0.22</td><td>0.00</td><td>4.05</td><td>8.19</td><td>0.43</td><td>1.0</td><td>0.1</td><td>13.48 → 13.83</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>10</td><td>e2e (scripted)</td><td>pass</td><td>17.3</td><td>0.94</td><td>6.34</td><td>3.17</td><td>6.39</td><td>0.49</td><td>0.8</td><td>0.1</td><td>13.83 → 12.85</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>10</td><td>Classic Maestro</td><td>pass</td><td>22.1</td><td>1.91</td><td>7.68</td><td>3.56</td><td>6.88</td><td>2.04</td><td>1.2</td><td>0.2</td><td>12.85 → 12.4</td><td>.state/agent-device, .state/e2e</td><td></td></tr><tr><td>10</td><td>agent-device --maestro</td><td>pass</td><td>23.9</td><td>0.40</td><td>0.00</td><td>15.29</td><td>7.71</td><td>0.53</td><td>1.4</td><td>0.2</td><td>14.21 → 15.04</td><td>.state/agent-device, .state/e2e</td><td></td></tr></tbody></table></div></details>
 </div></section>
-
-<section class="band mist"><div class="in">
-<h2>Every run</h2>
-<svg id="chart" role="img" aria-label="Test time of every timed run, by round and runner"></svg>
-<details><summary>Run table</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Runner</th><th>Result</th><th>Test (s)</th><th>Own step time (s)</th><th>Setup (s)</th><th>Teardown (s)</th><th>Host load (1 min)</th><th>Failure</th></tr></thead><tbody><tr><td>1</td><td>agent-device --maestro</td><td>pass</td><td>11.5</td><td>11.0</td><td>0.9</td><td>0.6</td><td>7.53 → 8.27</td><td></td></tr><tr><td>1</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.8</td><td>9.8</td><td>0.9</td><td>0.1</td><td>8.27 → 9.67</td><td></td></tr><tr><td>1</td><td>e2e (scripted)</td><td>pass</td><td>16.8</td><td>9.8</td><td>0.9</td><td>0.1</td><td>9.67 → 8.61</td><td></td></tr><tr><td>1</td><td>Classic Maestro</td><td>pass</td><td>17.8</td><td>–</td><td>0.7</td><td>0.1</td><td>8.61 → 8.08</td><td></td></tr><tr><td>2</td><td>agent-device replay (.ad)</td><td>pass</td><td>12.3</td><td>11.1</td><td>0.7</td><td>0.1</td><td>8.08 → 12.08</td><td></td></tr><tr><td>2</td><td>e2e (scripted)</td><td>pass</td><td>19.3</td><td>10.2</td><td>1.4</td><td>0.1</td><td>12.08 → 16.23</td><td></td></tr><tr><td>2</td><td>Classic Maestro</td><td>pass</td><td>17.6</td><td>–</td><td>0.7</td><td>0.1</td><td>16.23 → 13.93</td><td></td></tr><tr><td>2</td><td>agent-device --maestro</td><td>pass</td><td>11.7</td><td>11.2</td><td>0.7</td><td>0.6</td><td>13.37 → 11.84</td><td></td></tr><tr><td>3</td><td>e2e (scripted)</td><td>pass</td><td>14.8</td><td>9.0</td><td>0.6</td><td>0.1</td><td>11.84 → 10.43</td><td></td></tr><tr><td>3</td><td>Classic Maestro</td><td>pass</td><td>16.1</td><td>–</td><td>0.6</td><td>0.1</td><td>10.43 → 10.85</td><td></td></tr><tr><td>3</td><td>agent-device --maestro</td><td>pass</td><td>11.8</td><td>11.4</td><td>0.6</td><td>0.6</td><td>10.38 → 10.73</td><td></td></tr><tr><td>3</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.8</td><td>0.7</td><td>0.1</td><td>10.73 → 11.59</td><td></td></tr><tr><td>4</td><td>Classic Maestro</td><td>pass</td><td>16.9</td><td>–</td><td>0.7</td><td>0.1</td><td>10.98 → 9.87</td><td></td></tr><tr><td>4</td><td>agent-device --maestro</td><td>pass</td><td>11.8</td><td>11.3</td><td>0.7</td><td>0.6</td><td>9.87 → 9.32</td><td></td></tr><tr><td>4</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.4</td><td>10.7</td><td>0.7</td><td>0.1</td><td>9.32 → 9.22</td><td></td></tr><tr><td>4</td><td>e2e (scripted)</td><td>pass</td><td>15.4</td><td>9.6</td><td>0.7</td><td>0.1</td><td>9.22 → 9.12</td><td></td></tr><tr><td>5</td><td>agent-device --maestro</td><td>pass</td><td>12.0</td><td>11.6</td><td>0.7</td><td>0.6</td><td>9.12 → 8.51</td><td></td></tr><tr><td>5</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.5</td><td>10.5</td><td>0.7</td><td>0.1</td><td>8.51 → 8.58</td><td></td></tr><tr><td>5</td><td>e2e (scripted)</td><td>pass</td><td>15.5</td><td>9.5</td><td>0.8</td><td>0.1</td><td>8.54 → 8.51</td><td></td></tr><tr><td>5</td><td>Classic Maestro</td><td>pass</td><td>16.8</td><td>–</td><td>0.6</td><td>0.1</td><td>8.51 → 9.22</td><td></td></tr><tr><td>6</td><td>agent-device replay (.ad)</td><td>pass</td><td>11.0</td><td>10.2</td><td>0.6</td><td>0.1</td><td>9.22 → 8.63</td><td></td></tr><tr><td>6</td><td>e2e (scripted)</td><td>pass</td><td>16.0</td><td>9.5</td><td>0.6</td><td>0.1</td><td>8.58 → 8.4</td><td></td></tr><tr><td>6</td><td>Classic Maestro</td><td>pass</td><td>17.4</td><td>–</td><td>0.7</td><td>0.1</td><td>8.4 → 8.02</td><td></td></tr><tr><td>6</td><td>agent-device --maestro</td><td>pass</td><td>11.4</td><td>10.9</td><td>0.7</td><td>0.5</td><td>10.5 → 9.42</td><td></td></tr><tr><td>7</td><td>e2e (scripted)</td><td>pass</td><td>14.6</td><td>9.1</td><td>0.6</td><td>0.1</td><td>9.42 → 7.97</td><td></td></tr><tr><td>7</td><td>Classic Maestro</td><td>pass</td><td>15.5</td><td>–</td><td>0.5</td><td>0.1</td><td>7.97 → 7.83</td><td></td></tr><tr><td>7</td><td>agent-device --maestro</td><td>pass</td><td>11.1</td><td>10.8</td><td>0.6</td><td>0.5</td><td>7.83 → 6.92</td><td></td></tr><tr><td>7</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.6</td><td>9.9</td><td>0.5</td><td>0.1</td><td>6.92 → 6.63</td><td></td></tr><tr><td>8</td><td>Classic Maestro</td><td>pass</td><td>15.1</td><td>–</td><td>0.5</td><td>0.1</td><td>6.63 → 6.08</td><td></td></tr><tr><td>8</td><td>agent-device --maestro</td><td>pass</td><td>10.5</td><td>10.2</td><td>0.5</td><td>0.6</td><td>6.08 → 5.74</td><td></td></tr><tr><td>8</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.8</td><td>10.1</td><td>0.5</td><td>0.1</td><td>5.74 → 4.97</td><td></td></tr><tr><td>8</td><td>e2e (scripted)</td><td>pass</td><td>14.1</td><td>9.5</td><td>0.5</td><td>0.1</td><td>4.97 → 4.55</td><td></td></tr><tr><td>9</td><td>agent-device --maestro</td><td>pass</td><td>11.0</td><td>10.7</td><td>0.5</td><td>0.6</td><td>4.55 → 4.53</td><td></td></tr><tr><td>9</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.4</td><td>9.7</td><td>0.5</td><td>0.1</td><td>4.53 → 4.14</td><td></td></tr><tr><td>9</td><td>e2e (scripted)</td><td>pass</td><td>14.1</td><td>9.3</td><td>0.5</td><td>0.1</td><td>4.14 → 4.81</td><td></td></tr><tr><td>9</td><td>Classic Maestro</td><td>pass</td><td>14.4</td><td>–</td><td>0.5</td><td>0.1</td><td>4.81 → 5.14</td><td></td></tr><tr><td>10</td><td>agent-device replay (.ad)</td><td>pass</td><td>10.5</td><td>9.8</td><td>0.6</td><td>0.1</td><td>5.14 → 4.66</td><td></td></tr><tr><td>10</td><td>e2e (scripted)</td><td>pass</td><td>13.8</td><td>9.2</td><td>0.5</td><td>0.1</td><td>4.66 → 5.07</td><td></td></tr><tr><td>10</td><td>Classic Maestro</td><td>pass</td><td>18.4</td><td>–</td><td>0.7</td><td>0.1</td><td>5.07 → 6.25</td><td></td></tr><tr><td>10</td><td>agent-device --maestro</td><td>pass</td><td>12.2</td><td>11.7</td><td>0.7</td><td>0.6</td><td>6.25 → 6.8</td><td></td></tr></tbody></table></div></details>
-</div></section>
-
-<section class="band"><div class="in">
+<section class="band" id="videos"><div class="in">
 <h2>Recordings</h2>
-<p>One extra run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all four. Times include the recorder's overhead.</p>
-<div class="vids"><figure><video src="videos/maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#7c3aed"></i>Classic Maestro<br><span>18.9 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#0a7cff"></i>agent-device --maestro<br><span>12.4 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-replay.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#00a862"></i>agent-device replay (.ad)<br><span>11.8 s, pass</span></figcaption></figure><figure><video src="videos/e2e.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#e8590c"></i>e2e (scripted)<br><span>15.6 s, pass</span></figcaption></figure></div>
+<p>One extra warm run per runner, recorded with <code>xcrun simctl io recordVideo</code>, the same recorder for all four. Times include the recorder's overhead.</p>
+<div class="vids"><figure><video src="videos/maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#7c3aed"></i>Classic Maestro<br><span>warm, 30.2 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-maestro.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#0a7cff"></i>agent-device --maestro<br><span>warm, 11.0 s, pass</span></figcaption></figure><figure><video src="videos/agent-device-replay.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#00a862"></i>agent-device .ad<br><span>warm, 11.0 s, pass</span></figcaption></figure><figure><video src="videos/e2e.mp4" controls muted playsinline preload="metadata"></video><figcaption><i style="background:#e8590c"></i>e2e (scripted)<br><span>warm, 20.4 s, pass</span></figcaption></figure></div>
 </div></section>
-
-<section class="band mist"><div class="in">
+<section class="band mist" id="source"><div class="in">
 <h2>Test source</h2>
-<div class="srcs"><section class="src"><h3><i style="background:#7c3aed"></i>Classic Maestro</h3><p><code>maestro --device $UDID test first-packing-list.yaml</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
+<div class="srcs"><section class="src"><h3><i style="background:#7c3aed"></i>Classic Maestro</h3><p><code>maestro --device $UDID test [--no-reinstall-driver] first-packing-list.yaml</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
 # The harness reinstalls the app before each run, so launchApp starts fresh.
 # The trip is created with Return from the Name field, not the Create button:
 # tapping Create while the Name field is focused can crash the app
@@ -89,7 +97,7 @@ name: First packing list
 - assertVisible: &quot;Sunscreen, remove&quot;
 - assertVisible: &quot;Swimsuit, remove&quot;
 - assertVisible: &quot;Lock in list \\(6\\)&quot;
-</pre></div></section><section class="src"><h3><i style="background:#0a7cff"></i>agent-device --maestro</h3><p><code>agent-device replay first-packing-list.yaml --maestro --platform ios --udid $UDID --session bench-adm</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
+</pre></div></section><section class="src"><h3><i style="background:#0a7cff"></i>agent-device --maestro</h3><p><code>AGENT_DEVICE_STATE_DIR=bench/.state/agent-device agent-device test first-packing-list.yaml --maestro --verbose --platform ios --udid $UDID</code></p><p><code>flows/first-packing-list.yaml</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre># tasks/main.yaml (&quot;Make a first packing list&quot;) as a deterministic flow.
 # The harness reinstalls the app before each run, so launchApp starts fresh.
 # The trip is created with Return from the Name field, not the Create button:
 # tapping Create while the Name field is focused can crash the app
@@ -108,7 +116,7 @@ name: First packing list
 - assertVisible: &quot;Sunscreen, remove&quot;
 - assertVisible: &quot;Swimsuit, remove&quot;
 - assertVisible: &quot;Lock in list \\(6\\)&quot;
-</pre></div></section><section class="src"><h3><i style="background:#00a862"></i>agent-device replay (.ad)</h3><p><code>agent-device replay first-packing-list.ad --platform ios --udid $UDID --session bench-ad</code></p><p><code>flows/first-packing-list.ad</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>context platform=ios
+</pre></div></section><section class="src"><h3><i style="background:#00a862"></i>agent-device .ad</h3><p><code>AGENT_DEVICE_STATE_DIR=bench/.state/agent-device agent-device test first-packing-list.ad --verbose --platform ios --udid $UDID</code></p><p><code>flows/first-packing-list.ad</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>context platform=ios
 open &quot;lol.cloin.expodemo.preview&quot;
 wait &quot;label=\&quot;No trips yet\&quot;&quot; 10000
 wait &quot;role=\&quot;button\&quot; label=\&quot;New trip\&quot;&quot; 10000
@@ -124,7 +132,7 @@ wait &quot;label=\&quot;Sunscreen, remove\&quot;&quot; 10000
 wait &quot;label=\&quot;Swimsuit, remove\&quot;&quot; 10000
 wait &quot;label=\&quot;Lock in list (6)\&quot;&quot; 10000
 close
-</pre></div></section><section class="src"><h3><i style="background:#e8590c"></i>e2e (scripted)</h3><p><code>cd bench/e2e &amp;&amp; SIM_UDID=$UDID node_modules/.bin/e2e run</code></p><p><code>e2e/tests/first-packing-list.e2e.ts</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>// tasks/main.yaml (&quot;Make a first packing list&quot;), the same steps and checks as
+</pre></div></section><section class="src"><h3><i style="background:#e8590c"></i>e2e (scripted)</h3><p><code>cd bench/e2e &amp;&amp; AGENT_DEVICE_STATE_DIR=../.state/e2e AGENT_DEVICE_IOS_BUNDLE_ID=dev.bench.e2e.agentdevice.runner SIM_UDID=$UDID node_modules/.bin/e2e run</code></p><p><code>e2e/tests/first-packing-list.e2e.ts</code></p><div class="cp"><button type="button" data-copy>Copy</button><pre>// tasks/main.yaml (&quot;Make a first packing list&quot;), the same steps and checks as
 // ../flows/first-packing-list.yaml. The harness reinstalls the app before
 // each run, so app.open() starts fresh.
 import { expect } from &quot;e2e&quot;;
@@ -169,191 +177,285 @@ export default {
 } satisfies E2EConfig;
 </pre></div></section></div>
 </div></section>
-
-<section class="band"><div class="in">
-<h2>Setup and method</h2>
+<section class="band" id="method"><div class="in">
+<h2>Method</h2>
 <dl class="facts">
 <div><dt>Maestro</dt><dd>2.14.0</dd></div>
 <div><dt>agent-device</dt><dd>0.22.4; plugins @agent-device/maestro@0.22.4 (maestro), @agent-device/replay@0.22.4 (ad)</dd></div>
 <div><dt>e2e</dt><dd>0.26.1; @e2e-dev/core@0.26.1, @e2e-dev/mobile@0.13.1, agent-device@0.21.45 (from npm)</dd></div>
 <div><dt>Simulator</dt><dd>agent-bench-maestro-agent-device: iPhone 17 Pro, iOS 27.2, slimmed (simslim)</dd></div>
-<div><dt>Host</dt><dd>m6 (Mac mini, Apple M6), macOS 27.2.1, Xcode 27.3 Build version 27C47</dd></div>
-<div><dt>App</dt><dd>lol.cloin.expodemo.preview, EAS preview-simulator build 156fc52a</dd></div>
-<div><dt>Generated</dt><dd>2026-12-15T19:32:05.242Z</dd></div>
+<div><dt>Host</dt><dd>m6 (Mac mini, Apple M6, 12 cores), macOS 27.2.1, Xcode 27.3 Build version 27C47</dd></div>
+<div><dt>Host load (1-minute average at each run's start)</dt><dd>cold: 6.0 to 18.2, median 9.0; waited 0–105 s before each round. warm: 6.8 to 50.9, median 12.8; waited 0–180 s before each round</dd></div>
+<div><dt>Generated</dt><dd>2026-12-15T20:53:11.922Z</dd></div>
 </dl>
-<div class="notes"><h3>How each run works</h3>
+<div class="notes"><h3>The five phases</h3>
+<p>
+  Each run's wall time is the time from the harness starting the runner's
+  command to that process exiting. It is split at five points the tools report
+  themselves, so the phases add up to the total:
+</p>
 <ul>
   <li>
-    <b>Setup</b> (same for all four, timed apart):
-    <code>simctl terminate</code>, <code>simctl uninstall</code> and
-    <code>simctl install</code> of the same <code>.app</code>, so every run
-    starts from a fresh install with no trips, as
-    <code>tasks/main.yaml</code> asks (<code>start: fresh</code>).
+    <b>a. Tool start-up</b>: from the command's start to the moment the tool
+    starts its driver, plus any gap between "driver ready" and the first test
+    step (loading the flow, the config, the test file).
   </li>
   <li>
-    <b>Test</b>: the wall time of the runner's command, from start to exit. It
-    includes everything the runner does on its own: Maestro starts a JVM and its
-    XCTest driver; agent-device starts a new replay daemon and its XCTest runner
-    for each <code>replay</code>; e2e loads its config and runs its
-    <code>prepare</code> phase (it starts the iOS runner and opens the app once)
-    before the test. "Runner's own step time" is what the runner reports itself:
-    agent-device's "Replayed N steps in X s" and e2e's "Duration".
+    <b>b. Driver / daemon start</b>: starting what drives the simulator: the
+    XCTest driver (Maestro), the agent-device daemon, or e2e's prepare step.
   </li>
   <li>
-    <b>Teardown</b>: <code>simctl terminate</code> of the app, plus, for the
-    Maestro flow on agent-device, <code>agent-device close</code> of the session
-    that the flow leaves open (a Maestro flow has no close step). The
-    <code>.ad</code> script ends with <code>close</code>, and e2e closes its own
-    session, so those steps are inside the test time.
+    <b>c. App launch to first screen</b>: from the start of the launch step
+    (<code>launchApp</code>, <code>open</code>, <code>app.open()</code>) to the
+    end of the first check, "No trips yet".
   </li>
   <li>
-    One warm-up run per runner (not counted), then 10 timed rounds. All four
-    runners ran in the same rounds, and the order rotated every round, so a busy
-    period on the host hits all of them.
+    <b>d. Test steps and checks</b>: from there to the end of the last of the
+    five checks.
   </li>
   <li>
-    All runs used one simulator: iPhone 17 Pro, iOS 27.2, slimmed with
-    <code>simslim on</code>, on m6. It was made new for this run, the same way
-    as for the first run.
+    <b>e. Shutdown</b>: from the last check to the process's exit (closing the
+    session, stopping the driver, writing reports).
   </li>
 </ul>
-<h3>Why a local simulator, not Expo Simulators</h3>
-<p>
-  <code>eas simulator:start --type</code> offers <code>agent-device</code>,
-  <code>appium</code>, <code>argent</code> and
-  <code>web-preview-only</code> (eas-cli latest, 2026-12-15). Classic Maestro
-  drives a simulator through <code>simctl</code> and an
-  <code>xcodebuild</code> XCTest driver on the same Mac, so it cannot reach a
-  cloud session. To keep the comparison fair, all four ran on the same local
-  simulator.
-</p>
-<h3>What is the same, and what is not</h3>
+<h3>How each tool's phases were measured</h3>
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th>
+        <th>Classic Maestro</th>
+        <th>agent-device (both runners)</th>
+        <th>e2e</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>a</td>
+        <td>
+          Command start to the "[Start] Install XCUITest runner" line in
+          <code>maestro.log</code> (<code>--debug-output</code>). This is the
+          JVM and CLI start.
+        </td>
+        <td>
+          Command start to the daemon's <code>daemon.json</code> being written
+          (cold), or to the test attempt's start in
+          <code>replay-timing.ndjson</code> (warm, daemon already running). CLI
+          start and daemon spawn cannot be split.
+        </td>
+        <td>
+          Command start to the start of e2e's prepare step, plus the gap from
+          the end of prepare (<code>report.json</code> run start) to the first
+          step.
+        </td>
+      </tr>
+      <tr>
+        <td>b</td>
+        <td>
+          "[Start] Install XCUITest runner" to the first flow command in
+          <code>commands.json</code>: writing and starting the driver with
+          <code>xcodebuild test-without-building</code> and waiting for it.
+        </td>
+        <td>
+          <code>daemon.json</code> written to the test attempt's start. The
+          XCTest runner is <b>not</b> in b: agent-device starts it in the
+          background at the first command. The first-screen check does not need
+          it; the first tap waits for it, so that wait is inside d. The tables
+          show when the runner was ready ("runner ready after launch"), from the
+          <code>AGENT_DEVICE_RUNNER_LISTENER_READY</code> line in the session's
+          <code>runner.log</code>.
+        </td>
+        <td>
+          e2e's prepare step: its own log line "boot, iOS runner, open app" and
+          "engine prepared N s". It includes one extra app open that e2e makes
+          before the test.
+        </td>
+      </tr>
+      <tr>
+        <td>c, d</td>
+        <td>Command timestamps and durations in <code>commands.json</code>.</td>
+        <td>
+          Step start and stop times in <code>replay-timing.ndjson</code> (<code
+            >agent-device test --verbose</code
+          >).
+        </td>
+        <td>
+          Step start times and durations in <code>.e2e/report.json</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>e</td>
+        <td colspan="3">
+          The last check's end to the process's exit (harness clock). For the
+          <code>.ad</code> script this includes its <code>close</code> step.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<h3>Cold and warm</h3>
 <ul>
-  <li>Runners 1 and 2 run the <b>same YAML file</b>, byte for byte.</li>
   <li>
-    Runner 3 runs the same steps and checks in agent-device's
-    <code>.ad</code> format. It was recorded with
-    <code>agent-device open --save-script</code>, then edited by hand (<code
-      >bench/flows/recorded.ad</code
-    >
-    is the raw recording).
+    <b>Cold</b>: before each run, the harness stops both bench agent-device
+    daemons (<code>agent-device daemon stop</code> with each tool's state
+    folder), quits the three runner apps on the simulator (<code
+      >simctl terminate</code
+    >) and kills any <code>xcodebuild</code> left for the simulator. Every run
+    then starts its driver from nothing. Maestro runs with its default, which
+    reinstalls its driver.
   </li>
   <li>
-    Runner 4 is e2e 0.26.1 in its scripted mode: locators and
-    <code>expect</code> only, no <code>agent</code> step, no model configured,
-    cache off. Its config has no <code>agents</code> block, so a model call is
-    not possible. The steps and the five checks are the same. Its locators are
-    e2e's own: <code>getByRole('button', 'New trip')</code>,
-    <code>getByLabel('🏖️, Beach')</code>,
-    <code>getByPlaceholder('Iceland Weekend')</code> for the Name field (Maestro
-    types into the focused field instead), and
-    <code>getByText('Beach Weekend').first()</code> for the title, because the
-    title shows in two nodes.
+    <b>Warm</b>: nothing is stopped between runs. agent-device keeps its daemon
+    and its XCTest runner (one fixed state folder; the daemon's idle timeout is
+    5 minutes and a round takes about 1 minute). e2e keeps its daemon, but every
+    <code>e2e run</code> starts the iOS runner again in its prepare step; its
+    docs offer no way to keep the runner between runs ("every rerun is a
+    complete run", even in watch mode). Maestro runs with
+    <code>--no-reinstall-driver</code>, its only documented option here; it
+    still starts a new XCTest driver for every <code>maestro test</code>, so
+    Maestro cannot keep a warm driver between runs.
   </li>
   <li>
-    e2e's mobile engine is built on agent-device:
-    <code>@e2e-dev/mobile</code> 0.13.1 pins agent-device 0.21.45, not the
-    0.22.4 that runners 2 and 3 use. Its daemon stays up between runs (it was
-    started once and reused by every e2e run), while each
-    <code>agent-device replay</code> starts a new one. So e2e had a warm daemon
-    and still took longer: about 5 s of each e2e run is the run's start and its
-    <code>prepare</code> phase, outside its own "Duration".
-  </li>
-  <li>
-    Waits before taps: Maestro waits on its own until the element appears and
-    the screen stops moving. The <code>.ad</code> script has a
-    <code>wait</code> before each <code>press</code> and one
-    <code>wait stable</code> after the New Trip sheet opens. e2e waits
-    <code>transition</code> ms before it acts on a control that just appeared;
-    the default 500 ms was too short for the New Trip sheet (see Flakes), so the
-    config sets <code>transition: 1000</code>, the option e2e's docs name for
-    slower transitions. The test steps did not change.
-  </li>
-  <li>
-    Maestro <code>assertVisible</code> matches text as a regular expression; the
-    <code>.ad</code> waits and e2e's locators match exact labels. All four check
-    the same five things: the trip title, Beach towel, Sunscreen, Swimsuit, and
-    "Lock in list (6)".
-  </li>
-  <li>
-    <code>pressKey: Enter</code> (YAML),
-    <code>keyboard enter</code> (<code>.ad</code>) and
-    <code>press('Enter')</code> (e2e) all send Return.
-  </li>
-  <li>
-    The recordings use <code>xcrun simctl io recordVideo</code> for all four,
-    not each runner's own recorder.
+    The cold rounds ran first, then the warm rounds. Each mode had one warm-up
+    round (not counted) and 10 timed rounds; the runner order rotated every
+    round.
   </li>
 </ul>
-<h3>Why the test creates the trip with Return, not the Create button</h3>
-<p>
-  The first version tapped Create. The app crashed twice in five tries, under
-  different runners:
-  <code
-    >NSInternalInconsistencyException: The first responder contained inside of a
-    deleted section or item refused to resign</code
-  >. The crash happens when Create is tapped while the Name field still has
-  focus. That is an app bug, not a runner bug: a person who types a name and
-  taps Create can hit it. To keep the benchmark deterministic, the test taps the
-  Beach tag first, types the name, and then presses Return, which submits the
-  form.
-</p>
-<h3>Flakes and other findings</h3>
+<h3>Keeping the tools apart</h3>
 <ul>
-  <li>All 44 runs of this benchmark passed (4 warm-ups, 40 timed, 4 video).</li>
   <li>
-    e2e with its default <code>transition</code> (500 ms) failed 2 of 3 trial
-    runs before the benchmark: its tap on the Beach tag landed while the New
-    Trip sheet was still sliding in, so the trip was made without the tag and
-    opened with no items. With <code>transition: 1000</code> it passed 4 of 4
-    trials and all 12 benchmark runs. The <code>.ad</code> script had the same
-    problem until it got its <code>wait stable</code>.
+    Before this run, e2e's agent-device 0.21.45 used the same state folder
+    (<code>~/.agent-device</code>) as the global agent-device 0.22.4, and both
+    install the same runner app
+    (<code>com.callstack.agentdevice.runner.uitests.xctrunner</code>) on the
+    simulator, so one could reuse or replace the other's daemon or runner.
   </li>
   <li>
-    The host was busy: other agents on m6 put the one-minute load average
-    between 4.1 and 16.2 (median 8.3) during the runs. The run table shows it at
-    the start and end of each run.
+    Now each has its own state folder (<code>AGENT_DEVICE_STATE_DIR</code>:
+    <code>bench/.state/agent-device</code> and <code>bench/.state/e2e</code>),
+    and e2e's agent-device builds its runner under its own bundle id
+    (<code>AGENT_DEVICE_IOS_BUNDLE_ID=dev.bench.e2e.agentdevice.runner</code>).
+    Both variables are documented by agent-device; e2e passes its environment
+    through to its agent-device.
   </li>
   <li>
-    <code>agent-device replay</code> of a Maestro flow starts a new daemon in a
-    temporary state folder and leaves it running after <code>close</code>; six
-    were still running after this benchmark (seven after the first one). They
-    were stopped with <code>agent-device daemon stop --state-dir …</code>.
+    Before every run the harness records which bench daemons are alive ("Bench
+    daemons at start" in the run tables). In cold mode it was none for every
+    run. In warm mode it was both bench daemons for every run, each used only by
+    its own tool. No daemon from another state folder was started by the bench
+    (the <code>replay</code> temp daemons that leaked in the earlier rounds are
+    gone with <code>agent-device test</code>).
   </li>
   <li>
-    e2e's agent-device 0.21.45 daemon uses the same state folder
-    (<code>~/.agent-device</code>) as the global agent-device 0.22.4 CLI. While
-    it ran, <code>agent-device plugins list</code> from 0.22.4 warned that the
-    running daemon could not register the 0.22.4 plugins. Runners 2 and 3 were
-    not affected, because each <code>replay</code> runs its own daemon.
+    One thing the tools still share: on a simulator only one XCTest UI test
+    session runs at a time. In warm mode, a Maestro or e2e run usually ended
+    agent-device's runner: it had to start again in 12 of the 15 agent-device
+    runs that came right after Maestro or e2e (warm-up and video runs included),
+    and in none of the 9 that came after the other agent-device runner. The
+    rotated order puts Maestro or e2e before agent-device in most rounds, so the
+    warm agent-device medians include these restarts. A machine that runs only
+    agent-device would see the "runner stayed up" times.
   </li>
   <li>
-    The first benchmark (three runners, before e2e was added) gave medians of
-    18.5 s, 12.3 s and 11.4 s, all 30 runs passing. This page shows only the new
-    run, with all four runners in the same rounds.
+    The two agent-device versions share the runner build cache in
+    <code>~/.agent-device/apple-runner</code> (one entry per runner bundle id).
+    This cache is the built runner app only, not a daemon or a session.
+  </li>
+</ul>
+<h3>What could not be split</h3>
+<ul>
+  <li>
+    agent-device: the CLI start and the daemon spawn are one phase (a + b in
+    cold mode are both under 0.3 s, so this matters little). Its XCTest runner
+    starts in the background while the app launches and the first check runs, so
+    the runner start cannot be shown as its own phase: its wait lands in d. The
+    tables give the runner's ready time as a separate note.
+  </li>
+  <li>
+    e2e: the prepare step (b) includes one extra app open (about 2 s) that is
+    part of e2e's runner start; it cannot be turned off, and the report does not
+    split it from the runner start beyond the "open app" figure in its log line.
+  </li>
+  <li>
+    Maestro: a includes the JVM start and loading the flow; b includes writing,
+    installing (cold) and starting the XCTest driver and waiting for it. Its log
+    does not split install from start.
+  </li>
+  <li>
+    Shutdown (e) is from the harness clock for all tools: none logs its own
+    exit.
+  </li>
+</ul>
+<h3>Machine load</h3>
+<ul>
+  <li>
+    m6 also ran other agents' work during the runs (builds and Docker VMs).
+    Before each round the harness waited until the 1-minute load average was
+    under 10, at most 180 s. The load at each run's start and end is in the run
+    tables.
+  </li>
+  <li>
+    The warm rounds ran at higher load than the cold rounds (see the method
+    facts). This is why classic Maestro, which starts its driver the same way in
+    both modes, is slower warm than cold: its driver start (b) grew from 6.0 to
+    10.4 s. Compare runners within a mode, not one runner across modes.
+  </li>
+</ul>
+<h3>Flakes</h3>
+<ul>
+  <li>
+    91 of 92 runs passed. The failure: warm round 3, e2e,
+    <code>LOCATOR_NOT_FOUND</code> for the Beach tag after 34 s . e2e reported
+    the screen as "New Trip", so the sheet had opened, but the tag was not found
+    within e2e's wait. Load at its start was 6.8, low for the warm rounds, so
+    load is not a likely cause. Later runs overwrote its trace file; the run's
+    log is in <code>results/logs/warm-e2e-run3.log</code>.
+  </li>
+</ul>
+<h3>Other differences between the runners</h3>
+<ul>
+  <li>
+    Runners 1 and 2 run the same YAML file. Runner 3 runs the same steps and
+    checks as an <code>.ad</code> script. Runner 4 is e2e 0.26.1 in scripted
+    mode: locators and <code>expect</code> only, no model configured, cache off.
+  </li>
+  <li>
+    The agent-device runners now use <code>agent-device test</code> (its suite
+    command, which writes per-step timings) instead of
+    <code>agent-device replay</code>. The steps are the same.
+  </li>
+  <li>
+    Waits before taps differ by tool: Maestro waits on its own; the
+    <code>.ad</code> script has a <code>wait</code> before each tap and one
+    <code>wait stable</code> after the New Trip sheet opens; e2e's config sets
+    <code>transition: 1000</code> because its default 500 ms tapped the Beach
+    tag while the sheet was still moving.
+  </li>
+  <li>
+    The test creates the trip with Return from the Name field, not the Create
+    button: tapping Create while the Name field has focus can crash the app
+    (<code>NSInternalInconsistencyException</code>, 2 of 5 early tries).
   </li>
 </ul>
 </div>
 </div></section>
-
 <script>{
-const runs=[{"round":1,"runner":"agent-device-maestro","t":11.54,"pass":true},{"round":1,"runner":"agent-device-replay","t":10.85,"pass":true},{"round":1,"runner":"e2e","t":16.75,"pass":true},{"round":1,"runner":"maestro","t":17.78,"pass":true},{"round":2,"runner":"agent-device-replay","t":12.3,"pass":true},{"round":2,"runner":"e2e","t":19.28,"pass":true},{"round":2,"runner":"maestro","t":17.6,"pass":true},{"round":2,"runner":"agent-device-maestro","t":11.68,"pass":true},{"round":3,"runner":"e2e","t":14.78,"pass":true},{"round":3,"runner":"maestro","t":16.09,"pass":true},{"round":3,"runner":"agent-device-maestro","t":11.79,"pass":true},{"round":3,"runner":"agent-device-replay","t":11.54,"pass":true},{"round":4,"runner":"maestro","t":16.9,"pass":true},{"round":4,"runner":"agent-device-maestro","t":11.82,"pass":true},{"round":4,"runner":"agent-device-replay","t":11.45,"pass":true},{"round":4,"runner":"e2e","t":15.42,"pass":true},{"round":5,"runner":"agent-device-maestro","t":12.03,"pass":true},{"round":5,"runner":"agent-device-replay","t":11.46,"pass":true},{"round":5,"runner":"e2e","t":15.48,"pass":true},{"round":5,"runner":"maestro","t":16.79,"pass":true},{"round":6,"runner":"agent-device-replay","t":11.04,"pass":true},{"round":6,"runner":"e2e","t":16.04,"pass":true},{"round":6,"runner":"maestro","t":17.43,"pass":true},{"round":6,"runner":"agent-device-maestro","t":11.39,"pass":true},{"round":7,"runner":"e2e","t":14.6,"pass":true},{"round":7,"runner":"maestro","t":15.51,"pass":true},{"round":7,"runner":"agent-device-maestro","t":11.12,"pass":true},{"round":7,"runner":"agent-device-replay","t":10.6,"pass":true},{"round":8,"runner":"maestro","t":15.05,"pass":true},{"round":8,"runner":"agent-device-maestro","t":10.52,"pass":true},{"round":8,"runner":"agent-device-replay","t":10.79,"pass":true},{"round":8,"runner":"e2e","t":14.12,"pass":true},{"round":9,"runner":"agent-device-maestro","t":11.02,"pass":true},{"round":9,"runner":"agent-device-replay","t":10.4,"pass":true},{"round":9,"runner":"e2e","t":14.05,"pass":true},{"round":9,"runner":"maestro","t":14.38,"pass":true},{"round":10,"runner":"agent-device-replay","t":10.49,"pass":true},{"round":10,"runner":"e2e","t":13.78,"pass":true},{"round":10,"runner":"maestro","t":18.36,"pass":true},{"round":10,"runner":"agent-device-maestro","t":12.16,"pass":true}];
-const colors={"maestro":"#7c3aed","agent-device-maestro":"#0a7cff","agent-device-replay":"#00a862","e2e":"#e8590c"};const labels={"maestro":"Classic Maestro","agent-device-maestro":"agent-device --maestro","agent-device-replay":"agent-device replay (.ad)","e2e":"e2e (scripted)"};const rounds=[1,2,3,4,5,6,7,8,9,10];
-const svg=document.getElementById('chart');
-const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,l=44,r=12,t=12,b=34;
-const max=Math.ceil(Math.max(...runs.map(d=>d.t))*1.1);const x=i=>l+(i+.5)*(W-l-r)/rounds.length,y=v=>H-b-(v/max)*(H-t-b);
-const ink=getComputedStyle(document.body).color;let s='';
-for(let v=0;v<=max;v+=max>40?10:5){s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".7">'+v+' s</text>';}
-rounds.forEach((rd,i)=>{s+='<text x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">'+rd+'</text>';});
-Object.keys(labels).forEach((n,k)=>{const pts=runs.filter(d=>d.runner===n);
+const runs={"cold":[{"round":1,"runner":"agent-device-maestro","t":12.8,"pass":true},{"round":1,"runner":"agent-device-replay","t":11.29,"pass":true},{"round":1,"runner":"e2e","t":16.21,"pass":true},{"round":1,"runner":"maestro","t":19.67,"pass":true},{"round":2,"runner":"agent-device-replay","t":11.47,"pass":true},{"round":2,"runner":"e2e","t":16.77,"pass":true},{"round":2,"runner":"maestro","t":19.94,"pass":true},{"round":2,"runner":"agent-device-maestro","t":12.44,"pass":true},{"round":3,"runner":"e2e","t":16.43,"pass":true},{"round":3,"runner":"maestro","t":18.19,"pass":true},{"round":3,"runner":"agent-device-maestro","t":14.11,"pass":true},{"round":3,"runner":"agent-device-replay","t":11.35,"pass":true},{"round":4,"runner":"maestro","t":21.66,"pass":true},{"round":4,"runner":"agent-device-maestro","t":12.17,"pass":true},{"round":4,"runner":"agent-device-replay","t":11.64,"pass":true},{"round":4,"runner":"e2e","t":16.97,"pass":true},{"round":5,"runner":"agent-device-maestro","t":11.45,"pass":true},{"round":5,"runner":"agent-device-replay","t":9.88,"pass":true},{"round":5,"runner":"e2e","t":14.86,"pass":true},{"round":5,"runner":"maestro","t":15.67,"pass":true},{"round":6,"runner":"agent-device-replay","t":10.38,"pass":true},{"round":6,"runner":"e2e","t":17.75,"pass":true},{"round":6,"runner":"maestro","t":20.43,"pass":true},{"round":6,"runner":"agent-device-maestro","t":13.91,"pass":true},{"round":7,"runner":"e2e","t":20.39,"pass":true},{"round":7,"runner":"maestro","t":18.94,"pass":true},{"round":7,"runner":"agent-device-maestro","t":12.79,"pass":true},{"round":7,"runner":"agent-device-replay","t":12.21,"pass":true},{"round":8,"runner":"maestro","t":22.79,"pass":true},{"round":8,"runner":"agent-device-maestro","t":12.71,"pass":true},{"round":8,"runner":"agent-device-replay","t":11.51,"pass":true},{"round":8,"runner":"e2e","t":16.36,"pass":true},{"round":9,"runner":"agent-device-maestro","t":13.58,"pass":true},{"round":9,"runner":"agent-device-replay","t":10.08,"pass":true},{"round":9,"runner":"e2e","t":14.92,"pass":true},{"round":9,"runner":"maestro","t":19.36,"pass":true},{"round":10,"runner":"agent-device-replay","t":10.52,"pass":true},{"round":10,"runner":"e2e","t":15.66,"pass":true},{"round":10,"runner":"maestro","t":17.66,"pass":true},{"round":10,"runner":"agent-device-maestro","t":13.59,"pass":true}],"warm":[{"round":1,"runner":"agent-device-maestro","t":13.81,"pass":true},{"round":1,"runner":"agent-device-replay","t":7.95,"pass":true},{"round":1,"runner":"e2e","t":15.65,"pass":true},{"round":1,"runner":"maestro","t":19.41,"pass":true},{"round":2,"runner":"agent-device-replay","t":9.19,"pass":true},{"round":2,"runner":"e2e","t":15.38,"pass":true},{"round":2,"runner":"maestro","t":16.54,"pass":true},{"round":2,"runner":"agent-device-maestro","t":12.35,"pass":true},{"round":3,"runner":"e2e","t":41.75,"pass":false},{"round":3,"runner":"maestro","t":21.29,"pass":true},{"round":3,"runner":"agent-device-maestro","t":14.42,"pass":true},{"round":3,"runner":"agent-device-replay","t":9.8,"pass":true},{"round":4,"runner":"maestro","t":31.66,"pass":true},{"round":4,"runner":"agent-device-maestro","t":12.64,"pass":true},{"round":4,"runner":"agent-device-replay","t":9.61,"pass":true},{"round":4,"runner":"e2e","t":27.32,"pass":true},{"round":5,"runner":"agent-device-maestro","t":14.78,"pass":true},{"round":5,"runner":"agent-device-replay","t":9.03,"pass":true},{"round":5,"runner":"e2e","t":19.92,"pass":true},{"round":5,"runner":"maestro","t":27.16,"pass":true},{"round":6,"runner":"agent-device-replay","t":15.76,"pass":true},{"round":6,"runner":"e2e","t":20.25,"pass":true},{"round":6,"runner":"maestro","t":34.84,"pass":true},{"round":6,"runner":"agent-device-maestro","t":14.77,"pass":true},{"round":7,"runner":"e2e","t":18.88,"pass":true},{"round":7,"runner":"maestro","t":27.3,"pass":true},{"round":7,"runner":"agent-device-maestro","t":11.82,"pass":true},{"round":7,"runner":"agent-device-replay","t":8.45,"pass":true},{"round":8,"runner":"maestro","t":27.14,"pass":true},{"round":8,"runner":"agent-device-maestro","t":10.25,"pass":true},{"round":8,"runner":"agent-device-replay","t":7.92,"pass":true},{"round":8,"runner":"e2e","t":17.25,"pass":true},{"round":9,"runner":"agent-device-maestro","t":15.89,"pass":true},{"round":9,"runner":"agent-device-replay","t":8.15,"pass":true},{"round":9,"runner":"e2e","t":17,"pass":true},{"round":9,"runner":"maestro","t":30.39,"pass":true},{"round":10,"runner":"agent-device-replay","t":12.89,"pass":true},{"round":10,"runner":"e2e","t":17.34,"pass":true},{"round":10,"runner":"maestro","t":22.07,"pass":true},{"round":10,"runner":"agent-device-maestro","t":23.93,"pass":true}]};
+const colors={"maestro":"#7c3aed","agent-device-maestro":"#0a7cff","agent-device-replay":"#00a862","e2e":"#e8590c"};const labels={"maestro":"Classic Maestro","agent-device-maestro":"agent-device --maestro","agent-device-replay":"agent-device .ad","e2e":"e2e (scripted)"};
+const draw=(svg)=>{const pts0=runs[svg.dataset.mode]||[];const rounds=[...new Set(pts0.map(d=>d.round))].sort((a,b)=>a-b);
+const W=svg.clientWidth,H=svg.clientHeight,l=44,r=12,t=12,b=30;
+const max=Math.ceil(Math.max(...pts0.map(d=>d.t))*1.1);const x=i=>l+(i+.5)*(W-l-r)/rounds.length,y=v=>H-b-(v/max)*(H-t-b);let s='';
+for(let v=0;v<=max;v+=5){s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".7">'+v+' s</text>';}
+rounds.forEach((rd,i)=>{s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">'+rd+'</text>';});
+const ends=[];
+Object.keys(labels).forEach(n=>{const pts=pts0.filter(d=>d.runner===n);if(!pts.length)return;
 s+='<polyline fill="none" stroke="'+colors[n]+'" stroke-width="2" stroke-opacity=".5" points="'+pts.map(d=>x(rounds.indexOf(d.round))+','+y(d.t)).join(' ')+'"/>';
-pts.forEach(d=>{const cx=x(rounds.indexOf(d.round)),cy=y(d.t);s+=d.pass?'<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="'+colors[n]+'"><title>'+labels[n]+', round '+d.round+': '+d.t+' s</title></circle>':'<path d="M'+(cx-6)+' '+(cy-6)+'l12 12m0-12l-12 12" stroke="'+colors[n]+'" stroke-width="3"><title>'+labels[n]+', round '+d.round+': failed after '+d.t+' s</title></path>';});
-});
-const ends=Object.keys(labels).map(n=>{const p=runs.filter(d=>d.runner===n);return{n,y:y(p[p.length-1].t)-12};}).sort((a,b)=>a.y-b.y);
-ends.forEach((e,i)=>{if(i&&e.y-ends[i-1].y<15)e.y=ends[i-1].y+15;s+='<text x="'+(W-r)+'" y="'+e.y+'" text-anchor="end" font-size="12" font-weight="600" fill="'+colors[e.n]+'" stroke="var(--mist)" stroke-width="4" paint-order="stroke">'+labels[e.n]+'</text>';});
-s+='<text x="'+l+'" y="'+(H-0)+'" font-size="12" fill="currentColor" fill-opacity=".7">round</text>';
+pts.forEach(d=>{const cx=x(rounds.indexOf(d.round)),cy=y(d.t);s+=d.pass?'<circle cx="'+cx+'" cy="'+cy+'" r="4.5" fill="'+colors[n]+'"><title>'+labels[n]+', round '+d.round+': '+d.t+' s</title></circle>':'<path d="M'+(cx-6)+' '+(cy-6)+'l12 12m0-12l-12 12" stroke="'+colors[n]+'" stroke-width="3"><title>'+labels[n]+', round '+d.round+': failed</title></path>';});
+ends.push({n,y:y(pts[pts.length-1].t)-10});});
+ends.sort((a,b)=>a.y-b.y).forEach((e,i,arr)=>{if(i&&e.y-arr[i-1].y<15)e.y=arr[i-1].y+15;s+='<text x="'+(W-r)+'" y="'+e.y+'" text-anchor="end" font-size="12" font-weight="600" fill="'+colors[e.n]+'" stroke="var(--bg)" stroke-width="4" paint-order="stroke">'+labels[e.n]+'</text>';});
 svg.innerHTML=s;};
-const ro=new ResizeObserver(draw);ro.observe(svg);
+const svgs=[...document.querySelectorAll('svg.chart')];
+const ro=new ResizeObserver(()=>svgs.forEach(draw));svgs.forEach(sv=>ro.observe(sv));
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied';}catch{b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy',1500);}));
 }</script>
 </body></html>

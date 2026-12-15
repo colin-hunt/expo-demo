@@ -1,152 +1,249 @@
-<h3>How each run works</h3>
+<h3>The five phases</h3>
+<p>
+  Each run's wall time is the time from the harness starting the runner's
+  command to that process exiting. It is split at five points the tools report
+  themselves, so the phases add up to the total:
+</p>
 <ul>
   <li>
-    <b>Setup</b> (same for all four, timed apart):
-    <code>simctl terminate</code>, <code>simctl uninstall</code> and
-    <code>simctl install</code> of the same <code>.app</code>, so every run
-    starts from a fresh install with no trips, as
-    <code>tasks/main.yaml</code> asks (<code>start: fresh</code>).
+    <b>a. Tool start-up</b>: from the command's start to the moment the tool
+    starts its driver, plus any gap between "driver ready" and the first test
+    step (loading the flow, the config, the test file).
   </li>
   <li>
-    <b>Test</b>: the wall time of the runner's command, from start to exit. It
-    includes everything the runner does on its own: Maestro starts a JVM and its
-    XCTest driver; agent-device starts a new replay daemon and its XCTest runner
-    for each <code>replay</code>; e2e loads its config and runs its
-    <code>prepare</code> phase (it starts the iOS runner and opens the app once)
-    before the test. "Runner's own step time" is what the runner reports itself:
-    agent-device's "Replayed N steps in X s" and e2e's "Duration".
+    <b>b. Driver / daemon start</b>: starting what drives the simulator: the
+    XCTest driver (Maestro), the agent-device daemon, or e2e's prepare step.
   </li>
   <li>
-    <b>Teardown</b>: <code>simctl terminate</code> of the app, plus, for the
-    Maestro flow on agent-device, <code>agent-device close</code> of the session
-    that the flow leaves open (a Maestro flow has no close step). The
-    <code>.ad</code> script ends with <code>close</code>, and e2e closes its own
-    session, so those steps are inside the test time.
+    <b>c. App launch to first screen</b>: from the start of the launch step
+    (<code>launchApp</code>, <code>open</code>, <code>app.open()</code>) to the
+    end of the first check, "No trips yet".
   </li>
   <li>
-    One warm-up run per runner (not counted), then 10 timed rounds. All four
-    runners ran in the same rounds, and the order rotated every round, so a busy
-    period on the host hits all of them.
+    <b>d. Test steps and checks</b>: from there to the end of the last of the
+    five checks.
   </li>
   <li>
-    All runs used one simulator: iPhone 17 Pro, iOS 27.2, slimmed with
-    <code>simslim on</code>, on m6. It was made new for this run, the same way
-    as for the first run.
+    <b>e. Shutdown</b>: from the last check to the process's exit (closing the
+    session, stopping the driver, writing reports).
   </li>
 </ul>
-<h3>Why a local simulator, not Expo Simulators</h3>
-<p>
-  <code>eas simulator:start --type</code> offers <code>agent-device</code>,
-  <code>appium</code>, <code>argent</code> and
-  <code>web-preview-only</code> (eas-cli latest, 2026-12-15). Classic Maestro
-  drives a simulator through <code>simctl</code> and an
-  <code>xcodebuild</code> XCTest driver on the same Mac, so it cannot reach a
-  cloud session. To keep the comparison fair, all four ran on the same local
-  simulator.
-</p>
-<h3>What is the same, and what is not</h3>
+<h3>How each tool's phases were measured</h3>
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th>
+        <th>Classic Maestro</th>
+        <th>agent-device (both runners)</th>
+        <th>e2e</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>a</td>
+        <td>
+          Command start to the "[Start] Install XCUITest runner" line in
+          <code>maestro.log</code> (<code>--debug-output</code>). This is the
+          JVM and CLI start.
+        </td>
+        <td>
+          Command start to the daemon's <code>daemon.json</code> being written
+          (cold), or to the test attempt's start in
+          <code>replay-timing.ndjson</code> (warm, daemon already running). CLI
+          start and daemon spawn cannot be split.
+        </td>
+        <td>
+          Command start to the start of e2e's prepare step, plus the gap from
+          the end of prepare (<code>report.json</code> run start) to the first
+          step.
+        </td>
+      </tr>
+      <tr>
+        <td>b</td>
+        <td>
+          "[Start] Install XCUITest runner" to the first flow command in
+          <code>commands.json</code>: writing and starting the driver with
+          <code>xcodebuild test-without-building</code> and waiting for it.
+        </td>
+        <td>
+          <code>daemon.json</code> written to the test attempt's start. The
+          XCTest runner is <b>not</b> in b: agent-device starts it in the
+          background at the first command. The first-screen check does not need
+          it; the first tap waits for it, so that wait is inside d. The tables
+          show when the runner was ready ("runner ready after launch"), from the
+          <code>AGENT_DEVICE_RUNNER_LISTENER_READY</code> line in the session's
+          <code>runner.log</code>.
+        </td>
+        <td>
+          e2e's prepare step: its own log line "boot, iOS runner, open app" and
+          "engine prepared N s". It includes one extra app open that e2e makes
+          before the test.
+        </td>
+      </tr>
+      <tr>
+        <td>c, d</td>
+        <td>Command timestamps and durations in <code>commands.json</code>.</td>
+        <td>
+          Step start and stop times in <code>replay-timing.ndjson</code> (<code
+            >agent-device test --verbose</code
+          >).
+        </td>
+        <td>
+          Step start times and durations in <code>.e2e/report.json</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>e</td>
+        <td colspan="3">
+          The last check's end to the process's exit (harness clock). For the
+          <code>.ad</code> script this includes its <code>close</code> step.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<h3>Cold and warm</h3>
 <ul>
-  <li>Runners 1 and 2 run the <b>same YAML file</b>, byte for byte.</li>
   <li>
-    Runner 3 runs the same steps and checks in agent-device's
-    <code>.ad</code> format. It was recorded with
-    <code>agent-device open --save-script</code>, then edited by hand (<code
-      >bench/flows/recorded.ad</code
-    >
-    is the raw recording).
+    <b>Cold</b>: before each run, the harness stops both bench agent-device
+    daemons (<code>agent-device daemon stop</code> with each tool's state
+    folder), quits the three runner apps on the simulator (<code
+      >simctl terminate</code
+    >) and kills any <code>xcodebuild</code> left for the simulator. Every run
+    then starts its driver from nothing. Maestro runs with its default, which
+    reinstalls its driver.
   </li>
   <li>
-    Runner 4 is e2e 0.26.1 in its scripted mode: locators and
-    <code>expect</code> only, no <code>agent</code> step, no model configured,
-    cache off. Its config has no <code>agents</code> block, so a model call is
-    not possible. The steps and the five checks are the same. Its locators are
-    e2e's own: <code>getByRole('button', 'New trip')</code>,
-    <code>getByLabel('🏖️, Beach')</code>,
-    <code>getByPlaceholder('Iceland Weekend')</code> for the Name field (Maestro
-    types into the focused field instead), and
-    <code>getByText('Beach Weekend').first()</code> for the title, because the
-    title shows in two nodes.
+    <b>Warm</b>: nothing is stopped between runs. agent-device keeps its daemon
+    and its XCTest runner (one fixed state folder; the daemon's idle timeout is
+    5 minutes and a round takes about 1 minute). e2e keeps its daemon, but every
+    <code>e2e run</code> starts the iOS runner again in its prepare step; its
+    docs offer no way to keep the runner between runs ("every rerun is a
+    complete run", even in watch mode). Maestro runs with
+    <code>--no-reinstall-driver</code>, its only documented option here; it
+    still starts a new XCTest driver for every <code>maestro test</code>, so
+    Maestro cannot keep a warm driver between runs.
   </li>
   <li>
-    e2e's mobile engine is built on agent-device:
-    <code>@e2e-dev/mobile</code> 0.13.1 pins agent-device 0.21.45, not the
-    0.22.4 that runners 2 and 3 use. Its daemon stays up between runs (it was
-    started once and reused by every e2e run), while each
-    <code>agent-device replay</code> starts a new one. So e2e had a warm daemon
-    and still took longer: about 5 s of each e2e run is the run's start and its
-    <code>prepare</code> phase, outside its own "Duration".
-  </li>
-  <li>
-    Waits before taps: Maestro waits on its own until the element appears and
-    the screen stops moving. The <code>.ad</code> script has a
-    <code>wait</code> before each <code>press</code> and one
-    <code>wait stable</code> after the New Trip sheet opens. e2e waits
-    <code>transition</code> ms before it acts on a control that just appeared;
-    the default 500 ms was too short for the New Trip sheet (see Flakes), so the
-    config sets <code>transition: 1000</code>, the option e2e's docs name for
-    slower transitions. The test steps did not change.
-  </li>
-  <li>
-    Maestro <code>assertVisible</code> matches text as a regular expression; the
-    <code>.ad</code> waits and e2e's locators match exact labels. All four check
-    the same five things: the trip title, Beach towel, Sunscreen, Swimsuit, and
-    "Lock in list (6)".
-  </li>
-  <li>
-    <code>pressKey: Enter</code> (YAML),
-    <code>keyboard enter</code> (<code>.ad</code>) and
-    <code>press('Enter')</code> (e2e) all send Return.
-  </li>
-  <li>
-    The recordings use <code>xcrun simctl io recordVideo</code> for all four,
-    not each runner's own recorder.
+    The cold rounds ran first, then the warm rounds. Each mode had one warm-up
+    round (not counted) and 10 timed rounds; the runner order rotated every
+    round.
   </li>
 </ul>
-<h3>Why the test creates the trip with Return, not the Create button</h3>
-<p>
-  The first version tapped Create. The app crashed twice in five tries, under
-  different runners:
-  <code
-    >NSInternalInconsistencyException: The first responder contained inside of a
-    deleted section or item refused to resign</code
-  >. The crash happens when Create is tapped while the Name field still has
-  focus. That is an app bug, not a runner bug: a person who types a name and
-  taps Create can hit it. To keep the benchmark deterministic, the test taps the
-  Beach tag first, types the name, and then presses Return, which submits the
-  form.
-</p>
-<h3>Flakes and other findings</h3>
+<h3>Keeping the tools apart</h3>
 <ul>
-  <li>All 44 runs of this benchmark passed (4 warm-ups, 40 timed, 4 video).</li>
   <li>
-    e2e with its default <code>transition</code> (500 ms) failed 2 of 3 trial
-    runs before the benchmark: its tap on the Beach tag landed while the New
-    Trip sheet was still sliding in, so the trip was made without the tag and
-    opened with no items. With <code>transition: 1000</code> it passed 4 of 4
-    trials and all 12 benchmark runs. The <code>.ad</code> script had the same
-    problem until it got its <code>wait stable</code>.
+    Before this run, e2e's agent-device 0.21.45 used the same state folder
+    (<code>~/.agent-device</code>) as the global agent-device 0.22.4, and both
+    install the same runner app
+    (<code>com.callstack.agentdevice.runner.uitests.xctrunner</code>) on the
+    simulator, so one could reuse or replace the other's daemon or runner.
   </li>
   <li>
-    The host was busy: other agents on m6 put the one-minute load average
-    between 4.1 and 16.2 (median 8.3) during the runs. The run table shows it at
-    the start and end of each run.
+    Now each has its own state folder (<code>AGENT_DEVICE_STATE_DIR</code>:
+    <code>bench/.state/agent-device</code> and <code>bench/.state/e2e</code>),
+    and e2e's agent-device builds its runner under its own bundle id
+    (<code>AGENT_DEVICE_IOS_BUNDLE_ID=dev.bench.e2e.agentdevice.runner</code>).
+    Both variables are documented by agent-device; e2e passes its environment
+    through to its agent-device.
   </li>
   <li>
-    <code>agent-device replay</code> of a Maestro flow starts a new daemon in a
-    temporary state folder and leaves it running after <code>close</code>; six
-    were still running after this benchmark (seven after the first one). They
-    were stopped with <code>agent-device daemon stop --state-dir …</code>.
+    Before every run the harness records which bench daemons are alive ("Bench
+    daemons at start" in the run tables). In cold mode it was none for every
+    run. In warm mode it was both bench daemons for every run, each used only by
+    its own tool. No daemon from another state folder was started by the bench
+    (the <code>replay</code> temp daemons that leaked in the earlier rounds are
+    gone with <code>agent-device test</code>).
   </li>
   <li>
-    e2e's agent-device 0.21.45 daemon uses the same state folder
-    (<code>~/.agent-device</code>) as the global agent-device 0.22.4 CLI. While
-    it ran, <code>agent-device plugins list</code> from 0.22.4 warned that the
-    running daemon could not register the 0.22.4 plugins. Runners 2 and 3 were
-    not affected, because each <code>replay</code> runs its own daemon.
+    One thing the tools still share: on a simulator only one XCTest UI test
+    session runs at a time. In warm mode, a Maestro or e2e run usually ended
+    agent-device's runner: it had to start again in 12 of the 15 agent-device
+    runs that came right after Maestro or e2e (warm-up and video runs included),
+    and in none of the 9 that came after the other agent-device runner. The
+    rotated order puts Maestro or e2e before agent-device in most rounds, so the
+    warm agent-device medians include these restarts. A machine that runs only
+    agent-device would see the "runner stayed up" times.
   </li>
   <li>
-    The first benchmark (three runners, before e2e was added) gave medians of
-    18.5 s, 12.3 s and 11.4 s, all 30 runs passing. This page shows only the new
-    run, with all four runners in the same rounds.
+    The two agent-device versions share the runner build cache in
+    <code>~/.agent-device/apple-runner</code> (one entry per runner bundle id).
+    This cache is the built runner app only, not a daemon or a session.
+  </li>
+</ul>
+<h3>What could not be split</h3>
+<ul>
+  <li>
+    agent-device: the CLI start and the daemon spawn are one phase (a + b in
+    cold mode are both under 0.3 s, so this matters little). Its XCTest runner
+    starts in the background while the app launches and the first check runs, so
+    the runner start cannot be shown as its own phase: its wait lands in d. The
+    tables give the runner's ready time as a separate note.
+  </li>
+  <li>
+    e2e: the prepare step (b) includes one extra app open (about 2 s) that is
+    part of e2e's runner start; it cannot be turned off, and the report does not
+    split it from the runner start beyond the "open app" figure in its log line.
+  </li>
+  <li>
+    Maestro: a includes the JVM start and loading the flow; b includes writing,
+    installing (cold) and starting the XCTest driver and waiting for it. Its log
+    does not split install from start.
+  </li>
+  <li>
+    Shutdown (e) is from the harness clock for all tools: none logs its own
+    exit.
+  </li>
+</ul>
+<h3>Machine load</h3>
+<ul>
+  <li>
+    m6 also ran other agents' work during the runs (builds and Docker VMs).
+    Before each round the harness waited until the 1-minute load average was
+    under 10, at most 180 s. The load at each run's start and end is in the run
+    tables.
+  </li>
+  <li>
+    The warm rounds ran at higher load than the cold rounds (see the method
+    facts). This is why classic Maestro, which starts its driver the same way in
+    both modes, is slower warm than cold: its driver start (b) grew from 6.0 to
+    10.4 s. Compare runners within a mode, not one runner across modes.
+  </li>
+</ul>
+<h3>Flakes</h3>
+<ul>
+  <li>
+    91 of 92 runs passed. The failure: warm round 3, e2e,
+    <code>LOCATOR_NOT_FOUND</code> for the Beach tag after 34 s . e2e reported
+    the screen as "New Trip", so the sheet had opened, but the tag was not found
+    within e2e's wait. Load at its start was 6.8, low for the warm rounds, so
+    load is not a likely cause. Later runs overwrote its trace file; the run's
+    log is in <code>results/logs/warm-e2e-run3.log</code>.
+  </li>
+</ul>
+<h3>Other differences between the runners</h3>
+<ul>
+  <li>
+    Runners 1 and 2 run the same YAML file. Runner 3 runs the same steps and
+    checks as an <code>.ad</code> script. Runner 4 is e2e 0.26.1 in scripted
+    mode: locators and <code>expect</code> only, no model configured, cache off.
+  </li>
+  <li>
+    The agent-device runners now use <code>agent-device test</code> (its suite
+    command, which writes per-step timings) instead of
+    <code>agent-device replay</code>. The steps are the same.
+  </li>
+  <li>
+    Waits before taps differ by tool: Maestro waits on its own; the
+    <code>.ad</code> script has a <code>wait</code> before each tap and one
+    <code>wait stable</code> after the New Trip sheet opens; e2e's config sets
+    <code>transition: 1000</code> because its default 500 ms tapped the Beach
+    tag while the sheet was still moving.
+  </li>
+  <li>
+    The test creates the trip with Return from the Name field, not the Create
+    button: tapping Create while the Name field has focus can crash the app
+    (<code>NSInternalInconsistencyException</code>, 2 of 5 early tries).
   </li>
 </ul>

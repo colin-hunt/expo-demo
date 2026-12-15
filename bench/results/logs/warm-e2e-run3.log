@@ -1,0 +1,38 @@
+
+ RUN  e2e v0.26.1 ~/Projects/worktrees/expo-demo/bench-maestro-agent-device/bench/e2e
+      run 01a27b5f-ccdb-7f74-8208-7a49605b16dc · targets: ios
+
+ℹ booting CD3CE34D-A05C-4D6C-81C8-8BAAA2FC5CFA (1 of 1)
+ℹ CD3CE34D-A05C-4D6C-81C8-8BAAA2FC5CFA: boot 0.2s, iOS runner 3.9s, open lol.cloin.expodemo.preview 2.0s
+ ✓ mobile engine for target "ios" prepared 6.16s
+   × |ios| tests/first-packing-list.e2e.ts > first packing list 34.44s
+     → locator matched no nodes within getByLabel("🏖️, Beach")
+ ❯ |ios| tests/first-packing-list.e2e.ts (1 test | 1 failed) 34.44s
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |ios| tests/first-packing-list.e2e.ts > first packing list
+LOCATOR_NOT_FOUND: locator matched no nodes within getByLabel("🏖️, Beach")
+ ❯ tests/first-packing-list.e2e.ts:11:3
+      9|   await expect(screen.getByText("No trips yet")).toBeVisible();
+     10|   await screen.getByRole("button", "New trip").tap();
+     11|   await screen.getByLabel("🏖️, Beach").tap();
+       |   ^
+     12|   await screen
+     13|     .getByPlaceholder("Iceland Weekend")
+ ❯ at lol.cloin.expodemo.preview / New Trip
+ ❯ trace .e2e/results/first-packing-list-first-packing-list-142456f592eb104a/trace.md
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 0 passed (1)
+      Tests  1 failed | 0 passed (1)
+   Start at  16:53:31
+   Duration  35.25s
+     Traces  .e2e/results/ (1 page, trace.md in each test's directory)
+
+     Failed  × |ios| tests/first-packing-list.e2e.ts:11 > first packing list
+               LOCATOR_NOT_FOUND: locator matched no nodes within getByLabel("🏖️, Beach")
+               trace .e2e/results/first-packing-list-first-packing-list-142456f592eb104a/trace.md
+

@@ -1,0 +1,10 @@
+label: Make a first packing list
+start: fresh
+goal: "Make a packing list for my weekend beach trip"
+done_when: >-
+  A trip the person created is open, and it lists things to pack that the app
+  suggested from the trip's tags, not an empty list.
+notes: >-
+  A new install has no trips but comes with sample items and tags, so a trip
+  tagged Beach gets a list at once. Replaces the per-persona goals of the old
+  swarm.

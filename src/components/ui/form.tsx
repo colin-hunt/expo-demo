@@ -18,7 +18,6 @@ import { useWindowDimensions, View, type KeyboardTypeOptions } from 'react-nativ
 import { useTheme } from '@/components/theme-provider';
 import { BOTTOM_TAB_INSET, Fonts, SPACING } from '@/constants/theme';
 import { useCopy } from '@/hooks/use-copy';
-import { fieldLabel } from './field-label';
 import { rowHitArea } from './row-hit-area';
 
 /**
@@ -315,7 +314,7 @@ export function TextField({
         autoFocus={autoFocus}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
-        modifiers={label ? fieldLabel(label) : undefined}
+        accessibilityLabel={label}
       />
       {error ? (
         <Text textStyle={{ fontSize: 12, color: colors.danger }}>{error}</Text>

@@ -119,7 +119,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -141,7 +140,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -163,7 +161,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"

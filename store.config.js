@@ -6,7 +6,8 @@
 // store.config.json beside this file is what `eas metadata:pull --profile
 // production` wrote from the live listing (title, subtitle, description, the
 // age-rating answers, automatic release). Refresh it with the same command;
-// this file layers the per-release and repo-owned parts on top:
+// this file drops the age rating and the screenshots and layers the
+// per-release and repo-owned parts on top:
 //
 //   APP_VERSION    the App Store version to edit. main-deploy-mobile.yml sets it to the
 //                  version it just built. Unset, EAS Metadata edits the latest
@@ -20,8 +21,11 @@
 const path = require('node:path');
 
 const pulled = require(path.join(__dirname, 'store.config.json'));
-const { version: _pulledVersion, ...apple } = pulled.apple;
-const info = apple.info['en-US'];
+// @ref LLP 0001#main-deploy-mobile-workflow — the age rating is answered by hand
+// in App Store Connect, and fastlane owns the screenshots, so a fresh pull of
+// either is never pushed back.
+const { version: _pulledVersion, advisory: _ageRating, ...apple } = pulled.apple;
+const { screenshots: _screenshots, previews: _previews, ...info } = apple.info['en-US'];
 
 module.exports = {
   configVersion: pulled.configVersion,

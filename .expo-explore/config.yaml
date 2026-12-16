@@ -15,7 +15,7 @@ targets:
   duo-closed: { platform: ios, device: iPhone Duo, pose: closed }
   duo-open: { platform: ios, device: iPhone Duo, pose: open }
   ipad: { platform: ios, device: iPad Pro 13-inch (M5) }
-  android: { platform: android, device: pixel_7, bundleId: lol.cloin.expodemo.preview, easProfile: preview-simulator }
+  android: { platform: android, device: pixel_9, bundleId: lol.cloin.expodemo.preview, easProfile: preview-simulator }
 exploration:
   scope: changes
   # Trip and item IDs are random UUIDs (src/db/seeds.ts, src/db/queries/*.ts).

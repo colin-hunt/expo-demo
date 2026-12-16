@@ -293,7 +293,12 @@ function TagRow({
     tag.item_count > 0 ? `${tag.item_count} item${tag.item_count === 1 ? "" : "s"}` : null,
     tag.trip_count > 0 ? `${tag.trip_count} trip${tag.trip_count === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
-  const subtitle = tag.description?.trim() || (usage.length ? usage.join(" · ") : "Unused");
+  // Implications go after the counts so a tag's effect on a trip shows
+  // without opening it. A description still replaces the whole line.
+  const counts = usage.length ? usage.join(" · ") : "Unused";
+  const subtitle =
+    tag.description?.trim() ||
+    (tag.implied_names ? `${counts} · Implies ${tag.implied_names}` : counts);
 
   return (
     <Row

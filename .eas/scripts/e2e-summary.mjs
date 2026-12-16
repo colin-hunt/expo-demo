@@ -22,11 +22,18 @@ function setOutput(name, value) {
 }
 
 async function maestroFlowMs(j) {
-  const report = j?.artifacts?.find((a) => a.filename?.endsWith(".xml"));
+  const reportId = j?.outputs?.test_report_artifact_id;
+  const report = j?.artifacts?.find((a) => a.id === reportId);
   if (!report) return 0;
-  const xml = await (await fetch(report.downloadUrl)).text();
-  const time = xml.match(/<testcase\b[^>]*\btime="([\d.]+)"/);
-  return time ? Number(time[1]) * 1000 : 0;
+  try {
+    const res = await fetch(report.downloadUrl, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return 0;
+    const time = (await res.text()).match(/<testcase\b[^>]*\btime="([\d.]+)"/);
+    return time ? Number(time[1]) * 1000 : 0;
+  } catch (error) {
+    console.error(`JUnit report not read: ${error.message}`);
+    return 0;
+  }
 }
 
 const maestroJob = job("maestro_job");
@@ -41,12 +48,19 @@ for (const [key, title, env] of [
   ["maestro_sim", "2. Maestro YAML on Expo Simulators", "MAESTRO_SIM"],
   ["ad_sim", "3. agent-device `.ad` on Expo Simulators", "AD_SIM"],
 ]) {
+  const j = job(key);
   const status = process.env[`${env}_STATUS`];
   const how = process.env[`${env}_HOW`];
   const session = process.env[`${env}_SESSION`];
-  const evidence = [session && `[session page](${session})`, `[artifact](${runUrl})`].filter(Boolean).join(", ");
+  const missing = process.env[`${env}_MISSING`];
+  let result = verdict[status] ?? "⚠️ did not run";
+  if (status !== "fail" && j?.status === "FAILURE") result += " (job failed)";
+  if (missing && missing !== "none") result += ` (missing:${missing})`;
+  const evidence = [session && session !== "none" && `[session page](${session})`, `[artifact](${runUrl})`]
+    .filter(Boolean)
+    .join(", ");
   setOutput(
     `row_${key}`,
-    `| ${title}${how ? ` (${how})` : ""} | ${verdict[status] ?? "⚠️ did not run"} | ${jobTime(job(key))} | ${seconds(Number(process.env[`${env}_TEST_MS`]))} | ${evidence} |`,
+    `| ${title}${how ? `<br><sub>${how}</sub>` : ""} | ${result} | ${jobTime(j)} | ${seconds(Number(process.env[`${env}_TEST_MS`]))} | ${evidence} |`,
   );
 }

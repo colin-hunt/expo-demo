@@ -6,8 +6,10 @@
 #   e2e-on-simulator.sh ad        the native agent-device .ad script
 #
 # Needs BUILD_ID (an iOS simulator build) and PR. Sets step outputs `status`
-# (pass, fail or blocked), `test_ms`, `how` and `session`, and writes the exit code to
-# out/exit-code. It exits 0 itself, so the results always reach the summary.
+# (pass, fail or blocked), `test_ms`, `how`, `missing` and `session`, and writes the
+# exit code to out/exit-code. It exits 0 itself, so the results always reach the summary.
+# `blocked` means the session host refused the Maestro replay backend before any step
+# ran: a service fault, reported in the PR comment, that does not fail the check.
 set -uo pipefail
 
 MODE="$1"
@@ -33,10 +35,14 @@ case "$MODE" in
 esac
 
 report() {
+  local session missing=''
+  for f in final.png recording.mp4 app.log test.log; do [ -s "out/$f" ] || missing="$missing $f"; done
+  session="$(sed -n 2p out/session.txt 2>/dev/null)"
   set-output status "$1"
   set-output test_ms "$2"
   set-output how "$3"
-  set-output session "$(sed -n 2p out/session.txt 2>/dev/null)"
+  set-output missing "${missing:-none}"
+  set-output session "${session:-none}"
   echo "$4" > out/exit-code
 }
 
@@ -50,17 +56,20 @@ stop_session() {
 }
 trap stop_session EXIT
 
-npm install --global --silent "agent-device@$AGENT_DEVICE_VERSION"
-agent-device plugins add @agent-device/replay
-[ "$MODE" = maestro ] && agent-device plugins add @agent-device/maestro
-
-if ! bash .eas/scripts/start-simulator.sh "PR #$PR e2e: $LABEL" e2e 25; then
-  report fail 0 "simulator did not start" 1
+setup_failed() {
+  report fail 0 "$1" 1
   exit 0
+}
+
+npm install --global --silent "agent-device@$AGENT_DEVICE_VERSION" || setup_failed "agent-device did not install"
+agent-device plugins add @agent-device/replay || setup_failed "replay plugin did not install"
+if [ "$MODE" = maestro ]; then
+  agent-device plugins add @agent-device/maestro || setup_failed "Maestro plugin did not install"
 fi
 
-AD open "$APP_ID"
-AD record start recording.mp4 --hide-touches
+bash .eas/scripts/start-simulator.sh "PR #$PR e2e: $LABEL" e2e 25 || setup_failed "simulator did not start"
+AD open "$APP_ID" || setup_failed "app did not open"
+AD record start recording.mp4 --hide-touches || echo "Warning: screen recording did not start" >&2
 
 ms() { date +%s%3N; }
 START=$(ms)
@@ -73,11 +82,12 @@ else
 fi
 CODE=$?
 
-if [ "$CODE" != 0 ] && grep -q "$MISSING_PLUGIN" out/test.log; then
+if [ "$CODE" != 0 ] && grep -q "Error (INVALID_ARGS): Replay backend .* $MISSING_PLUGIN" out/test.log; then
   if [ "$MODE" = ad ]; then
-    HOW="agent-device, one command per line (the session host refused replay)"
+    HOW="one agent-device command per line: the session host refused replay"
+    mv out/test.log out/replay-refused.log
     START=$(ms)
-    EAS simulator:exec bash .eas/scripts/run-ad-lines.sh "$FLOW" --session "$SESSION" > out/test.log 2>&1
+    EAS simulator:exec node .eas/scripts/run-ad-lines.mjs "$FLOW" 420000 --session "$SESSION" > out/test.log 2>&1
     CODE=$?
   else
     HOW="blocked: the Expo Simulators host has no @agent-device/maestro plugin"

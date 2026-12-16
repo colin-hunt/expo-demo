@@ -50,7 +50,7 @@ trips.forEach((trip, i) => {
     { tap: "New trip", role: "button" },
     { settle: true },
     { tap: trip.tag },
-    { tap: "Iceland Weekend", field: true },
+    { tap: "Iceland Weekend", field: "text-field" },
     { type: trip.name },
     { enter: true },
     { see: trip.name },
@@ -65,7 +65,7 @@ trips.forEach((trip, i) => {
     ...trip.pack.map((p) => ({ tap: unpackedRow(p) })),
     { see: `2 of ${left} packed` },
     { tap: "Unpacked", role: "button" },
-    { notSee: packedRow(trip.pack[0]) },
+    ...trip.pack.map((p) => ({ notSee: packedRow(p) })),
     { see: unpackedRow(stillUnpacked) },
     { tap: "All", role: "button" },
     { see: packedRow(trip.pack[0]) },
@@ -79,10 +79,10 @@ for (const item of catalogueItems) {
   steps.push(
     { tap: "Items", role: "button" },
     { tap: "New item" },
-    { tap: "Toothbrush", field: true },
+    { tap: "Toothbrush", field: "text-field" },
     { type: item },
     { tap: "Save", role: "button" },
-    { tap: "Search items, tags, and notes", field: true },
+    { tap: "Search items, tags, and notes", field: "search" },
     { type: item.toLowerCase() },
     { see: `${item}, Untagged, Forward` },
     { tap: `${item}, Untagged, Forward` },
@@ -128,7 +128,8 @@ function ad(step) {
   if (step.launch) return `open ${adQuote(step.launch)}`;
   if (step.see) return `wait ${adSelector(step)} ${WAIT_MS}`;
   if (step.notSee) return `wait absent ${adSelector(step)} ${WAIT_MS}`;
-  if (step.tap && step.field) return `wait stable 300 ${WAIT_MS}\npress ${adSelector(step)}`;
+  if (step.tap && step.field)
+    return `wait ${adQuote(`role="${step.field}"`)} ${WAIT_MS}\nwait stable 300 ${WAIT_MS}\npress ${adSelector(step)}`;
   if (step.tap) return `wait ${adSelector(step)} ${WAIT_MS}\npress ${adSelector(step)}`;
   if (step.type) return `type ${adQuote(step.type)}`;
   if (step.enter) return "keyboard enter";

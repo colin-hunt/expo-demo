@@ -80,6 +80,7 @@ jobs:
       test_ms: ${{ steps.e2e.outputs.test_ms }}
       how: ${{ steps.e2e.outputs.how }}
       session: ${{ steps.e2e.outputs.session }}
+      missing: ${{ steps.e2e.outputs.missing }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -96,6 +97,7 @@ jobs:
             out/test.log
             out/app.log
             out/session.txt
+            out/replay-refused.log
       - name: Fail the job if the test failed
         run: exit "$(cat out/exit-code 2>/dev/null || echo 1)"
 
@@ -114,6 +116,7 @@ jobs:
       test_ms: ${{ steps.e2e.outputs.test_ms }}
       how: ${{ steps.e2e.outputs.how }}
       session: ${{ steps.e2e.outputs.session }}
+      missing: ${{ steps.e2e.outputs.missing }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
@@ -130,6 +133,7 @@ jobs:
             out/test.log
             out/app.log
             out/session.txt
+            out/replay-refused.log
       - name: Fail the job if the test failed
         run: exit "$(cat out/exit-code 2>/dev/null || echo 1)"
 
@@ -146,10 +150,12 @@ jobs:
       MAESTRO_SIM_TEST_MS: ${{ after.maestro_sim.outputs.test_ms }}
       MAESTRO_SIM_HOW: ${{ after.maestro_sim.outputs.how }}
       MAESTRO_SIM_SESSION: ${{ after.maestro_sim.outputs.session }}
+      MAESTRO_SIM_MISSING: ${{ after.maestro_sim.outputs.missing }}
       AD_SIM_STATUS: ${{ after.ad_sim.outputs.status }}
       AD_SIM_TEST_MS: ${{ after.ad_sim.outputs.test_ms }}
       AD_SIM_HOW: ${{ after.ad_sim.outputs.how }}
       AD_SIM_SESSION: ${{ after.ad_sim.outputs.session }}
+      AD_SIM_MISSING: ${{ after.ad_sim.outputs.missing }}
     outputs:
       row_maestro_job: ${{ steps.summary.outputs.row_maestro_job }}
       row_maestro_sim: ${{ steps.summary.outputs.row_maestro_sim }}
@@ -167,7 +173,7 @@ jobs:
     if: ${{ always() }}
     params:
       payload: |
-        ### 🧪 E2E three ways: one packing journey (148 steps)
+        ### 🧪 E2E three ways: one packing journey (151 steps)
 
         | Path | Result | Job time | Test steps | Evidence |
         | --- | --- | --- | --- | --- |
@@ -175,4 +181,4 @@ jobs:
         ${{ after.summary.outputs.row_maestro_sim || '| 2. Maestro YAML on Expo Simulators | ⚠️ no summary | – | – | – |' }}
         ${{ after.summary.outputs.row_ad_sim || '| 3. agent-device `.ad` on Expo Simulators | ⚠️ no summary | – | – | – |' }}
 
-        Job time: job created → job done (queue, simulator start, test, upload). Test steps: the flow alone (path 1 from the Maestro JUnit report). [Workflow run](${{ workflow.url }})
+        Job time: job created → job done (queue, simulator start, test, upload). Test steps: the flow alone (path 1 from the Maestro JUnit report). ⚠️ blocked: an Expo Simulators service fault stopped that path before its first step; it does not fail the check. [Workflow run](${{ workflow.url }})

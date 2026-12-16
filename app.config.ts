@@ -1,5 +1,7 @@
 import { ConfigContext, ExpoConfig } from 'expo/config';
 
+import BRANDS from './brands.json';
+
 type VariantOverrides = {
   idSuffix?: string;
   nameSuffix?: string;
@@ -30,7 +32,68 @@ const VARIANTS: Record<string, VariantOverrides> = {
 
 const variant = VARIANTS[process.env.APP_VARIANT ?? ''] ?? VARIANTS.development;
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+type BrandOverrides = Partial<(typeof BRANDS)['epignosis']>;
+
+const brandId = process.env.BRAND || 'baggins';
+if (!(brandId in BRANDS)) {
+  throw new Error(`Unknown BRAND "${brandId}". Brands: ${Object.keys(BRANDS).join(', ')}`);
+}
+const brand: BrandOverrides = BRANDS[brandId as keyof typeof BRANDS];
+
+// app.json is Baggins, and Baggins has no entry of its own in brands.json: with
+// BRAND unset the config is exactly what it was before brands existed.
+function withBrand(config: ConfigContext['config']): ConfigContext['config'] {
+  if (!brand.projectId) return config;
+  const rename = (text: string) => text.replace(/Baggins/g, brand.name!);
+
+  return {
+    ...config,
+    name: brand.name,
+    slug: brand.slug,
+    owner: brand.owner,
+    scheme: brand.scheme,
+    icon: brand.icon,
+    ios: { ...config.ios, bundleIdentifier: brand.bundleIdentifier, icon: brand.icon },
+    android: {
+      ...config.android,
+      package: brand.bundleIdentifier,
+      adaptiveIcon: {
+        ...config.android!.adaptiveIcon,
+        foregroundImage: brand.androidForegroundImage,
+        backgroundColor: brand.color,
+        backgroundImage: undefined,
+      },
+    },
+    plugins: (config.plugins ?? []).map((plugin) => {
+      if (!Array.isArray(plugin)) return plugin;
+      const [name, options] = plugin;
+      if (name === 'expo-splash-screen') {
+        return [name, { ...options, backgroundColor: brand.color, image: brand.splashImage }];
+      }
+      if (name === 'expo-image-picker') {
+        return [
+          name,
+          {
+            ...options,
+            photosPermission: rename(options.photosPermission),
+            cameraPermission: rename(options.cameraPermission),
+          },
+        ];
+      }
+      return plugin;
+    }),
+    updates: { ...config.updates, url: `https://u.expo.dev/${brand.projectId}` },
+    extra: {
+      ...config.extra,
+      eas: { ...config.extra?.eas, projectId: brand.projectId },
+      brand: { id: brandId, name: brand.name, accent: brand.accent },
+    },
+  };
+}
+
+export default ({ config }: ConfigContext): ExpoConfig => withVariant(withBrand(config));
+
+const withVariant = (config: ConfigContext['config']): ExpoConfig => ({
   ...config,
   slug: config.slug!,
   name: config.name! + (variant.nameSuffix ?? ''),
@@ -43,14 +106,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     ...config.ios,
     bundleIdentifier: config.ios!.bundleIdentifier + (variant.idSuffix ?? ''),
-    icon: variant.iosIcon ?? config.ios!.icon,
+    icon: brand.icon ?? variant.iosIcon ?? config.ios!.icon,
   },
   android: {
     ...config.android,
     package: config.android!.package + (variant.idSuffix ?? ''),
     adaptiveIcon: {
       ...config.android!.adaptiveIcon,
-      ...(variant.adaptiveIconBackgroundColor && {
+      ...(!brand.color && variant.adaptiveIconBackgroundColor && {
         backgroundColor: variant.adaptiveIconBackgroundColor,
         backgroundImage: undefined,
       }),

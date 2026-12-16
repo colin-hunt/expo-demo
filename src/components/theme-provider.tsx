@@ -6,7 +6,8 @@ import {
 import { Observe } from "expo-observe";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Appearance, Platform, useColorScheme } from "react-native";
-import { THEME, SPACING, RADIUS, type ThemeColors } from "@/constants/theme";
+import { PALETTES } from "@/constants/brand";
+import { SPACING, RADIUS, type ThemeColors } from "@/constants/theme";
 import { getSetting, setSetting } from "@/db/queries/settings";
 
 export type ThemeMode = "system" | "light" | "dark";
@@ -62,7 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const scheme: "light" | "dark" =
     mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
-  const colors = THEME[scheme];
+  const colors = PALETTES[scheme];
 
   // The only global attributes the app sets, so they live here. Each call
   // replaces the whole set rather than merging into it.

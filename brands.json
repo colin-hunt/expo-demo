@@ -1,0 +1,16 @@
+{
+  "baggins": {},
+  "epignosis": {
+    "name": "Epignosis",
+    "owner": "cloin",
+    "slug": "expo-demo-white-label",
+    "projectId": "dd0d07c2-2a9d-4161-b182-ff574322ae78",
+    "bundleIdentifier": "lol.cloin.epignosis",
+    "scheme": "epignosis",
+    "icon": "./assets/brands/epignosis/icon.png",
+    "androidForegroundImage": "./assets/brands/epignosis/android-icon-foreground.png",
+    "splashImage": "./assets/brands/epignosis/splash-icon.png",
+    "color": "#4338ca",
+    "accent": { "light": "#4338ca", "dark": "#a5b4fc" }
+  }
+}

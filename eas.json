@@ -33,6 +33,10 @@
       },
       "uploadSourceMaps": true
     },
+    "white-label-simulator": {
+      "extends": "preview-simulator",
+      "channel": "white-label"
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",

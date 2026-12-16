@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
+import { ReleaseNote } from "@/components/release-note";
 import { useTheme } from "@/components/theme-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HeaderActions } from "@/components/ui/header-button";
@@ -81,6 +82,7 @@ export default function TripsIndex() {
         data={entries}
         estimatedItemSize={ROW_HEIGHT}
         keyExtractor={(entry) => entry.key}
+        ListHeaderComponent={<ReleaseNote />}
         renderItem={({ item }) =>
           item.kind === "header" ? (
             <SectionHeader title={item.title} detail={item.detail} />

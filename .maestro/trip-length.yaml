@@ -7,6 +7,7 @@ name: Trip length on the Trips list
 - launchApp:
     clearState: true
 - tapOn: "New trip"
+- tapOn: "Iceland Weekend"
 - inputText: "Long Weekend"
 - tapOn:
     text: "0"

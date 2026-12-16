@@ -8,6 +8,7 @@ name: Beach trip suggests items
 - assertVisible: "No trips yet"
 - tapOn: "New trip"
 - tapOn: "🏖️, Beach"
+- tapOn: "Iceland Weekend"
 - inputText: "Beach Weekend"
 - pressKey: Enter
 - assertVisible: "Beach Weekend"

@@ -202,7 +202,7 @@ export type TagWithUsage = Tag & {
  * Every tag, with how many items and trips carry it and the names of the
  * tags it implies.
  *
- * One query with two correlated subselects rather than a `tagUsageStats` call
+ * One query with three correlated subselects rather than a `tagUsageStats` call
  * per row: the tags list draws these counts on every row, and N+1 round trips
  * to SQLite is what would make scrolling it stutter.
  */

@@ -2,7 +2,8 @@
 appId: lol.cloin.expodemo.preview
 name: Packing journey
 ---
-- launchApp
+- launchApp:
+    clearState: true
 - assertVisible: "No trips yet"
 - tapOn: "New trip"
 - waitForAnimationToEnd

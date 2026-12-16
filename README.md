@@ -133,6 +133,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
 | `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs every persona in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job (`type: agent`), and shows each persona's outcome, finding and session in the **Personas** doc |
+| `release-brand.yml` | Manual dispatch, per brand (`scripts/release-brands.sh`) | Reuses or builds that brand's iOS simulator app, publishes an update on `white-label`, and screenshots the update on a cloud simulator. See [White-label brands](#white-label-brands) |
 | `issue-to-pr.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
@@ -267,6 +268,31 @@ links to the page, the session's recording on expo.dev, and the run. A manual ru
 (`-F pr=<n>`) posts no comment. Only the repository owner can start a run
 from a comment, and the page is public. It uses the same
 `production` variables as the issue agents.
+
+## White-label brands
+
+One app config builds several branded apps. `BRAND` picks the brand from
+[`brands.json`](./brands.json); unset, it is Baggins, exactly as `app.json`
+says. Each brand is its own EAS project, with its own name, bundle ID, scheme,
+icon, splash colour and in-app accent colour. See
+[LLP 0004](./llp/0004-white-label.explainer.md).
+
+| Brand | EAS project | Bundle ID | Scheme |
+| --- | --- | --- | --- |
+| `baggins` (default) | [@cloin/expo-demo](https://expo.dev/accounts/cloin/projects/expo-demo) | `lol.cloin.expodemo` | `expodemo` |
+| `epignosis` | [@cloin/expo-demo-white-label](https://expo.dev/accounts/cloin/projects/expo-demo-white-label) | `lol.cloin.epignosis` | `epignosis` |
+
+Variant suffixes (`.preview`, `.dev`) still apply on top of a brand.
+
+```bash
+scripts/release-brands.sh              # every brand
+scripts/release-brands.sh epignosis    # one brand
+BRAND=epignosis npx expo config        # see a brand's config
+```
+
+To add a brand: create its EAS project, add an entry to `brands.json` and to
+the `brand` options in `release-brand.yml`, and set `BRAND=<brand>` and
+`APP_VARIANT` as project environment variables in each of its EAS environments.
 
 ## Data
 

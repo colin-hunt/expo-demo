@@ -1,0 +1,135 @@
+name: release-brand
+# Releases one white-label brand: a fingerprint-matched iOS simulator build
+# (reused when one exists) and an EAS Update, then a cloud simulator screenshot
+# that shows the update arrived. Started by hand only, once per brand:
+# scripts/release-brands.sh [brand...]. Each brand is its own EAS project, and
+# the run belongs to the project that BRAND picks in app.config.ts.
+# @ref LLP 0004#the-release-workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      brand:
+        type: choice
+        options: [baggins, epignosis]
+        required: true
+      note:
+        description: Text the update shows on the home screen.
+        type: string
+        default: Released by release-brand
+
+jobs:
+  check_brand:
+    name: Check the brand matches this project
+    type: custom
+    environment: preview
+    env:
+      WANT: ${{ inputs.brand }}
+    steps:
+      - name: Compare
+        run: |
+          # BRAND comes from this project's EAS environment variables. Baggins sets none.
+          HAVE="${BRAND:-baggins}"
+          echo "Project brand: $HAVE. Requested brand: $WANT."
+          [ "$HAVE" = "$WANT" ] || { echo "Start this run with BRAND=$WANT so it goes to $WANT's project." >&2; exit 1; }
+
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    needs: [check_brand]
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find build (iOS simulator)
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: white-label-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build:
+    name: Build (iOS simulator)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: white-label-simulator
+      message: '${{ inputs.brand }}: ${{ inputs.note }}'
+
+  # After the build: expo-updates rejects an update older than the build's own bundle.
+  update:
+    name: Update (white-label channel)
+    type: update
+    after: [get_build, build]
+    if: ${{ after.get_build.outputs.build_id || after.build.status == 'success' }}
+    environment: preview
+    env:
+      APP_VARIANT: preview
+      EXPO_PUBLIC_RELEASE_NOTE: ${{ inputs.note }}
+    params:
+      platform: ios
+      channel: white-label
+      message: '${{ inputs.brand }}: ${{ inputs.note }}'
+
+  proof:
+    name: Screenshot the update on a cloud simulator
+    type: custom
+    after: [get_build, build, update]
+    if: ${{ after.update.status == 'success' }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      BRAND_NAME: ${{ inputs.brand }}
+      UPDATES_JSON: ${{ after.update.outputs.updates_json }}
+      BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
+      BUNDLE_ID: ${{ after.get_build.outputs.app_identifier || after.build.outputs.app_identifier }}
+    outputs:
+      session_url: ${{ steps.session.outputs.session_url }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+
+      - name: Start the simulator session
+        id: session
+        run: |
+          bash .eas/scripts/start-simulator.sh "$BRAND_NAME release proof" white-label 15
+          set-output session_url "$(sed -n 2p out/session.txt)"
+
+      - name: Relaunch until the update shows
+        run: |
+          UPDATE_ID="$(node -p 'JSON.parse(process.env.UPDATES_JSON).find((u) => u.platform === "ios").id')"
+          echo "Waiting for update $UPDATE_ID on screen."
+          AD='npx --yes eas-cli@latest simulator:exec npx agent-device@latest'
+          # The first launch downloads the update; it runs from the next launch.
+          for i in 1 2 3 4 5 6; do
+            sleep 15
+            $AD open "$BUNDLE_ID" --relaunch --no-snapshot --platform ios
+            sleep 5
+            $AD snapshot --platform ios > "out/snapshot-$i.txt" || true
+            if grep -qF -- "update $UPDATE_ID" "out/snapshot-$i.txt"; then
+              echo "Update $UPDATE_ID is on screen after $i relaunch(es)."
+              $AD screenshot out/update-arrived.png --platform ios
+              exit 0
+            fi
+          done
+          $AD screenshot out/update-missing.png --platform ios || true
+          echo "The update's note never appeared." >&2
+          exit 1
+
+      - name: Stop the simulator session
+        if: ${{ always() }}
+        run: npx --yes eas-cli@latest simulator:stop --non-interactive || true
+
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: proof
+          path: out/**/*
+          ignore_error: true

@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/components/theme-provider';
 import { Text } from '@/components/ui/text';
+import { APP_NAME } from '@/constants/brand';
 
 /**
  * The web tab bar. `NativeTabs` has no web renderer, so the same four tabs are
@@ -79,7 +80,7 @@ function WebTabList(props: TabListProps) {
         },
       ]}>
       <Text variant="label" style={styles.brand}>
-        Baggins
+        {APP_NAME}
       </Text>
       {props.children}
       <DemosLink />

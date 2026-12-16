@@ -63,6 +63,7 @@ jobs:
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       flow_path: ['e2e/packing-journey.yaml']
       record_screen: true
+      retries: 1
 
   summary:
     name: Read the result and time

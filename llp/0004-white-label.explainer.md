@@ -28,7 +28,8 @@ A small, real version of a white-label setup: one repository and one `app.config
 
 - `release-brand.yml` runs by hand only. The customer's release process (all brands at once, or one at a time after approvals) is not known yet (Colin, 2026-12-16) [confirmed]. `scripts/release-brands.sh` starts one run per brand.
 - Builds use the `white-label-simulator` profile, on the `white-label` channel, so a release does not replace the update that `main-simulator-preview.yml` keeps on `preview`. [observed]
-- The update bakes `EXPO_PUBLIC_RELEASE_NOTE` into its bundle. The home screen shows it, the build's own bundle does not, so the proof job can see on screen that the update arrived. [observed]
+- The update job waits for the build. The first run published them in parallel, the build's own bundle came out newer than the update, and the app said "The server sent an update, but the selection policy rejected it" (2026-12-16). [observed]
+- The update bakes `EXPO_PUBLIC_RELEASE_NOTE` into its bundle. The home screen shows that note with the running update ID; the build's own bundle has no note. The proof job waits for the exact update ID, so an older update or a note that matches other text cannot pass it. [observed]
 
 ## GitHub triggers and two projects
 

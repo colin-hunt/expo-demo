@@ -1,7 +1,6 @@
 {
   "name": "baggins",
   "version": "1.0.0",
-  "description": "A tag-driven packing list app for iOS, Android, and web.",
   "license": "MIT",
   "author": "Colin Hunt",
   "homepage": "https://github.com/colin-hunt/expo-demo#readme",

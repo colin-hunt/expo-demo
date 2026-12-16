@@ -248,6 +248,284 @@ const loadText = modes
   .join(". ");
 const passAll = data.results.filter((r) => r.pass).length;
 
+// Fixed cost vs step rate. Model: total = fixed + steps × perStep.
+const FIT_PAIRS = [
+  ["maestro", "agent-device-maestro"],
+  ["maestro", "agent-device-replay"],
+  ["e2e", "agent-device-maestro"],
+  ["e2e", "agent-device-replay"],
+];
+const coldStats = ST.cold && Object.fromEntries(ST.cold.map((s) => [s.n, s]));
+
+// First estimate, from the cold medians above: fixed = a + b + c + e, and
+// the steps of the short test (d) repeat k times in a test k times as long,
+// so perStep here is per short test.
+function firstEstimate(n, moveRunnerWait) {
+  const p = coldStats[n].ph;
+  let fixed = p.a.med + p.b.med + p.c.med + p.e.med;
+  let d = p.d.med;
+  if (moveRunnerWait && coldStats[n].runnerReady != null) {
+    const wait = coldStats[n].runnerReady - p.c.med;
+    fixed += wait;
+    d -= wait;
+  }
+  return { fixed, perStep: d };
+}
+
+// Where the line of x (fixed + perStep × length) meets the line of y.
+//   overtakes: x starts behind and is faster per step, so it finishes first after n.
+//   never: x starts behind and is not faster per step.
+//   ahead: x starts ahead and is not slower per step.
+//   loses: x starts ahead, is slower per step, and y finishes first after n.
+function crossing(x, y) {
+  const dFixed = x.fixed - y.fixed;
+  const dStep = y.perStep - x.perStep;
+  if (dFixed > 0)
+    return dStep > 0
+      ? { kind: "overtakes", n: dFixed / dStep }
+      : { kind: "never", n: null };
+  return dStep < 0
+    ? { kind: "loses", n: dFixed / dStep }
+    : { kind: "ahead", n: null };
+}
+
+const two = fs.existsSync(path.join(outDir, "results-two-lengths.json"))
+  ? JSON.parse(
+      fs.readFileSync(path.join(outDir, "results-two-lengths.json"), "utf8"),
+    )
+  : null;
+const [SHORT, LONG] = two ? Object.keys(two.flows) : [];
+const twoTimed = two
+  ? two.results.filter((r) => r.mode === "cold" && !r.warmup && !r.video)
+  : [];
+const ROUNDS = [...new Set(twoTimed.map((r) => r.round))];
+
+function rng(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+const quantile = (xs, q) => {
+  const v = [...xs].sort((a, b) => a - b);
+  return v[Math.min(v.length - 1, Math.floor(q * v.length))];
+};
+
+// d with agent-device's background runner wait (ready - c) taken out.
+const dLessWait = (r) => {
+  const ready = r.timelineNotes?.runnerReadyAfterLaunch;
+  return ready == null
+    ? r.phases.d
+    : r.phases.d - Math.max(0, ready - r.phases.c);
+};
+
+function fitFrom(runs, n, dOf = (r) => r.phases.d) {
+  const ok = runs.filter((r) => r.runner === n && r.pass && r.phases);
+  const S = ok.filter((r) => r.flow === SHORT);
+  const L = ok.filter((r) => r.flow === LONG);
+  const nS = two.flows[SHORT];
+  const nL = two.flows[LONG];
+  const dS = median(S.map(dOf));
+  const dL = median(L.map(dOf));
+  const perStep = (dL - dS) / (nL - nS);
+  const totalS = median(S.map((r) => r.testSeconds));
+  const totalL = median(L.map((r) => r.testSeconds));
+  return {
+    dS,
+    dL,
+    totalS,
+    totalL,
+    perStep,
+    fixed: totalS - perStep * nS,
+    fixedFromLong: totalL - perStep * nL,
+    runsS: S.length,
+    runsL: L.length,
+  };
+}
+
+// Bootstrap by whole rounds: each resample draws rounds with replacement and
+// keeps every runner's runs of both lengths from those rounds, so the runners
+// and the two lengths stay paired as they ran.
+const BOOT = (() => {
+  if (!two) return [];
+  const rand = rng(153);
+  return Array.from({ length: 2000 }, () => {
+    const runs = ROUNDS.flatMap(() => {
+      const rd = ROUNDS[Math.floor(rand() * ROUNDS.length)];
+      return twoTimed.filter((r) => r.round === rd);
+    });
+    return Object.fromEntries(
+      ORDER.map((n) => [
+        n,
+        { plain: fitFrom(runs, n), lessWait: fitFrom(runs, n, dLessWait) },
+      ]),
+    );
+  });
+})();
+
+const FIT =
+  two &&
+  Object.fromEntries(
+    ORDER.map((n) => {
+      const runs = twoTimed.filter((r) => r.runner === n);
+      const ok = runs.filter((r) => r.pass && r.phases);
+      const ready = (flow) =>
+        median(
+          ok
+            .filter((r) => r.flow === flow)
+            .map((r) => r.timelineNotes?.runnerReadyAfterLaunch)
+            .filter((x) => x != null),
+        );
+      return [
+        n,
+        {
+          ...fitFrom(twoTimed, n),
+          lessWait: fitFrom(twoTimed, n, dLessWait),
+          allS: runs.filter((r) => r.flow === SHORT).length,
+          allL: runs.filter((r) => r.flow === LONG).length,
+          readyS: ready(SHORT),
+          readyL: ready(LONG),
+        },
+      ];
+    }),
+  );
+
+// Crossing in steps, with how often each outcome came up in the bootstrap and
+// a 90% range of n over the resamples that gave the same outcome.
+function measuredCrossing(x, y, which = "plain") {
+  const get = (f) => (which === "plain" ? f : f.lessWait);
+  const point = crossing(get(FIT[x]), get(FIT[y]));
+  const boots = BOOT.map((b) => crossing(b[x][which], b[y][which]));
+  const same = boots.filter((b) => b.kind === point.kind);
+  const ns = same.map((b) => b.n).filter((v) => v != null);
+  return {
+    ...point,
+    share: same.length / boots.length,
+    lo: ns.length ? quantile(ns, 0.05) : null,
+    hi: ns.length ? quantile(ns, 0.95) : null,
+  };
+}
+
+const OUTCOME = {
+  overtakes: (m, nS) =>
+    `<b>after ${Math.round(m.n)} steps</b> (${f1(m.n / nS)}×)<small>90% of those resamples: ${Math.round(m.lo)}–${Math.round(m.hi)} steps</small>`,
+  never: () => "<b>none</b>",
+  ahead: () => "<b>ahead at every length</b>",
+  loses: (m, nS) =>
+    `<b>ahead until ${Math.round(m.n)} steps</b> (${f1(m.n / nS)}×)`,
+};
+const outcomeCell = (m, nS) =>
+  `${OUTCOME[m.kind](m, nS)}<small>same outcome in ${Math.round(m.share * 100)}% of resamples</small>`;
+
+function fitSection() {
+  if (!coldStats || !two) return "";
+  const nS = two.flows[SHORT];
+  const nL = two.flows[LONG];
+  const kText = (c) =>
+    c.kind === "overtakes"
+      ? `${f1(c.n)}×`
+      : c.kind === "never"
+        ? "none"
+        : c.kind;
+  const firstRows = FIT_PAIRS.map(([x, y]) => {
+    const raw = crossing(firstEstimate(x, false), firstEstimate(y, false));
+    const moved = crossing(firstEstimate(x, true), firstEstimate(y, true));
+    return `<tr><td><i style="background:${COLORS[x]}"></i>${esc(data.runners[x])} vs ${esc(data.runners[y])}</td><td>${kText(raw)}</td><td>${kText(moved)}</td><td>${outcomeCell(measuredCrossing(x, y), nS)}</td><td>${outcomeCell(measuredCrossing(x, y, "lessWait"), nS)}</td></tr>`;
+  }).join("");
+
+  const range = (vals, f) =>
+    `${f(quantile(vals, 0.05))}–${f(quantile(vals, 0.95))}`;
+  const fitRows = ORDER.map((n) => {
+    const F = FIT[n];
+    const per = BOOT.map((b) => b[n].plain.perStep);
+    const fx = BOOT.map((b) => b[n].plain.fixed);
+    const perW = BOOT.map((b) => b[n].lessWait.perStep);
+    const waitCol =
+      F.readyS == null ? "–" : `${f1(F.readyS)} / ${f1(F.readyL)}`;
+    const lessWaitCol =
+      F.readyS == null
+        ? "same"
+        : `<b>${f2(F.lessWait.perStep)}</b><small>${range(perW, f2)}; fixed ${f1(F.lessWait.fixed)}</small>`;
+    return `<tr><td><i style="background:${COLORS[n]}"></i>${esc(data.runners[n])}</td><td>${f2(F.dS)}</td><td>${f2(F.dL)}</td><td><b>${f2(F.perStep)}</b><small>${range(per, f2)}</small></td><td>${f1(F.totalS)}</td><td>${f1(F.totalL)}</td><td><b>${f1(F.fixed)}</b><small>${range(fx, f1)}; from long ${f1(F.fixedFromLong)}</small></td><td>${waitCol}</td><td>${lessWaitCol}</td><td>${F.runsS}/${F.allS}, ${F.runsL}/${F.allL}</td></tr>`;
+  }).join("");
+
+  const verdicts = FIT_PAIRS.map(([x, y]) => [x, y, measuredCrossing(x, y)]);
+  const lessWaitVerdicts = FIT_PAIRS.map(([x, y]) =>
+    measuredCrossing(x, y, "lessWait"),
+  );
+  const allNever =
+    verdicts.every(([, , m]) => m.kind === "never") &&
+    lessWaitVerdicts.every((m) => m.kind === "never");
+  const answer = allNever
+    ? `No crossover for this kind of test. Measured at ${nS} and ${nL} steps, agent-device is faster per step than Maestro and e2e as well as cheaper to start, so the fitted lines do not cross at any length.`
+    : `Partly. ${verdicts
+        .map(([x, y, m]) =>
+          m.kind === "overtakes"
+            ? `${esc(data.runners[x])} overtakes ${esc(data.runners[y])} after about ${Math.round(m.n)} steps (${f1(m.n / nS)}× this test)`
+            : `${esc(data.runners[x])} does not overtake ${esc(data.runners[y])}`,
+        )
+        .join("; ")}.`;
+
+  const lines = Object.fromEntries(
+    ORDER.map((n) => [n, { fixed: FIT[n].fixed, perStep: FIT[n].perStep }]),
+  );
+  const pts = Object.fromEntries(
+    ORDER.map((n) => [
+      n,
+      twoTimed
+        .filter((r) => r.runner === n && r.pass)
+        .map((r) => [two.flows[r.flow], r.testSeconds]),
+    ]),
+  );
+
+  const runRows = twoTimed
+    .map(
+      (r) =>
+        `<tr><td>${r.round}</td><td>${r.flow === SHORT ? `short (${nS})` : `long (${nL})`}</td><td>${esc(data.runners[r.runner])}</td><td>${r.pass ? "pass" : '<b class="bad">fail</b>'}</td><td>${f1(r.testSeconds)}</td>${PHASES.map(([k]) => `<td>${r.phases ? f2(r.phases[k]) : "–"}</td>`).join("")}<td>${r.timelineNotes?.runnerReadyAfterLaunch ?? "–"}</td><td>${r.loadAvg1m}</td><td>${esc(r.failure ?? r.timelineError ?? "")}</td></tr>`,
+    )
+    .join("");
+  const loads = two.results.map((r) => r.loadAvg1m);
+  const passes = twoTimed.filter((r) => r.pass).length;
+  const failed = twoTimed.filter((r) => !r.pass);
+  const failText = failed.length
+    ? ` The failures: ${failed
+        .map(
+          (r) =>
+            `${esc(data.runners[r.runner])}, ${r.flow === SHORT ? "short" : "long"} flow, round ${r.round}`,
+        )
+        .join("; ")}. ${
+        // Read from the logs: line 21 is the Air Travel tag press.
+        failed.every(
+          (r) =>
+            r.runner === "agent-device-replay" &&
+            /four-packing-lists\.ad:21\)/.test(r.failure ?? ""),
+        )
+          ? "agent-device stopped at the Air Travel tag because another element covered it at that moment and it refuses to tap a covered element; Maestro and e2e tap without that check. "
+          : ""
+      }The fit uses the passing runs only.`
+    : "";
+
+  return `<section class="band" id="fit"><div class="in">
+<h2>Fixed cost vs step rate</h2>
+<p class="lead answer"><b>${answer}</b></p>
+<p class="lead">The question: Maestro and e2e pay their start-up once and look faster per step, so does a long enough test make them faster than agent-device? Model: a run takes <i>fixed + steps × per-step cost</i>. Cold mode only.</p>
+<svg class="chart fitchart" role="img" aria-label="Total run time against number of steps for each runner: measured runs at ${nS} and ${nL} steps, and the fitted line through them"></svg>
+<p class="small">Dots: every passing timed cold run of the two tests, run in the same rounds (${nS} and ${nL} steps). Lines: <i>fixed + steps × per-step cost</i> from the fit below, drawn out to ${nL * 4} steps. Beyond ${nL} steps the lines are a projection, valid for tests made of the same kind of steps.</p>
+<h3>First estimate: subtracting medians</h3>
+<p>From the cold medians below, take a+b+c+e as the fixed cost and d as the step cost, and make the test k times as long. Subtracting medians this way puts the break-even at the k in the first column. But agent-device's XCTest runner starts in the background: it is ready ${f1(coldStats["agent-device-maestro"].runnerReady)} s (YAML) and ${f1(coldStats["agent-device-replay"].runnerReady)} s (.ad) after the launch starts, and the first tap waits for it. So in the short test about ${f1(coldStats["agent-device-maestro"].runnerReady - coldStats["agent-device-maestro"].ph.c.med)} s (YAML) and ${f1(coldStats["agent-device-replay"].runnerReady - coldStats["agent-device-replay"].ph.c.med)} s (.ad) of agent-device's runner start is counted in the steps (d), and k multiplies it too. Moving that wait from d to the fixed cost gives the second column. Both are guesses from one test length; the last two columns are measured.</p>
+<h3>Measured: the same steps at two lengths</h3>
+<p>A second flow, <code>four-packing-lists</code>, makes four trips (Beach, Air Travel, Cold Weather, Camping) instead of one, with the same kinds of steps, waits and settings for each runner: ${nL} steps after the first check against ${nS}. The one addition is a tap on the Trips back button between trips (selected=false, so it is not the Trips tab); the .ad script has no extra wait before it, as the step before it already waited for the trip screen. The .ad script keeps its explicit waits before taps, so it runs 51 commands for the same ${nL} steps. Both flows ran in the same session: 1 warm-up and 10 timed rounds, every runner and flow in each round, order rotated, every driver and daemon stopped and the app reinstalled before each run; ${passes} of ${twoTimed.length} timed runs passed.${failText}</p>
+<p>Per-step cost = (d<sub>long</sub> − d<sub>short</sub>) / ${nL - nS}; fixed = total<sub>short</sub> − per-step × ${nS} (the medians of each). For agent-device, the short test's d still holds the wait for its runner. The difference removes it from the per-step cost only as far as the wait is the same in both lengths; it is close (median ready time in the table) but not equal run by run. So a second fit takes each run's own wait (ready − c) out of d before the medians: the "runner wait taken out" column. Ranges: 5th–95th percentile of 2,000 bootstrap resamples of whole rounds (all runners and both lengths of a round together).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Runner</th><th>d short (s)</th><th>d long (s)</th><th>Per step (s)</th><th>Total short (s)</th><th>Total long (s)</th><th>Fixed (s)</th><th>Runner ready after launch, short / long (s)</th><th>Per step, runner wait taken out (s)</th><th>Runs used, short, long</th></tr></thead><tbody>${fitRows}</tbody></table></div>
+<h3>Break-even test length</h3>
+<p>How long a test must be before the runner on the left finishes first. "none": the fitted lines never cross, because the runner on the left is slower to start and not faster per step. "Same outcome" says how often a bootstrap resample gave the same answer.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Pair</th><th>First estimate, d as is (× short test)</th><th>First estimate, runner wait moved to fixed</th><th>Measured</th><th>Measured, runner wait taken out per run</th></tr></thead><tbody>${firstRows}</tbody></table></div>
+<details><summary>Every timed run of both lengths</summary><div class="scroll"><table class="stack"><thead><tr><th>Round</th><th>Flow (steps)</th><th>Runner</th><th>Result</th><th>Total (s)</th>${PHASES.map(([k]) => `<th>${k}</th>`).join("")}<th>Runner ready after launch (s)</th><th>Host load</th><th>Failure</th></tr></thead><tbody>${runRows}</tbody></table></div></details>
+<p class="small">Host load at run start: ${f1(Math.min(...loads))} to ${f1(Math.max(...loads))}, median ${f1(median(loads))}. Generated ${esc(two.generatedAt)}; data in <code>bench/results/results-two-lengths.json</code>.</p>
+<script type="application/json" id="fitdata">${JSON.stringify({ lines, pts, maxSteps: nL * 4 }).replace(/</g, "\\u003c")}</script>
+</div></section>`;
+}
+
 const fastest = (m) => [...ST[m]].sort((a, b) => a.total.med - b.total.med)[0];
 const headline =
   modes.length === 2 && fastest("cold").n === fastest("warm").n
@@ -284,7 +562,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;vertical-align:top}th:first-child,td:first-child{text-align:start;white-space:nowrap}
 th{font-weight:600;color:var(--mute);font-size:13px}td small{display:block;color:var(--mute);font-size:12px}
 .bad{color:var(--bad)}.scroll,pre{overflow-x:auto}.mist{background:var(--mist)}
-.chart{width:100%;height:260px;display:block;margin-top:8px}
+.chart{width:100%;height:260px;display:block;margin-top:8px}.fitchart{height:300px}.answer{font-size:19px}
 .vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px}
 figure{margin:0}video{width:100%;max-height:560px;background:#000;border-radius:10px;display:block}
 figcaption{font-weight:600;margin-top:8px}figcaption span{font-weight:400;color:var(--mute)}
@@ -302,8 +580,9 @@ code{overflow-wrap:anywhere;font-size:14px}
 <header class="band hero"><div class="in">
 <h1>${headline}</h1>
 <p>One UI test on the Baggins app (colin-hunt/expo-demo, build <a href="https://expo.dev/accounts/cloin/projects/expo-demo/builds/156fc52a-35d8-4406-9e8d-47b2f1cdc98e">156fc52a</a>, commit 128953e): from a fresh install, create a weekend beach trip with the Beach tag and check that it opens with its suggested packing items. Four runners, two modes (cold and warm), 1 warm-up and 10 timed runs per runner per mode, the app reinstalled before every run, the order rotated every round. Each run's wall time is split into five phases from each tool's own timestamps. ${passAll} of ${data.results.length} runs passed.</p>
-<div class="nav">${modes.map((m) => `<a href="#${m}">${m === "cold" ? "Cold" : "Warm"} mode</a>`).join("")}<a href="#videos">Recordings</a><a href="#source">Test source</a><a href="#method">Method</a></div>
+<div class="nav">${two ? '<a href="#fit">Fixed cost vs step rate</a>' : ""}${modes.map((m) => `<a href="#${m}">${m === "cold" ? "Cold" : "Warm"} mode</a>`).join("")}<a href="#videos">Recordings</a><a href="#source">Test source</a><a href="#method">Method</a></div>
 </div></header>
+${fitSection()}
 ${modeSections}
 <section class="band" id="videos"><div class="in">
 <h2>Recordings</h2>
@@ -342,8 +621,20 @@ pts.forEach(d=>{const cx=x(rounds.indexOf(d.round)),cy=y(d.t);s+=d.pass?'<circle
 ends.push({n,y:y(pts[pts.length-1].t)-10});});
 ends.sort((a,b)=>a.y-b.y).forEach((e,i,arr)=>{if(i&&e.y-arr[i-1].y<15)e.y=arr[i-1].y+15;s+='<text x="'+(W-r)+'" y="'+e.y+'" text-anchor="end" font-size="12" font-weight="600" fill="'+colors[e.n]+'" stroke="var(--bg)" stroke-width="4" paint-order="stroke">'+labels[e.n]+'</text>';});
 svg.innerHTML=s;};
-const svgs=[...document.querySelectorAll('svg.chart')];
-const ro=new ResizeObserver(()=>svgs.forEach(draw));svgs.forEach(sv=>ro.observe(sv));
+const fitEl=document.getElementById('fitdata');const fit=fitEl&&JSON.parse(fitEl.textContent);
+const drawFit=(svg)=>{const W=svg.clientWidth,H=svg.clientHeight,l=44,r=12,t=12,b=30;const N=fit.maxSteps;
+const ends=Object.entries(fit.lines).map(([n,f])=>f.fixed+f.perStep*N);const max=Math.ceil(Math.max(...ends)/20)*20;
+const x=v=>l+v/N*(W-l-r),y=v=>H-b-(v/max)*(H-t-b);let s='';
+for(let v=0;v<=max;v+=20){s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".7">'+v+' s</text>';}
+for(let v=0;v<=N;v+=20)s+='<text x="'+x(v)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">'+v+(v===N?' steps':'')+'</text>';
+const lab=[];
+Object.entries(fit.lines).forEach(([n,f])=>{s+='<line x1="'+x(0)+'" y1="'+y(f.fixed)+'" x2="'+x(N)+'" y2="'+y(f.fixed+f.perStep*N)+'" stroke="'+colors[n]+'" stroke-width="2"/>';
+(fit.pts[n]||[]).forEach(([st,v])=>{s+='<circle cx="'+x(st)+'" cy="'+y(v)+'" r="3.5" fill="'+colors[n]+'" fill-opacity=".6"><title>'+labels[n]+', '+st+' steps: '+v+' s</title></circle>';});
+lab.push({n,y:y(f.fixed+f.perStep*N)-8});});
+lab.sort((a,b)=>a.y-b.y).forEach((e,i,arr)=>{if(i&&e.y-arr[i-1].y<15)e.y=arr[i-1].y+15;s+='<text x="'+(W-r)+'" y="'+e.y+'" text-anchor="end" font-size="12" font-weight="600" fill="'+colors[e.n]+'" stroke="var(--bg)" stroke-width="4" paint-order="stroke">'+labels[e.n]+'</text>';});
+svg.innerHTML=s;};
+const svgs=[...document.querySelectorAll('svg.chart:not(.fitchart)')];const fitSvgs=[...document.querySelectorAll('svg.fitchart')];
+const ro=new ResizeObserver(()=>{svgs.forEach(draw);if(fit)fitSvgs.forEach(drawFit);});svgs.forEach(sv=>ro.observe(sv));fitSvgs.forEach(sv=>ro.observe(sv));
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied';}catch{b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy',1500);}));
 }</script>
 </body></html>

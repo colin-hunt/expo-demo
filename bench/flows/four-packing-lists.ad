@@ -1,0 +1,55 @@
+context platform=ios
+open "lol.cloin.expodemo.preview"
+wait "label=\"No trips yet\"" 10000
+wait "role=\"button\" label=\"New trip\"" 10000
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+wait stable 300 10000
+wait "label=\"🏖️, Beach\"" 10000
+press "role=\"other\" label=\"🏖️, Beach\" || label=\"🏖️, Beach\""
+type "Beach Weekend"
+keyboard enter
+wait "label=\"Beach Weekend\"" 10000
+wait "label=\"Beach towel, remove\"" 10000
+wait "label=\"Sunscreen, remove\"" 10000
+wait "label=\"Swimsuit, remove\"" 10000
+wait "label=\"Lock in list (6)\"" 10000
+press "role=\"button\" label=\"Trips\" selected=false"
+wait "role=\"button\" label=\"New trip\"" 10000
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+wait stable 300 10000
+wait "label=\"✈️, Air Travel\"" 10000
+press "role=\"other\" label=\"✈️, Air Travel\" || label=\"✈️, Air Travel\""
+type "Flight Out"
+keyboard enter
+wait "label=\"Flight Out\"" 10000
+wait "label=\"Earplugs, remove\"" 10000
+wait "label=\"Eye mask, remove\"" 10000
+wait "label=\"Passport, remove\"" 10000
+wait "label=\"Lock in list (5)\"" 10000
+press "role=\"button\" label=\"Trips\" selected=false"
+wait "role=\"button\" label=\"New trip\"" 10000
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+wait stable 300 10000
+wait "label=\"🥶, Cold Weather\"" 10000
+press "role=\"other\" label=\"🥶, Cold Weather\" || label=\"🥶, Cold Weather\""
+type "Ski Week"
+keyboard enter
+wait "label=\"Ski Week\"" 10000
+wait "label=\"Beanie, remove\"" 10000
+wait "label=\"Ski gloves, remove\"" 10000
+wait "label=\"Ski jacket, remove\"" 10000
+wait "label=\"Lock in list (6)\"" 10000
+press "role=\"button\" label=\"Trips\" selected=false"
+wait "role=\"button\" label=\"New trip\"" 10000
+press "role=\"button\" label=\"New trip\" || label=\"New trip\""
+wait stable 300 10000
+wait "label=\"⛺, Camping\"" 10000
+press "role=\"other\" label=\"⛺, Camping\" || label=\"⛺, Camping\""
+type "Camping Trip"
+keyboard enter
+wait "label=\"Camping Trip\"" 10000
+wait "label=\"Bug spray, remove\"" 10000
+wait "label=\"Camp stove, remove\"" 10000
+wait "label=\"First aid kit, remove\"" 10000
+wait "label=\"Headlamp, remove\"" 10000
+close

@@ -1,0 +1,15 @@
+
+ RUN  e2e v0.26.1 /Users/colinhunt/Projects/worktrees/expo-demo/bench-maestro-agent-device/bench/e2e
+      run 01a27f5a-f648-7511-9f97-8dc3a0cf8744 · targets: ios
+
+ℹ booting EFB4C69D-AD37-4B01-8ED5-3B8894C638A1 (1 of 1)
+ℹ EFB4C69D-AD37-4B01-8ED5-3B8894C638A1: boot 0.4s, iOS runner 3.3s, open lol.cloin.expodemo.preview 2.2s
+ ✓ mobile engine for target "ios" prepared 5.96s
+   ✓ |ios| tests/four-packing-lists.e2e.ts > four packing lists 33.62s
+ ✓ |ios| tests/four-packing-lists.e2e.ts (1 test) 33.62s
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  11:26:43
+   Duration  34.47s
+

@@ -1,0 +1,45 @@
+⨯ four-packing-lists.ad 14.9s
+    steps:
+      open "<arg>" (line 2, 2.53s, timing {"runnerDemand":"possible","runnerPrewarmKind":"session","runnerPrewarmScheduled":true,"openDispatchDurationMs":137,"launchUrlDurationMs":0,"runnerPrewarmWaited":false,"postOpenObservation":"unobservable","postOpenSettleDurationMs":2258,"totalDurationMs":2396})
+      wait "<arg>" "<arg>" (line 3, 3.73s)
+      wait "<arg>" "<arg>" (line 4, 0.212s)
+      press "<arg>" (line 5, 0.284s)
+      wait "<arg>" "<arg>" "<arg>" (line 6, 2.03s)
+      wait "<arg>" "<arg>" (line 7, 0.081s)
+      press "<arg>" (line 8, 0.39s)
+      type "<text>" (line 9, 1.51s)
+      keyboard "<arg>" (line 10, 1.18s)
+      wait "<arg>" "<arg>" (line 11, 0.074s)
+      wait "<arg>" "<arg>" (line 12, 0.074s)
+      wait "<arg>" "<arg>" (line 13, 0.07s)
+      wait "<arg>" "<arg>" (line 14, 0.068s)
+      wait "<arg>" "<arg>" (line 15, 0.067s)
+      press "<arg>" (line 16, 0.264s)
+      wait "<arg>" "<arg>" (line 17, 0.465s)
+      press "<arg>" (line 18, 0.207s)
+      wait "<arg>" "<arg>" "<arg>" (line 19, 0.979s)
+      wait "<arg>" "<arg>" (line 20, 0.071s)
+      [FAIL] press "<arg>" (line 21, 0.08s, COMMAND_FAILED)
+Test summary: 0 passed (1), 1 failed in 14.9s
+
+Failures:
+  four-packing-lists.ad
+    Replay failed at step 20 (press "role=\"other\" label=\"✈️, Air Travel\" || label=\"✈️, Air Travel\""): Selector role="other" label="✈️, Air Travel" is covered by another visible element and cannot be tapped safely
+    hint: Covered by the element at (32, 463 338x147). Dismiss or close that element, scroll the target clear of it, or inspect with snapshot/screenshot before retrying.
+    artifacts: /Users/colinhunt/Projects/worktrees/expo-demo/bench-maestro-agent-device/bench/.build/runs/cold-four-packing-lists-agent-device-replay-run9/abb19d758891e7a0/four-packing-lists.ad
+    log: /Users/colinhunt/Projects/worktrees/expo-demo/bench-maestro-agent-device/bench/.state/agent-device/sessions/bench-ad_test_abb19d758891e7a0_1-four-packing-lists_attempt-1/request-records/1db8d4529d583b1fa873b9500e4ec0ae-unleased.ndjson
+    diagnostic: mxq9atxm-2b5c72bb
+    Divergence at step 20 (/Users/colinhunt/Projects/worktrees/expo-demo/bench-maestro-agent-device/bench/flows/four-packing-lists.ad:21)
+    Repair hint: manual — no safe automated repair could be proven; inspect the screen and repair by hand. if you fixed app state with --no-record actions: replay --from 20 --plan-digest 245249c8ef77e4bc3e9e9a40bc83f36d301f68e67b4b5113d66c06d946237007; if you performed the step's intent as a recorded action: replay --from 21 --plan-digest 245249c8ef77e4bc3e9e9a40bc83f36d301f68e67b4b5113d66c06d946237007.
+    Screen: 20 actionable ref(s) captured (refsGeneration 438537).
+      @e1 [application] "Baggins (Preview)"
+      @e4 [other] "SystemInputAssistantView"
+      @e5 [other] "Typing Predictions"
+      @e6 [scroll-area]
+      @e7 [other] "I"
+      @e8 [button] "I"
+      @e9 [button] "The"
+      @e10 [button] "I’m"
+      ... 12 more
+    Suggestions:
+      - [role-label] "✈️, Air Travel" role="other" label="✈️, Air Travel" || label="✈️, Air Travel"

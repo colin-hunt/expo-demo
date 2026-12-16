@@ -41,6 +41,49 @@ The warm rounds ran at higher host load (median 12.8 vs 9.0), so compare runners
 mode agent-device's runner was usually ended by a Maestro or e2e run just before it (one XCTest UI session
 per simulator), so it started again in 8 of 10 `--maestro` and 3 of 10 `.ad` runs.
 
+## Fixed cost vs step rate
+
+Question: Maestro and e2e pay their start-up once and look faster per step; with a long enough test, do
+they overtake agent-device? Answer: no, not for this kind of test. Measured at two lengths, agent-device is
+faster per step as well as cheaper to start.
+
+`flows/four-packing-lists.{yaml,ad}` and `e2e/tests/four-packing-lists.e2e.ts` make four trips instead of
+one, with the same kinds of steps and the same per-tool waits: 39 steps after the first check against 9.
+Both lengths ran in the same session (2026-12-16, m6, cold mode, 1 warm-up + 10 timed rounds, all eight
+runner × flow jobs in each round, order rotated; host load median 5.8). 78 of 80 timed runs passed: two
+long `.ad` runs stopped because agent-device refused to tap the Air Travel tag while another element
+covered it. Fit per runner: per-step = (median d_long − median d_short) / 30, fixed = median total_short −
+per-step × 9. Ranges are 5th–95th percentiles of 2,000 bootstrap resamples of whole rounds.
+
+| Runner                   | d short | d long | Per step (s)     | Fixed (s)      |
+| ------------------------ | ------- | ------ | ---------------- | -------------- |
+| Classic Maestro          | 6.23    | 29.45  | 0.77 (0.75–0.78) | 9.9 (9.2–11.7) |
+| agent-device `--maestro` | 8.03    | 28.06  | 0.67 (0.64–0.68) | 5.5 (5.2–5.8)  |
+| agent-device `.ad`       | 6.53    | 20.04  | 0.45 (0.43–0.46) | 6.2 (5.9–6.9)  |
+| e2e (scripted)           | 6.24    | 30.18  | 0.80 (0.79–0.80) | 7.9 (7.4–9.4)  |
+
+Break-even (test length at which the left runner finishes first):
+
+| Pair                                 | First estimate (subtracted medians) | Same, runner wait moved to fixed | Measured |
+| ------------------------------------ | ----------------------------------- | -------------------------------- | -------- |
+| Maestro vs agent-device `--maestro`  | 4.2× the short test                 | none                             | none     |
+| Maestro vs agent-device `.ad`        | 16.1×                               | none                             | none     |
+| e2e vs agent-device `--maestro`      | 2.4×                                | none                             | none     |
+| e2e vs agent-device `.ad`            | 6.0×                                | none                             | none     |
+
+The first estimate made agent-device look slower per step because its XCTest runner starts in the
+background and the first tap waits for it: about 2.7 s of runner start is counted in the short test's d.
+The two-length difference removes that wait (it is about the same in both lengths: ready 5.0 s after
+launch in the short flow, 5.1–5.2 s in the long one), and a second fit that takes each run's own wait out
+of d first gives the same per-step costs. Every bootstrap resample gave "none" for all four pairs.
+
+```sh
+node bench/run.mjs --udid <udid> --app bench/.build/BagginsPreview.app --runs 10 --warmup 1 --modes cold \
+  --flows first-packing-list,four-packing-lists --out results-two-lengths.json --maxLoad 10
+```
+
+Logs of that run are in `results/logs/results-two-lengths/`.
+
 Each tool gets its own agent-device state folder (`AGENT_DEVICE_STATE_DIR`: `bench/.state/agent-device`,
 `bench/.state/e2e`), and e2e's agent-device builds its runner under its own bundle id
 (`AGENT_DEVICE_IOS_BUNDLE_ID=dev.bench.e2e.agentdevice.runner`).

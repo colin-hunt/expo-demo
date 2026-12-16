@@ -1,0 +1,53 @@
+# The first-packing-list flow four times over: four trips, each with its own
+# tag, back to Trips between them. Same step kinds and per-tool settings as
+# first-packing-list.yaml (Return from the Name field, never the Create button).
+appId: lol.cloin.expodemo.preview
+name: Four packing lists
+---
+- launchApp
+- assertVisible: "No trips yet"
+- tapOn: "New trip"
+- tapOn: "🏖️, Beach"
+- inputText: "Beach Weekend"
+- pressKey: Enter
+- assertVisible: "Beach Weekend"
+- assertVisible: "Beach towel, remove"
+- assertVisible: "Sunscreen, remove"
+- assertVisible: "Swimsuit, remove"
+- assertVisible: "Lock in list \\(6\\)"
+- tapOn:
+    text: "Trips"
+    selected: false
+- tapOn: "New trip"
+- tapOn: "✈️, Air Travel"
+- inputText: "Flight Out"
+- pressKey: Enter
+- assertVisible: "Flight Out"
+- assertVisible: "Earplugs, remove"
+- assertVisible: "Eye mask, remove"
+- assertVisible: "Passport, remove"
+- assertVisible: "Lock in list \\(5\\)"
+- tapOn:
+    text: "Trips"
+    selected: false
+- tapOn: "New trip"
+- tapOn: "🥶, Cold Weather"
+- inputText: "Ski Week"
+- pressKey: Enter
+- assertVisible: "Ski Week"
+- assertVisible: "Beanie, remove"
+- assertVisible: "Ski gloves, remove"
+- assertVisible: "Ski jacket, remove"
+- assertVisible: "Lock in list \\(6\\)"
+- tapOn:
+    text: "Trips"
+    selected: false
+- tapOn: "New trip"
+- tapOn: "⛺, Camping"
+- inputText: "Camping Trip"
+- pressKey: Enter
+- assertVisible: "Camping Trip"
+- assertVisible: "Bug spray, remove"
+- assertVisible: "Camp stove, remove"
+- assertVisible: "First aid kit, remove"
+- assertVisible: "Headlamp, remove"

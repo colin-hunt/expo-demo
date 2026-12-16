@@ -3,6 +3,7 @@
 // simulator, in two modes, and writes bench/results/results.json.
 //
 //   node bench/run.mjs --udid <sim> --app <path/to/BagginsPreview.app> [--runs 10] [--warmup 1] [--modes cold,warm] [--video]
+//     [--flows first-packing-list,four-packing-lists] [--out results.json]
 //
 // Every run: reset (cold mode only: stop every daemon and runner), setup
 // (terminate + uninstall + install the app), the runner's command (timed and
@@ -26,6 +27,8 @@ const { values: opts } = parseArgs({
     video: { type: "boolean", default: false },
     only: { type: "string" },
     maxLoad: { type: "string", default: "8" },
+    flows: { type: "string", default: "first-packing-list" },
+    out: { type: "string", default: "results.json" },
   },
 });
 if (!opts.udid || !opts.app) throw new Error("--udid and --app are required");
@@ -36,7 +39,12 @@ const benchDir = path.dirname(new URL(import.meta.url).pathname);
 const flowsDir = path.join(benchDir, "flows");
 const e2eDir = path.join(benchDir, "e2e");
 const outDir = path.join(benchDir, "results");
-const logDir = path.join(outDir, "logs");
+// Logs of a run written to another --out file go in their own folder.
+const logDir = path.join(
+  outDir,
+  "logs",
+  opts.out === "results.json" ? "" : path.basename(opts.out, ".json"),
+);
 const videoDir = path.join(outDir, "videos");
 const workDir = path.join(benchDir, ".build", "runs");
 const stateAd = path.join(benchDir, ".state", "agent-device");
@@ -162,7 +170,7 @@ function phases(p) {
 const RUNNERS = {
   maestro: {
     label: "Classic Maestro",
-    cmd: ({ dir, mode }) => [
+    cmd: ({ dir, mode, flow }) => [
       maestroBin,
       "--device",
       UDID,
@@ -171,7 +179,7 @@ const RUNNERS = {
       "--debug-output",
       dir,
       "--flatten-debug-output",
-      path.join(flowsDir, "first-packing-list.yaml"),
+      path.join(flowsDir, `${flow}.yaml`),
     ],
     env: baseEnv,
     cwd: flowsDir,
@@ -204,10 +212,10 @@ const RUNNERS = {
   },
   "agent-device-maestro": {
     label: "agent-device --maestro",
-    cmd: ({ dir }) => [
+    cmd: ({ dir, flow }) => [
       "agent-device",
       "test",
-      "first-packing-list.yaml",
+      `${flow}.yaml`,
       "--maestro",
       "--verbose",
       "--platform",
@@ -225,10 +233,10 @@ const RUNNERS = {
   },
   "agent-device-replay": {
     label: "agent-device .ad",
-    cmd: ({ dir }) => [
+    cmd: ({ dir, flow }) => [
       "agent-device",
       "test",
-      "first-packing-list.ad",
+      `${flow}.ad`,
       "--verbose",
       "--platform",
       "ios",
@@ -245,14 +253,15 @@ const RUNNERS = {
   },
   e2e: {
     label: "e2e (scripted)",
-    cmd: () => [e2eBin, "run"],
+    cmd: ({ flow }) => [e2eBin, "run", `tests/${flow}.e2e.ts`],
     env: e2eEnv,
     cwd: e2eDir,
     timeline: ({ t0, t5, out }) => {
       const report = JSON.parse(
         fs.readFileSync(path.join(e2eDir, ".e2e/report.json"), "utf8"),
       ).run;
-      const steps = report.results[0].attempts[0].steps.map((s) => ({
+      const ran = report.results.find((r) => r.status !== "skipped");
+      const steps = ran.attempts[0].steps.map((s) => ({
         kind: s.kind,
         start: ms(s.startedAt),
         end: ms(s.startedAt) + s.durationMs,
@@ -399,9 +408,10 @@ async function waitForQuiet() {
   return +((Date.now() - start) / 1000).toFixed(1);
 }
 
-async function once(name, { mode, round, warmup, video }) {
+async function once(name, { flow, mode, round, warmup, video }) {
   const r = RUNNERS[name];
-  const tag = `${mode}-${name}-${video ? "video" : warmup ? `warmup${round}` : `run${round}`}`;
+  const flowTag = flow === "first-packing-list" ? "" : `${flow}-`;
+  const tag = `${mode}-${flowTag}${name}-${video ? "video" : warmup ? `warmup${round}` : `run${round}`}`;
   const dir = path.join(workDir, tag);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -419,7 +429,7 @@ async function once(name, { mode, round, warmup, video }) {
     : null;
   const load = os.loadavg()[0];
   const { code, out, t0, t5 } = await spawnTimed(
-    r.cmd({ dir, mode }),
+    r.cmd({ dir, mode, flow }),
     r.env,
     r.cwd,
   );
@@ -443,6 +453,7 @@ async function once(name, { mode, round, warmup, video }) {
   }
   const result = {
     mode,
+    flow,
     runner: name,
     round,
     warmup,
@@ -482,15 +493,19 @@ async function once(name, { mode, round, warmup, video }) {
 }
 
 const names = opts.only ? opts.only.split(",") : Object.keys(RUNNERS);
+const flows = opts.flows.split(",");
+// One entry per runner and flow; every round runs them all, rotated.
+const jobs = flows.flatMap((flow) => names.map((name) => ({ name, flow })));
 const results = [];
 const total = Number(opts.warmup) + Number(opts.runs);
 for (const mode of opts.modes.split(",")) {
   if (mode === "warm") coldReset();
   for (let round = 0; round < total; round++) {
     const waited = await waitForQuiet();
-    const order = names.map((_, i) => names[(i + round) % names.length]);
-    for (const name of order) {
+    const order = jobs.map((_, i) => jobs[(i + round) % jobs.length]);
+    for (const { name, flow } of order) {
       const res = await once(name, {
+        flow,
         mode,
         round,
         warmup: round < Number(opts.warmup),
@@ -503,10 +518,28 @@ for (const mode of opts.modes.split(",")) {
   if (opts.video && mode === "warm")
     for (const name of names)
       results.push(
-        await once(name, { mode, round: total, warmup: false, video: true }),
+        await once(name, {
+          flow: flows[0],
+          mode,
+          round: total,
+          warmup: false,
+          video: true,
+        }),
       );
 }
 coldReset();
+
+// Steps timed in phase d: the flow's commands after its first check.
+function stepsInFlow(flow) {
+  const cmds = fs
+    .readFileSync(path.join(flowsDir, `${flow}.yaml`), "utf8")
+    .split("---")[1]
+    .split("\n")
+    .filter((l) => l.startsWith("- "));
+  return (
+    cmds.length - cmds.findIndex((l) => l.startsWith("- assertVisible")) - 1
+  );
+}
 
 const pkgVersion = (name) =>
   JSON.parse(
@@ -538,12 +571,13 @@ const sim = Object.entries(device.devices)
   .find((d) => d.udid === UDID);
 
 fs.writeFileSync(
-  path.join(outDir, "results.json"),
+  path.join(outDir, opts.out),
   JSON.stringify(
     {
       generatedAt: new Date().toISOString(),
       runners: Object.fromEntries(names.map((n) => [n, RUNNERS[n].label])),
       modes: opts.modes.split(","),
+      flows: Object.fromEntries(flows.map((f) => [f, stepsInFlow(f)])),
       maxLoad: Number(opts.maxLoad),
       versions,
       simulator: sim,

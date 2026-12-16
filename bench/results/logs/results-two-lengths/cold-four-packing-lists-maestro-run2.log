@@ -1,0 +1,43 @@
+Running on agent-bench-maestro-agent-device - iOS 27.2 - EFB4C69D-AD37-4B01-8ED5-3B8894C638A1
+ > Flow Four packing lists
+Launch app "lol.cloin.expodemo.preview"... COMPLETED
+Assert that "No trips yet" is visible... COMPLETED
+Tap on "New trip"... COMPLETED
+Tap on "🏖️, Beach"... COMPLETED
+Input text Beach Weekend... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Beach Weekend" is visible... COMPLETED
+Assert that "Beach towel, remove" is visible... COMPLETED
+Assert that "Sunscreen, remove" is visible... COMPLETED
+Assert that "Swimsuit, remove" is visible... COMPLETED
+Assert that "Lock in list \(6\)" is visible... COMPLETED
+Tap on "Trips", not selected... COMPLETED
+Tap on "New trip"... COMPLETED
+Tap on "✈️, Air Travel"... COMPLETED
+Input text Flight Out... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Flight Out" is visible... COMPLETED
+Assert that "Earplugs, remove" is visible... COMPLETED
+Assert that "Eye mask, remove" is visible... COMPLETED
+Assert that "Passport, remove" is visible... COMPLETED
+Assert that "Lock in list \(5\)" is visible... COMPLETED
+Tap on "Trips", not selected... COMPLETED
+Tap on "New trip"... COMPLETED
+Tap on "🥶, Cold Weather"... COMPLETED
+Input text Ski Week... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Ski Week" is visible... COMPLETED
+Assert that "Beanie, remove" is visible... COMPLETED
+Assert that "Ski gloves, remove" is visible... COMPLETED
+Assert that "Ski jacket, remove" is visible... COMPLETED
+Assert that "Lock in list \(6\)" is visible... COMPLETED
+Tap on "Trips", not selected... COMPLETED
+Tap on "New trip"... COMPLETED
+Tap on "⛺, Camping"... COMPLETED
+Input text Camping Trip... COMPLETED
+Press Enter key... COMPLETED
+Assert that "Camping Trip" is visible... COMPLETED
+Assert that "Bug spray, remove" is visible... COMPLETED
+Assert that "Camp stove, remove" is visible... COMPLETED
+Assert that "First aid kit, remove" is visible... COMPLETED
+Assert that "Headlamp, remove" is visible... COMPLETED

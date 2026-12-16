@@ -42,6 +42,7 @@ const brand: BrandOverrides = BRANDS[brandId as keyof typeof BRANDS];
 
 // app.json is Baggins, and Baggins has no entry of its own in brands.json: with
 // BRAND unset the config is exactly what it was before brands existed.
+// @ref LLP 0004#brand-selection — keep Baggins' entry empty
 function withBrand(config: ConfigContext['config']): ConfigContext['config'] {
   if (!brand.projectId) return config;
   const rename = (text: string) => text.replace(/Baggins/g, brand.name!);

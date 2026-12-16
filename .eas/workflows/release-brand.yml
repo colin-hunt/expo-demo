@@ -4,6 +4,7 @@ name: release-brand
 # that shows the update arrived. Started by hand only, once per brand:
 # scripts/release-brands.sh [brand...]. Each brand is its own EAS project, and
 # the run belongs to the project that BRAND picks in app.config.ts.
+# @ref LLP 0004#the-release-workflow
 
 on:
   workflow_dispatch:

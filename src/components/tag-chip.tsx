@@ -1,4 +1,4 @@
-import { Pressable, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, View, type ViewStyle } from "react-native";
 
 import { paletteColor } from "@/constants/palette";
 import { RADIUS, SPACING } from "@/constants/theme";
@@ -68,6 +68,8 @@ export function TagChip({
       <Pressable
         onPress={onPress}
         onLongPress={onLongPress}
+        accessibilityLabel={tag.display_name}
+        {...(onPress ? toggleA11y(!!selected) : removeA11y(onLongPress))}
         style={({ pressed }: any) => ({ ...base, opacity: pressed ? 0.65 : 1 })}>
         {inner}
       </Pressable>
@@ -123,4 +125,22 @@ export function TagChipRow({
       ) : null}
     </View>
   );
+}
+
+/**
+ * A chip with `onPress` toggles a tag. React Native Web drops
+ * `accessibilityState.selected`, so web gets `aria-pressed` instead.
+ */
+function toggleA11y(selected: boolean) {
+  return Platform.OS === "web"
+    ? { accessibilityRole: "button" as const, "aria-pressed": selected }
+    : { accessibilityRole: "button" as const, accessibilityState: { selected } };
+}
+
+/** A long-press-only chip removes its tag; expose that as a named action. */
+function removeA11y(onLongPress?: () => void) {
+  return {
+    accessibilityActions: [{ name: "longpress", label: "Remove tag" }],
+    onAccessibilityAction: onLongPress,
+  };
 }

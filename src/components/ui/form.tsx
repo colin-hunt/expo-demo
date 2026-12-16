@@ -314,6 +314,7 @@ export function TextField({
         autoFocus={autoFocus}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
+        accessibilityLabel={label}
       />
       {error ? (
         <Text textStyle={{ fontSize: 12, color: colors.danger }}>{error}</Text>

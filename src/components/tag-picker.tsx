@@ -127,6 +127,7 @@ export function TagPicker({
         onChangeText={setQuery}
         onSubmitEditing={commitNew}
         placeholder={placeholder}
+        accessibilityLabel="Add tag"
         placeholderTextColor={colors.textFaint}
         autoCapitalize="none"
         autoCorrect={false}

@@ -18,6 +18,7 @@ import { useWindowDimensions, View, type KeyboardTypeOptions } from 'react-nativ
 import { useTheme } from '@/components/theme-provider';
 import { BOTTOM_TAB_INSET, Fonts, SPACING } from '@/constants/theme';
 import { useCopy } from '@/hooks/use-copy';
+import { formModifiers } from './form-modifiers';
 import { rowHitArea } from './row-hit-area';
 
 /**
@@ -45,7 +46,7 @@ export function Form({ children }: { children?: React.ReactNode }) {
     <Host
       style={{ flex: 1, paddingBottom: FORM_BOTTOM_CLEARANCE }}
       useViewportSizeMeasurement>
-      <FieldGroup>{children}</FieldGroup>
+      <FieldGroup modifiers={formModifiers}>{children}</FieldGroup>
     </Host>
   );
 }

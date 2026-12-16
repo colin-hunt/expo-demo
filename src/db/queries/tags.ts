@@ -191,10 +191,16 @@ export async function setTagsArchived(slugs: string[], archived: boolean): Promi
   );
 }
 
-export type TagWithUsage = Tag & { item_count: number; trip_count: number };
+export type TagWithUsage = Tag & {
+  item_count: number;
+  trip_count: number;
+  /** Display names of the tags this tag directly implies, alphabetical, joined with ", ". */
+  implied_names: string | null;
+};
 
 /**
- * Every tag, with how many items and trips carry it.
+ * Every tag, with how many items and trips carry it and the names of the
+ * tags it implies.
  *
  * One query with two correlated subselects rather than a `tagUsageStats` call
  * per row: the tags list draws these counts on every row, and N+1 round trips
@@ -206,7 +212,13 @@ export async function listTagsWithUsage(includeArchived = false): Promise<TagWit
     SELECT
       t.*,
       (SELECT COUNT(*) FROM item_tags WHERE tag_slug = t.slug) AS item_count,
-      (SELECT COUNT(*) FROM trip_tags WHERE tag_slug = t.slug) AS trip_count
+      (SELECT COUNT(*) FROM trip_tags WHERE tag_slug = t.slug) AS trip_count,
+      (SELECT group_concat(name, ', ') FROM (
+        SELECT it.display_name AS name
+        FROM tag_implications ti JOIN tags it ON it.slug = ti.implied_tag
+        WHERE ti.source_tag = t.slug
+        ORDER BY it.display_name COLLATE NOCASE
+      )) AS implied_names
     FROM tags t
     ${includeArchived ? "" : "WHERE t.archived = 0"}
     ORDER BY t.display_name COLLATE NOCASE

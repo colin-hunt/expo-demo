@@ -1,0 +1,8 @@
+# The Tags row lists a tag's implied tags after the counts (#157).
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Tags"
+- assertVisible: "\\d+ items · Implies Swimming, Warm Weather"
+- assertVisible: "\\d+ items · Implies Air Travel, Formal, Hotel, Work"

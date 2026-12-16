@@ -83,7 +83,7 @@ jobs:
   comment:
     name: Post the result on the PR
     type: github-comment
-    after: [summary]
+    after: [maestro, summary]
     if: ${{ always() }}
     params:
       payload: |
@@ -91,6 +91,6 @@ jobs:
 
         | Result | Test steps | Job time | Evidence |
         | --- | --- | --- | --- |
-        ${{ after.summary.outputs.row || '| ⚠️ no summary | – | – | – |' }}
+        ${{ after.summary.outputs.row || '| ⚠️ summary unavailable: see the job status below | – | – | – |' }}
 
-        Test steps: the flow alone, from the Maestro JUnit report. Job time: job created → job done (queue, simulator boot, test, upload). [Workflow run](${{ workflow.url }})
+        Maestro job status: **${{ after.maestro.status }}**. Test steps: the flow alone, from the Maestro JUnit report. Job time: job created → job done (queue, simulator boot, test, upload). [Workflow run](${{ workflow.url }})

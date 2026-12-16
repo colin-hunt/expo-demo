@@ -28,11 +28,12 @@ name: Packing journey
 - tapOn: "Circle, Sunscreen, Decrease quantity, 1, Increase quantity"
 - assertVisible: "2 of 5 packed"
 - tapOn: "Unpacked"
-- assertNotVisible: "selected, Beach towel, Decrease quantity, 1, Increase quantity"
-- assertNotVisible: "selected, Sunscreen, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Beach towel, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Sunscreen, Decrease quantity, 1, Increase quantity"
 - assertVisible: "Circle, Flip flops, Decrease quantity, 1, Increase quantity"
 - tapOn: "All"
 - assertVisible: "selected, Beach towel, Decrease quantity, 1, Increase quantity"
+- assertVisible: "selected, Sunscreen, Decrease quantity, 1, Increase quantity"
 - tapOn:
     text: "Trips"
     selected: false
@@ -60,11 +61,12 @@ name: Packing journey
 - tapOn: "Circle, Earplugs, Decrease quantity, 1, Increase quantity"
 - assertVisible: "2 of 4 packed"
 - tapOn: "Unpacked"
-- assertNotVisible: "selected, Passport, Decrease quantity, 1, Increase quantity"
-- assertNotVisible: "selected, Earplugs, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Passport, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Earplugs, Decrease quantity, 1, Increase quantity"
 - assertVisible: "Circle, Eye mask, Decrease quantity, 1, Increase quantity"
 - tapOn: "All"
 - assertVisible: "selected, Passport, Decrease quantity, 1, Increase quantity"
+- assertVisible: "selected, Earplugs, Decrease quantity, 1, Increase quantity"
 - tapOn:
     text: "Trips"
     selected: false
@@ -92,11 +94,12 @@ name: Packing journey
 - tapOn: "Circle, Ski gloves, Decrease quantity, 1, Increase quantity"
 - assertVisible: "2 of 5 packed"
 - tapOn: "Unpacked"
-- assertNotVisible: "selected, Beanie, Decrease quantity, 1, Increase quantity"
-- assertNotVisible: "selected, Ski gloves, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Beanie, Decrease quantity, 1, Increase quantity"
+- assertNotVisible: ".*, Ski gloves, Decrease quantity, 1, Increase quantity"
 - assertVisible: "Circle, Ski jacket, Decrease quantity, 1, Increase quantity"
 - tapOn: "All"
 - assertVisible: "selected, Beanie, Decrease quantity, 1, Increase quantity"
+- assertVisible: "selected, Ski gloves, Decrease quantity, 1, Increase quantity"
 - tapOn:
     text: "Trips"
     selected: false
@@ -111,8 +114,11 @@ name: Packing journey
 - inputText: "dry bag"
 - assertVisible: "Dry bag, Untagged, Forward"
 - tapOn: "Dry bag, Untagged, Forward"
-- scroll
-- scroll
+- scrollUntilVisible:
+    element:
+      text: "Delete item"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -130,8 +136,11 @@ name: Packing journey
 - inputText: "luggage tag"
 - assertVisible: "Luggage tag, Untagged, Forward"
 - tapOn: "Luggage tag, Untagged, Forward"
-- scroll
-- scroll
+- scrollUntilVisible:
+    element:
+      text: "Delete item"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -149,8 +158,11 @@ name: Packing journey
 - inputText: "neck wallet"
 - assertVisible: "Neck wallet, Untagged, Forward"
 - tapOn: "Neck wallet, Untagged, Forward"
-- scroll
-- scroll
+- scrollUntilVisible:
+    element:
+      text: "Delete item"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"

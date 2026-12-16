@@ -17,11 +17,18 @@ const result = { SUCCESS: "✅ pass", FAILURE: "❌ fail" }[job?.status] ?? `⚠
 
 async function flowMs() {
   const report = job?.artifacts?.find((a) => a.id === job.outputs?.test_report_artifact_id);
-  if (!report) return 0;
+  if (!report) {
+    console.error("No JUnit report artifact on the Maestro job.");
+    return 0;
+  }
   try {
     const res = await fetch(report.downloadUrl, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) return 0;
+    if (!res.ok) {
+      console.error(`JUnit report download failed: HTTP ${res.status}`);
+      return 0;
+    }
     const time = (await res.text()).match(/<testcase\b[^>]*\btime="([\d.]+)"/);
+    if (!time) console.error("JUnit report has no testcase time.");
     return time ? Number(time[1]) * 1000 : 0;
   } catch (error) {
     console.error(`JUnit report not read: ${error.message}`);

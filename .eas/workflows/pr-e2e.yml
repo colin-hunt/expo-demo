@@ -77,6 +77,7 @@ jobs:
       row: ${{ steps.summary.outputs.row }}
     steps:
       - uses: eas/checkout
+      - uses: eas/install_node_modules
       - id: summary
         run: node .eas/scripts/e2e-summary.mjs
 

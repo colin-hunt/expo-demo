@@ -2,7 +2,8 @@
 appId: lol.cloin.expodemo.preview
 name: Packing journey
 ---
-- launchApp
+- launchApp:
+    clearState: true
 - assertVisible: "No trips yet"
 - tapOn: "New trip"
 - waitForAnimationToEnd
@@ -118,7 +119,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -140,7 +140,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"
@@ -162,7 +161,6 @@ name: Packing journey
     element:
       text: "Delete item"
     direction: DOWN
-    centerElement: true
 - tapOn: "Delete item"
 - tapOn: "Delete"
 - assertVisible: "No matches"

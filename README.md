@@ -19,6 +19,14 @@ The app runs in a development build, on the web, or on a simulator. It is not
 compatible with Expo Go — `expo-sqlite`, `expo-updates`, and the native tab bar
 all need a build of their own.
 
+To code against a cloud iOS simulator instead, run `scripts/sim-dev.sh`. It
+starts Metro with a tunnel and an Expo Simulators session with the latest
+`development-simulator` build, connected to that Metro, and prints the preview
+link. Ctrl+C stops both. `--public-link` prints a link that lets anyone who has
+it control the simulator. It is not an npm script on purpose: `package.json`
+scripts are part of the fingerprint, so adding one would make every dev build
+stale.
+
 ## The app
 
 Four tabs, each its own stack:

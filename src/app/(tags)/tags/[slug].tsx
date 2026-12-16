@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { confirmDestructive } from "@/components/ui/confirm";
 import { HeaderActions } from "@/components/ui/header-button";
-import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagUsageStats, updateTag } from "@/db/queries/tags";
+import { deleteTag, getTag, getImpliedTags, setImpliedTags, tagTripItemCount, tagUsageStats, updateTag } from "@/db/queries/tags";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
 export default function TagDetailScreen() {
@@ -29,6 +29,7 @@ export default function TagDetailScreen() {
   const [archived, setArchived] = useState(false);
   const [implied, setImplied] = useState<string[]>([]);
   const [stats, setStats] = useState({ items: 0, trips: 0 });
+  const [tripItems, setTripItems] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
@@ -42,6 +43,7 @@ export default function TagDetailScreen() {
     setArchived(!!t.archived);
     setImplied(await getImpliedTags(slug));
     setStats(await tagUsageStats(slug));
+    setTripItems(await tagTripItemCount(slug));
     setLoaded(true);
   }, [slug]);
 
@@ -120,6 +122,7 @@ export default function TagDetailScreen() {
           <Switch label="Archived" value={archived} onValueChange={toggleArchive} />
           <InfoRow label="Items" value={String(stats.items)} />
           <InfoRow label="Trips" value={String(stats.trips)} />
+          <InfoRow label="On a trip" value={`${tripItems} item${tripItems === 1 ? "" : "s"}`} />
         </FieldGroup.Section>
 
         <FieldGroup.Section>

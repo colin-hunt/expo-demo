@@ -1,0 +1,11 @@
+# The tag screen counts the items the tag brings into a trip, implied tags included (#165).
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Tags"
+- tapOn: "Beach"
+- scrollUntilVisible:
+    element: "On a trip"
+- assertVisible: "On a trip"
+- assertVisible: "6 items"

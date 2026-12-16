@@ -118,6 +118,26 @@ export async function tagUsageStats(slug: string): Promise<{ items: number; trip
   return { items, trips };
 }
 
+/**
+ * Counts the distinct, non-archived items a trip tagged with only this tag
+ * would bring in: items carrying the tag or any tag it implies, through chains.
+ */
+export async function tagTripItemCount(slug: string): Promise<number> {
+  const db = await getDb();
+  const slugs = await expandTags([slug]);
+  const placeholders = slugs.map(() => "?").join(",");
+  return (
+    (
+      await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(DISTINCT i.id) as c FROM items i
+         JOIN item_tags it ON it.item_id = i.id
+         WHERE i.archived = 0 AND it.tag_slug IN (${placeholders})`,
+        ...slugs
+      )
+    )?.c ?? 0
+  );
+}
+
 export async function touchTagsLastUsed(slugs: string[]): Promise<void> {
   if (!slugs.length) return;
   const db = await getDb();

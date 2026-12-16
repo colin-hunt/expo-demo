@@ -1,0 +1,104 @@
+name: PR Maestro E2E (type maestro)
+# Every push to a PR runs each Maestro flow in .maestro/ with the built-in EAS Workflows
+# `type: maestro` job, one job per flow so they run in parallel, and posts one comment.
+# The build steps match pr-maestro.yml (#154); only the test step differs.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-maestro-job-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find an iOS simulator build with this fingerprint
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack it with this PR's JavaScript
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} Maestro job'
+
+  build:
+    name: Build an iOS simulator app (no matching build)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} Maestro job'
+
+  beach_trip:
+    name: 'Maestro: beach-trip'
+    type: maestro
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    params:
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      flow_path: ['.maestro/beach-trip.yaml']
+      record_screen: true
+
+  trip_length:
+    name: 'Maestro: trip-length'
+    type: maestro
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    params:
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      flow_path: ['.maestro/trip-length.yaml']
+      record_screen: true
+
+  item_search:
+    name: 'Maestro: item-search'
+    type: maestro
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    params:
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      flow_path: ['.maestro/item-search.yaml']
+      record_screen: true
+
+  comment:
+    name: Post the results on the PR
+    type: github-comment
+    after: [beach_trip, trip_length, item_search]
+    if: ${{ always() }}
+    params:
+      payload: |
+        ### 🧪 Maestro E2E (EAS Workflows `type: maestro` job)
+
+        | Flow | Result |
+        | --- | --- |
+        | `beach-trip` | ${{ after.beach_trip.status == 'success' && '✅ pass' || (after.beach_trip.status == 'skipped' && '⚠️ did not run' || '❌ fail') }} |
+        | `trip-length` | ${{ after.trip_length.status == 'success' && '✅ pass' || (after.trip_length.status == 'skipped' && '⚠️ did not run' || '❌ fail') }} |
+        | `item-search` | ${{ after.item_search.status == 'success' && '✅ pass' || (after.item_search.status == 'skipped' && '⚠️ did not run' || '❌ fail') }} |
+
+        Each flow runs in its own `type: maestro` job, in parallel. Recordings, JUnit and logs are in each job's artifacts on the [workflow run](${{ workflow.url }}).

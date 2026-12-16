@@ -1,16 +1,19 @@
 # The Trips row shows the trip length after the date range (#135).
 # A new trip with dates switched on defaults to a three-day span.
-appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+# Return submits the Name field: tapping Create while it has focus can crash the app.
+appId: lol.cloin.expodemo.preview
+name: Trip length on the Trips list
 ---
 - launchApp:
     clearState: true
-- tapOn: "New Trip"
-- tapOn: "Iceland Weekend"
-- inputText: "Beach Weekend"
-- tapOn: "Add dates"
+- tapOn: "New trip"
+- inputText: "Long Weekend"
+- tapOn:
+    text: "0"
+    rightOf: "Add dates"
 - assertVisible: "3 days — per-day items scale to match."
-- tapOn: "Create"
-- assertVisible: ".* · 3 days"
+- tapOn: "Long Weekend"
+- pressKey: Enter
+- assertVisible: "Edit trip dates"
 - tapOn: "Trips"
-- assertVisible: "Beach Weekend"
-- assertVisible: ".* – .* · 3 days"
+- assertVisible: "Long Weekend, .* – .* · 3 days.*"

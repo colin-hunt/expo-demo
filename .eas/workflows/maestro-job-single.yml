@@ -1,0 +1,60 @@
+name: Maestro E2E, one job (type maestro)
+# All flows in .maestro/ in one `type: maestro` job, as the Expo E2E example does.
+# Run by hand to compare with the one-job-per-flow layout in pr-maestro-job.yml:
+#   eas workflow:run .eas/workflows/maestro-job-single.yml --ref <branch>
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find an iOS simulator build with this fingerprint
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack it with this PR's JavaScript
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'Maestro job, one job'
+
+  build:
+    name: Build an iOS simulator app (no matching build)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'Maestro job, one job'
+
+  maestro:
+    name: 'Maestro: all flows'
+    type: maestro
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    params:
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      flow_path: ['.maestro/beach-trip.yaml', '.maestro/trip-length.yaml', '.maestro/item-search.yaml']
+      record_screen: true

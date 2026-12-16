@@ -81,6 +81,17 @@ The repository is public, so anyone can comment on a pull request. The comment-s
 - The `sessions` doc job runs after every persona, so a failed or skipped one still gets a row. Agent jobs have no outputs, so each row is the job's status; the report is in its log, and the session page keeps the screen recording.
 - `eas workflow:validate` rejects `type: agent` (eas-cli 27.1 and 27.10), but the job runs: the swarm succeeded with it on 2026-11-09. [observed]
 
+## Expo Explore
+
+`explore-review.yml` captures every screen a PR can change, on the base and the head commit, on each target in `.expo-explore/config.yaml`, and posts a report. Add the `explore` label to a same-repository PR, or run it by hand with `-f pr=<n>`.
+
+- **Two workflows, because GitHub blocks `pull_request_target`.** Since 2026-12-15 every `pull_request_target` run on this public repository ended in `startup_failure`: "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." [observed] (run 49869854307) Changing the Actions policy was not approved. [confirmed] (Colin Hunt, through the task brief, 2026-12-16) So `explore-request.yml` runs on `pull_request` with no permissions and no secrets; its only job runs for a labeled, non-draft, same-repository PR and does nothing else. Its completion starts `explore-review.yml` through `workflow_run`. [observed]
+- **The review still comes from the default branch.** GitHub runs a `workflow_run` workflow from the default branch's copy, so a PR cannot change the Explore version or the steps that hold `EXPO_TOKEN`. A PR can edit its own copy of `explore-request.yml`, but that copy holds nothing: the review re-reads the live PR (`ci:pr`), which accepts only an open, same-repository PR by an author with write access. A fork's `workflow_run` lists no pull request, so the review's first job is skipped. [observed] (`@expo/explore` 0.23.1 docs/quickstart-ci.md)
+- **A `workflow_run` trigger works only from the default branch.** Until `explore-request.yml` and this version of `explore-review.yml` are on `main`, the label starts nothing. A branch's copy can be tried with `gh workflow run explore-review.yml --ref <branch> -f pr=<n>`. [observed]
+- **Config and app code come from the PR head.** Explore reads `.expo-explore/config.yaml` from the head commit (`readExploreConfig(headProject, …)` in 0.23.1), and captures the head's app. A fix to either reaches an open PR's review only after that PR is updated from `main`. [observed]
+- **Every route after a modal of another tab was lost.** Explore opens each route by app link, after the root link. On iOS the New Item modal stayed on top when the link opened another tab, so `/tags`, `/settings`, `/privacy` and `/developer/*` timed out at 100 to 190 seconds each, on every target, and took about 45 of the iPad job's 58 minutes. The app now closes a tab's modal when its tab loses focus (LLP 0000). [observed] (run 49861678231)
+- Five targets share the default `capture.maxSessions` of 5, so each target gets one session and captures head, then base. [observed] (0.23.1 docs)
+
 ## TestFlight feedback
 
 `testflight-feedback.yml` for screenshot feedback and `testflight-crash.yml` for crash reports. App Store Connect fires a `beta_feedback` event; a GitHub issue is opened with the screenshot, or the tester's comment and the crash log.

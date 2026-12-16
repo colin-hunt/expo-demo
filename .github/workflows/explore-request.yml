@@ -1,0 +1,18 @@
+# Asks explore-review.yml (default branch) for a review of this PR. Why: LLP 0003 §Expo Explore.
+name: Expo Explore request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+permissions: {}
+jobs:
+  request:
+    if: >-
+      github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'explore') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'explore')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "Expo Explore review requested for pull request $PR_NUMBER."

@@ -8,7 +8,7 @@ name: Packing journey
 - tapOn: "New trip"
 - waitForAnimationToEnd
 - tapOn: "🏖️, Beach"
-- tapOn: "Iceland Weekend"
+- tapOn: "Trip name"
 - inputText: "Beach Weekend"
 - pressKey: Enter
 - assertVisible: "Beach Weekend"
@@ -42,7 +42,7 @@ name: Packing journey
 - tapOn: "New trip"
 - waitForAnimationToEnd
 - tapOn: "✈️, Air Travel"
-- tapOn: "Iceland Weekend"
+- tapOn: "Trip name"
 - inputText: "Flight Out"
 - pressKey: Enter
 - assertVisible: "Flight Out"
@@ -76,7 +76,7 @@ name: Packing journey
 - tapOn: "New trip"
 - waitForAnimationToEnd
 - tapOn: "🥶, Cold Weather"
-- tapOn: "Iceland Weekend"
+- tapOn: "Trip name"
 - inputText: "Ski Week"
 - pressKey: Enter
 - assertVisible: "Ski Week"

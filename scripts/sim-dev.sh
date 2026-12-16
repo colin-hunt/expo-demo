@@ -9,16 +9,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PUBLIC_LINK=''
+START_FLAGS=()
 for arg in "$@"; do
   case "$arg" in
-    --public-link) PUBLIC_LINK='--public-link' ;;
+    --public-link) START_FLAGS+=(--public-link) ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
 
 eas() { npx --yes eas-cli@latest "$@" --non-interactive; }
-json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);console.log(eval(process.argv[1])??"")})' "$1"; }
+json() { node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(eval(process.argv[1])??"")' "$1"; }
 
 PORT="${PORT:-8081}"
 while lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do PORT=$((PORT + 1)); done
@@ -35,53 +35,61 @@ fi
 [ -n "$BUILD_ID" ] || { echo "No finished development-simulator build." >&2; exit 1; }
 echo "Metro on port $PORT, build $BUILD_ID"
 
-SESSION_ID=''
-stop_session() {
-  [ -n "$SESSION_ID" ] || return 0
-  eas simulator:stop --id "$SESSION_ID" >/dev/null || true
-  printf '# managed by eas-cli\n' > .env.eas-simulator
-}
-trap stop_session EXIT
+# Whoever creates $STATE/claim first decides: the starter allocates a session,
+# or the shutdown stops the starter before it can.
+STATE="$(mktemp -d)"
 
 start_session() {
-  trap '' INT
-  local host='' i
-  for i in $(seq 1 60); do
-    host="$(curl -sf -H 'expo-platform: ios' "localhost:$PORT/" | json 'v.extra.expoClient.hostUri' 2>/dev/null || true)"
-    if [[ "$host" != localhost* && -n "$host" ]] && curl -sf -o /dev/null -H 'expo-platform: ios' "https://$host/"; then break; fi
-    host=''
-    sleep 2
+  local host='' deadline=$((SECONDS + 120))
+  while [ -z "$host" ] && [ $SECONDS -lt $deadline ] && [ ! -d "$STATE/claim" ]; do
+    host="$(curl -sf -m 5 -H 'expo-platform: ios' "localhost:$PORT/" | json 'v.extra.expoClient.hostUri' 2>/dev/null || true)"
+    if [[ "$host" == localhost* ]] || ! curl -sf -m 5 -o /dev/null -H 'expo-platform: ios' "https://$host/"; then
+      host=''
+      sleep 2
+    fi
   done
-  [ -n "$host" ] || { echo "The Metro tunnel did not answer within 2 minutes." >&2; return 1; }
+  mkdir "$STATE/claim" 2>/dev/null || return 0
+  [ -n "$host" ] || { echo "The Metro tunnel did not answer within 2 minutes. Press Ctrl+C." >&2; return 1; }
 
-  echo starting > "$SESSION_FILE"
-  local session
-  session="$(eas simulator:start --platform ios --json \
+  eas simulator:start --platform ios --json \
     --name "Live dev: Baggins" \
     --build-id "$BUILD_ID" \
     --launch-arg=-EXDevMenuIsOnboardingFinished --launch-arg=1 \
     --launch-arg=-EXDevMenuShowsAtLaunch --launch-arg=0 \
     --launch-arg=-EXDevMenuShowFloatingActionButton --launch-arg=0 \
     --open-url "$SCHEME://expo-development-client/?url=https://$host" \
-    $PUBLIC_LINK)"
-  json 'v.id' <<<"$session" > "$SESSION_FILE"
+    ${START_FLAGS[@]+"${START_FLAGS[@]}"} > "$STATE/session.json" \
+    || { echo "The simulator session did not start. Press Ctrl+C." >&2; return 1; }
   echo
-  echo "Simulator: $(json 'v.remoteConfig?.webPreviewUrl || v.deviceRunSessionUrl' <<<"$session")"
+  echo "Simulator: $(json 'v.remoteConfig?.webPreviewUrl || v.deviceRunSessionUrl' < "$STATE/session.json")"
   echo
 }
 
-SESSION_FILE="$(mktemp)"
-start_session &
+shutdown() {
+  local status=$? id=''
+  trap '' INT HUP TERM
+  if ! mkdir "$STATE/claim" 2>/dev/null && kill -0 "$STARTER" 2>/dev/null; then
+    echo "Waiting for the simulator session to start, to stop it"
+  fi
+  wait "$STARTER" 2>/dev/null || status=1
+  [ -s "$STATE/session.json" ] && id="$(json 'v.id' < "$STATE/session.json")"
+  rm -rf "$STATE"
+  if [ -n "$id" ] && ! eas simulator:stop --id "$id" >/dev/null; then
+    echo "Could not stop simulator session $id. Run: npx eas-cli simulator:stop --id $id" >&2
+    status=1
+  fi
+  exit "$status"
+}
+
+# Job control puts Metro alone in the terminal's foreground group, so Ctrl+C
+# reaches Metro and never interrupts eas-cli while it creates the session.
+set -m
+start_session < /dev/null &
 STARTER=$!
+trap shutdown EXIT
+trap 'exit 129' HUP TERM
 
-trap : INT
-npx expo start --tunnel --port "$PORT" || true
-
-if [ "$(cat "$SESSION_FILE")" = starting ]; then
-  echo "Waiting for the simulator session to start, to stop it"
-else
-  kill "$STARTER" 2>/dev/null || true
-fi
-wait "$STARTER" 2>/dev/null || true
-SESSION_ID="$(grep -v '^starting$' "$SESSION_FILE" || true)"
-rm -f "$SESSION_FILE"
+METRO_STATUS=0
+npx expo start --tunnel --port "$PORT" || METRO_STATUS=$?
+[ "$METRO_STATUS" = 130 ] && METRO_STATUS=0
+exit "$METRO_STATUS"

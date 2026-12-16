@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { saveBackup, loadBackup, applyBackup } from "@/db/backup-io";
 import { validateBackup } from "@/db/queries/backup";
+import { APP_NAME } from "@/constants/brand";
 import { useCopy } from "@/hooks/use-copy";
 import { useMarkInteractive } from "@/hooks/use-mark-interactive";
 
@@ -97,8 +98,8 @@ export default function SettingsScreen() {
   // or just "Baggins 1.5.2" on web.
   function onVersionInfo() {
     const label = BINARY_VERSION
-      ? `Baggins ${RUNNING_VERSION} · binary ${BINARY_VERSION}`
-      : `Baggins ${RUNNING_VERSION}`;
+      ? `${APP_NAME} ${RUNNING_VERSION} · binary ${BINARY_VERSION}`
+      : `${APP_NAME} ${RUNNING_VERSION}`;
     Observe.logEvent("settings.version_copied");
     copy(label);
   }
@@ -194,7 +195,7 @@ export default function SettingsScreen() {
       </FieldGroup.Section>
 
       <FieldGroup.Section title="About">
-        <InfoRow label="App" value="Baggins" />
+        <InfoRow label="App" value={APP_NAME} />
         <InfoRow
           label="Version"
           value={copied ? "Copied" : RUNNING_VERSION}

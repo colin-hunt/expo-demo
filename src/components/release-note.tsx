@@ -1,3 +1,4 @@
+import * as Updates from 'expo-updates';
 import { View } from 'react-native';
 
 import { useTheme } from '@/components/theme-provider';
@@ -12,7 +13,9 @@ export function ReleaseNote() {
   return (
     <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
       <Text variant="caption" color={colors.accent} style={{ fontWeight: '600' }}>
-        {[BRAND?.name, RELEASE_NOTE].filter(Boolean).join(' · ')}
+        {[BRAND?.name, RELEASE_NOTE, Updates.updateId && `update ${Updates.updateId}`]
+          .filter(Boolean)
+          .join(' · ')}
       </Text>
     </View>
   );

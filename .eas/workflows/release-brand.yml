@@ -62,10 +62,12 @@ jobs:
       profile: white-label-simulator
       message: '${{ inputs.brand }}: ${{ inputs.note }}'
 
+  # After the build: expo-updates rejects an update older than the build's own bundle.
   update:
     name: Update (white-label channel)
     type: update
-    needs: [fingerprint]
+    after: [get_build, build]
+    if: ${{ after.get_build.outputs.build_id || after.build.status == 'success' }}
     environment: preview
     env:
       APP_VARIANT: preview
@@ -79,12 +81,12 @@ jobs:
     name: Screenshot the update on a cloud simulator
     type: custom
     after: [get_build, build, update]
-    if: ${{ after.update.status == 'success' && (after.get_build.outputs.build_id || after.build.status == 'success') }}
+    if: ${{ after.update.status == 'success' }}
     environment: preview
     runs_on: linux-medium
     env:
       BRAND_NAME: ${{ inputs.brand }}
-      NOTE: ${{ inputs.note }}
+      UPDATES_JSON: ${{ after.update.outputs.updates_json }}
       BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
       BUNDLE_ID: ${{ after.get_build.outputs.app_identifier || after.build.outputs.app_identifier }}
     outputs:
@@ -101,15 +103,17 @@ jobs:
 
       - name: Relaunch until the update shows
         run: |
-          set -o pipefail
+          UPDATE_ID="$(node -p 'JSON.parse(process.env.UPDATES_JSON).find((u) => u.platform === "ios").id')"
+          echo "Waiting for update $UPDATE_ID on screen."
           AD='npx --yes eas-cli@latest simulator:exec npx agent-device@latest'
           # The first launch downloads the update; it runs from the next launch.
           for i in 1 2 3 4 5 6; do
             sleep 15
             $AD open "$BUNDLE_ID" --relaunch --no-snapshot --platform ios
             sleep 5
-            if $AD snapshot --platform ios | tee "out/snapshot-$i.txt" | grep -qF "$NOTE"; then
-              echo "The update's note is on screen after $i relaunch(es)."
+            $AD snapshot --platform ios > "out/snapshot-$i.txt" || true
+            if grep -qF -- "update $UPDATE_ID" "out/snapshot-$i.txt"; then
+              echo "Update $UPDATE_ID is on screen after $i relaunch(es)."
               $AD screenshot out/update-arrived.png --platform ios
               exit 0
             fi

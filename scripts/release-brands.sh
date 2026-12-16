@@ -11,7 +11,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[ $# -gt 0 ] || set -- $(node -p 'Object.keys(require("./brands.json")).join(" ")')
+if [ $# -eq 0 ]; then
+  ALL="$(node -p 'Object.keys(require("./brands.json")).join(" ")')"
+  set -- $ALL
+fi
 NOTE="${NOTE:-Update $(date -u '+%Y-%m-%d %H:%M') UTC}"
 
 for brand in "$@"; do

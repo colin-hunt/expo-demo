@@ -35,7 +35,7 @@ const variant = VARIANTS[process.env.APP_VARIANT ?? ''] ?? VARIANTS.development;
 type BrandOverrides = Partial<(typeof BRANDS)['epignosis']>;
 
 const brandId = process.env.BRAND || 'baggins';
-if (!(brandId in BRANDS)) {
+if (!Object.hasOwn(BRANDS, brandId)) {
   throw new Error(`Unknown BRAND "${brandId}". Brands: ${Object.keys(BRANDS).join(', ')}`);
 }
 const brand: BrandOverrides = BRANDS[brandId as keyof typeof BRANDS];
@@ -61,6 +61,7 @@ function withBrand(config: ConfigContext['config']): ConfigContext['config'] {
       adaptiveIcon: {
         ...config.android!.adaptiveIcon,
         foregroundImage: brand.androidForegroundImage,
+        monochromeImage: brand.androidForegroundImage,
         backgroundColor: brand.color,
         backgroundImage: undefined,
       },
@@ -83,6 +84,7 @@ function withBrand(config: ConfigContext['config']): ConfigContext['config'] {
       }
       return plugin;
     }),
+    web: { ...config.web, favicon: brand.icon },
     updates: { ...config.updates, url: `https://u.expo.dev/${brand.projectId}` },
     extra: {
       ...config.extra,

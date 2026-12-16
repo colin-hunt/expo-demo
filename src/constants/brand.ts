@@ -7,6 +7,8 @@ type Brand = { id: string; name: string; accent: { light: string; dark: string }
 /** Set by app.config.ts when the app is built or updated with BRAND. Baggins has none. */
 export const BRAND = Constants.expoConfig?.extra?.brand as Brand | undefined;
 
+export const APP_NAME = BRAND?.name ?? 'Baggins';
+
 /** Text the release workflow bakes into an update's bundle, so the update shows on screen. */
 export const RELEASE_NOTE = process.env.EXPO_PUBLIC_RELEASE_NOTE;
 

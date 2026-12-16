@@ -132,7 +132,7 @@ See the [app variants docs](https://docs.expo.dev/build-reference/variants/).
 | `claude.yml` | Manual dispatch | Runs a markdown prompt from `prompts/` on an EAS agent job |
 | `pr-preview-simulator.yml` | `/preview` comment on a PR, by the repository owner | Repacks or builds a simulator app and posts a browser-drivable cloud simulator link |
 | `prove-it.yml` | `/prove-it` comment on a PR | Claude Code works through everything the PR changes on a cloud simulator and posts an evidence page: verdict, screenshots, timeline, recording |
-| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs every persona in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job, and logs every session in a doc job |
+| `persona-swarm.yml` | Manual dispatch | Repacks or builds a simulator app, then runs every persona in `personas/` in parallel, each on its own EAS Simulator session driven by Claude Code on an EAS agent job (`type: agent`), and shows each persona's outcome, finding and session in the **Personas** doc |
 | `issue-to-pr.yml` | The owner's `ready` label on an issue the owner opened (via `.github/workflows/factory.yml`), or manual dispatch | The factory's one agent: reproduces a bug or builds a feature on a dev client, proves it on an EAS Simulator session, opens a PR that closes the issue, and keeps the `working` / `needs-you` labels true. See LLP 0002 |
 
 Each route is decided by a fingerprint job: native unchanged means an over-the-air
@@ -204,20 +204,23 @@ submits a new binary.
 eas workflow:run .eas/workflows/persona-swarm.yml
 ```
 
-Five personas (`personas/*.yaml`, schema in `personas/_SCHEMA.md`) each get a
-fresh cloud simulator with the same build installed. Each persona is an EAS
-agent job: Claude Code with the Expo tools and no shell, following
-`prompts/persona-test.md`. A small job first hands it the prompt, the persona
-file, and the reference material, since the agent cannot read files. The agent
-writes itself a brief holding only what that persona is allowed to know, starts
-the simulator session, taps through the app, stops the session, and writes the
-report and handoff YAML in its reply, which the job log keeps. The final doc
-job lists every persona job and session; the session page on expo.dev keeps
-the screen recording.
+Persona Swarm, from [colin-hunt/persona-swarm](https://github.com/colin-hunt/persona-swarm)
+(setup: its `SETUP.md`). One run gives one task (`tasks/<id>.yaml`, default
+`main`; schema in `tasks/_SCHEMA.md`) to five personas (`personas/*.yaml`,
+schema in `personas/_SCHEMA.md`; the app's own description is
+`personas/_app.yaml`). The `Prompts` job builds each persona's prompt with
+`.eas/persona/build-prompt.mjs`. Each persona is then an EAS agent job
+(`type: agent`): Claude Code starts its own simulator session on the same
+build, drives the app, and uploads its report as the sandbox artifact
+`persona-report`. A **Report for** job per persona reads that artifact with
+`.eas/persona/read-report.mjs`, and the **Personas** doc job on the run page
+shows one row per persona: outcome, main finding and session link (with the
+screen recording). Add `-F task=<id>` to run another task.
 
-It needs a Claude connection on the EAS account that owns the project. Cost
-per run: one repack or build, five billed simulator sessions capped at
-`max_minutes` each (default 40), and five Claude Code runs.
+It uses the Claude Code connection of the EAS account that owns the project
+(cloin); no token goes into the project. Each agent job may use 15 simulator
+minutes and 5 sandbox minutes, so a run uses at most 75 simulator minutes,
+plus one repack or build.
 
 ### The factory
 

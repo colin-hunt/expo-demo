@@ -68,18 +68,14 @@ The repository is public, so anyone can comment on a pull request. The comment-s
 
 ## Persona swarm
 
-`persona-swarm.yml` by hand, calling `persona-run.yml` once per persona. Every persona uses the same build at once, each on its own EAS Simulator session, driven by Claude Code on an EAS agent job.
+`persona-swarm.yml` by hand. It is Persona Swarm from the public repo [colin-hunt/persona-swarm](https://github.com/colin-hunt/persona-swarm), copied in by its `SETUP.md`; change the shared files there first. Every persona uses the same build at once, each on its own EAS Simulator session, driven by Claude Code on an EAS agent job. [confirmed] (Colin Hunt, 2026-12-15)
 
-- A persona is data: one YAML file in `personas/`, format in `personas/_SCHEMA.md`. The only app-specific input is `personas/_app.yaml`, so the swarm moves to another app by replacing that file and the personas. [confirmed] (Colin Hunt, 2026-11-16)
-- The prompt is written by a script, not by the agent. `.eas/persona/render.mjs` checks the persona, then writes the fixed instructions (`.eas/persona/prompt.md`) and a brief that holds only what the persona's `knowledge_level` allows: nothing for `blind`, `_app.yaml`'s `purpose` for `briefed`, `purpose` and `vocabulary` for `expert`. `notes` are never sent. Until 2026-11-16 the agent received the app's README and store listing and wrote its own brief; the rule against reading past the brief was only an instruction. [confirmed] (Colin Hunt, 2026-11-16)
-- The agent cannot read the source: the agent job has no shell and no checkout. Together with the rendered brief, a `blind` persona is blind by construction. [observed]
-- A broken persona fails the prompt job, before the agent or a session starts. The knowledge rules are tested in `.eas/persona/render.test.mjs`.
-- One job per persona, because EAS workflows have no matrix jobs. Adding a persona is a file, a job and a row in the `sessions` table. [observed] (EAS workflow docs, 2026-11-16)
-- One build for all sessions, routed like `/preview`. The `||` fallbacks in the calls keep every value non-empty.
-- Each call is two jobs because an agent job cannot run a script: the prompt job renders, and the agent job receives the prompt as its job output. A job's outputs may not exceed 128 KiB and an agent prompt 32,768 characters; a rendered prompt is about 6,000.
-- A Claude connection on the EAS account that owns the project is required. The agent job's simulator-minute limit caps what it may spend if the agent does not stop its session.
-- The `sessions` doc job runs after every persona, so a failed or skipped one still gets a row. Agent jobs have no outputs, so each row is the job's status; the report is in its log, and the session page keeps the screen recording.
-- `eas workflow:validate` rejects `type: agent` (eas-cli 27.1 and 27.10), but the job runs: the swarm succeeded with it on 2026-11-09. [observed]
+- A persona is data: one YAML file in `personas/`, format in `personas/_SCHEMA.md`. What it tries is a task, one YAML file in `tasks/` (format in `tasks/_SCHEMA.md`), so the same five personas run every task. The app-specific inputs are `personas/_app.yaml` and `tasks/main.yaml`. [confirmed] (Colin Hunt, 2026-11-16)
+- The prompt is written by a script, not by the agent. `.eas/persona/build-prompt.mjs` writes the fixed instructions (`.eas/persona/prompt.md`) and a brief that holds only what the persona's `knowledge_level` allows: nothing for `blind`, `_app.yaml`'s `purpose` for `briefed`, `purpose` and `vocabulary` for `expert`. `notes` are never sent. [confirmed] (Colin Hunt, 2026-11-16)
+- The agent cannot read the source: the agent job has no checkout, and its sandbox gets no project archive. A `blind` persona is blind by construction. [observed]
+- The agent uploads its report as the sandbox artifact `persona-report`; a **Report for** job reads it, so the **Personas** doc shows each persona's outcome, finding and session link. The agent job's only output used is `agent_run_id`, the key the **Report for** job downloads the artifact by. [observed]
+- One job pair per persona, because EAS workflows have no matrix jobs. Adding a persona is a file, two jobs and a row in the **Personas** table. [observed] (EAS workflow docs, 2026-11-16)
+- It uses the Claude Code connection of the EAS account that owns the project; no `CLAUDE_CODE_OAUTH_TOKEN`. The agent job's limits (15 simulator minutes, 5 sandbox minutes, no builds) cap what one persona may spend. [observed]
 
 ## TestFlight feedback
 

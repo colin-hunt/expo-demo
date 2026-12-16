@@ -1,0 +1,98 @@
+name: PR E2E (Maestro)
+# Every push to a PR runs the packing journey (e2e/packing-journey.yaml) with Maestro
+# in the EAS Workflows `type: maestro` job, on a build repacked with the PR's
+# JavaScript, and posts the result, time and evidence on the PR.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-e2e-${{ github.event.pull_request.number }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_build:
+    name: Find an iOS simulator build with this fingerprint
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack it with this PR's JavaScript
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} e2e'
+
+  build:
+    name: Build an iOS simulator app (no matching build)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'PR #${{ github.event.pull_request.number }} e2e'
+
+  maestro:
+    name: Maestro packing journey
+    type: maestro
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    environment: preview
+    params:
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      flow_path: ['e2e/packing-journey.yaml']
+      record_screen: true
+      retries: 1
+
+  summary:
+    name: Read the result and time
+    type: custom
+    after: [maestro]
+    if: ${{ always() }}
+    environment: preview
+    runs_on: linux-medium
+    env:
+      WORKFLOW_URL: ${{ workflow.url }}
+    outputs:
+      row: ${{ steps.summary.outputs.row }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: summary
+        run: node .eas/scripts/e2e-summary.mjs
+
+  comment:
+    name: Post the result on the PR
+    type: github-comment
+    after: [maestro, summary]
+    if: ${{ always() }}
+    params:
+      payload: |
+        ### 🧪 E2E: Maestro packing journey (151 steps)
+
+        | Result | Test steps | Job time | Evidence |
+        | --- | --- | --- | --- |
+        ${{ after.summary.outputs.row || '| ⚠️ summary unavailable: see the job status below | – | – | – |' }}
+
+        Maestro job status: **${{ after.maestro.status }}**. Test steps: the flow alone, from the Maestro JUnit report. Job time: job created → job done (queue, simulator boot, test, upload). [Workflow run](${{ workflow.url }})

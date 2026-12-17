@@ -1,0 +1,15 @@
+# The Tags list ends with a "T tags · U unused" summary (#167).
+# It counts what the list shows now and hides in Edit mode.
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Tags"
+- scrollUntilVisible:
+    element: "\\d+ tags · \\d+ unused"
+- tapOn: "Edit"
+- assertNotVisible: "\\d+ tags · \\d+ unused"
+- tapOn: "Done"
+- tapOn: "Search tags"
+- inputText: "ski"
+- assertVisible: "1 tag"

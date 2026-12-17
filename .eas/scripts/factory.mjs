@@ -429,6 +429,7 @@ const commands = {
       .filter((a) => a.filename === 'screenshot.png')
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .slice(0, MAX_SHOTS);
+    fs.rmSync(`${dir}/proof`, { recursive: true, force: true });
     fs.mkdirSync(`${dir}/proof`, { recursive: true });
     const file = (n) => `${dir}/proof/${String(n).padStart(2, '0')}.png`;
     for (const [i, shot] of shots.entries()) {

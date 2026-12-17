@@ -199,6 +199,15 @@ test('proof numbers screenshots as taken, even one without a download URL', () =
   assert.match(missing.stderr, /screenshot 1 has no download URL/);
 });
 
+test('proof ignores screenshots left in the folder by an earlier session', () => {
+  const png = (b) => `data:image/png;base64,${Buffer.from(b).toString('base64')}`;
+  const dir = tmp();
+  assert.equal(run(['proof', dir, '7', '1', '2'], session([shotAt(1, png('a1')), shotAt(2, png('a2'))])).status, 0);
+  const r = run(['proof', dir, '7', '1', '2'], session([shotAt(1, png('b1')), shotAt(2, undefined)]));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /screenshot 2 has no download URL/);
+});
+
 test('each run gets its own proof branch, so a retry at the same base is not rejected', () => {
   const url = (id) => `https://expo.dev/accounts/a/projects/p/workflows/${id}#job-x`;
   const one = run(['proof-branch', '7', 'abcdef0123456789', url('01a28251-bec0-78d4-ad2b-c09c74e0dd79')]);

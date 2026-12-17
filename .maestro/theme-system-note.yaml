@@ -1,0 +1,8 @@
+# Settings > Appearance explains the System theme under the Theme picker (#170).
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Settings"
+- assertVisible: "Theme"
+- assertVisible: "System follows your device's light or dark setting."

@@ -157,6 +157,10 @@ export default function SettingsScreen() {
     <Form>
       <FieldGroup.Section title="Appearance">
         <PickerRow label="Theme" value={mode} onChange={setMode} options={THEME_OPTIONS} />
+
+        <FieldGroup.SectionFooter>
+          <SectionNote>{"System follows your device's light or dark setting."}</SectionNote>
+        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
       <FieldGroup.Section title="Data">

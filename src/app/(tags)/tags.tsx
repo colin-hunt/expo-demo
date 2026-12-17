@@ -114,6 +114,15 @@ export default function TagsIndex() {
 
   const visibleSlugs = useMemo(() => visible.map((t) => t.slug), [visible]);
 
+  // Counts what the list shows now, so search and "Show archived" change it.
+  // "Unused" matches the row subtitle: on no item and no trip.
+  const summary = useMemo(() => {
+    if (visible.length === 0) return null;
+    const total = `${visible.length} tag${visible.length === 1 ? "" : "s"}`;
+    const unused = visible.filter((t) => t.item_count === 0 && t.trip_count === 0).length;
+    return unused > 0 ? `${total} · ${unused} unused` : total;
+  }, [visible]);
+
   const removeOne = useCallback(
     async (tag: TagWithUsage) => {
       const stats = await tagUsageStats(tag.slug);
@@ -246,13 +255,22 @@ export default function TagsIndex() {
           ) : null
         }
         ListFooterComponent={
-          tags.some((t) => t.archived) && !sel.editing ? (
-            <View style={{ paddingTop: SPACING.lg, paddingHorizontal: ROW_INSET }}>
-              <Pressable onPress={() => setShowArchived((v) => !v)} hitSlop={8}>
-                <Text variant="subtitle" color={colors.accent}>
-                  {showArchived ? "Hide archived" : "Show archived"}
+          !sel.editing && (summary || tags.some((t) => t.archived)) ? (
+            <View
+              style={{ paddingTop: SPACING.lg, paddingHorizontal: ROW_INSET, gap: SPACING.sm }}
+            >
+              {summary ? (
+                <Text variant="subtitle" muted>
+                  {summary}
                 </Text>
-              </Pressable>
+              ) : null}
+              {tags.some((t) => t.archived) ? (
+                <Pressable onPress={() => setShowArchived((v) => !v)} hitSlop={8}>
+                  <Text variant="subtitle" color={colors.accent}>
+                    {showArchived ? "Hide archived" : "Show archived"}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null
         }

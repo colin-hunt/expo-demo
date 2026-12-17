@@ -13,6 +13,7 @@
 //   open-pr <branch> <base> <title> <body> prints the PR url
 //   scope-guard <kind>                     numstat on stdin -> why it is out of scope
 //   repo                                   {default_branch, private}
+//   proof-branch <issue> <sha> <run-url>   this run's own proof branch name
 //   field <json-file> <key>                one top-level value
 //
 // The agent session's side, which needs no GitHub:
@@ -165,24 +166,34 @@ const BODY_FLOOR = 4000;
 function fitIssue(issue, room) {
   const fit = { ...issue, body: issue.body ?? '', comments: [...(issue.comments ?? [])] };
   const size = () => JSON.stringify(fit, null, 2).length;
-  /** `text` shortened by what the issue is over, not below `floor`; null if it cannot shrink. */
-  const shorten = (text, floor = 0) => {
+  /**
+   * Cuts the text `get` reads to its longest prefix, not below `floor`, with
+   * which the issue fits; false if it cannot shrink. Searches on the
+   * serialized size: JSON escaping makes some text far longer than its length.
+   */
+  const shorten = (get, set, floor = 0) => {
+    const text = get();
     const kept = text.endsWith(CUT) ? text.slice(0, -CUT.length) : text;
-    const length = Math.max(floor, kept.length - (size() - room) - CUT.length);
-    const cut = `${kept.slice(0, length)}${CUT}`;
-    return length < kept.length && cut.length < text.length ? cut : null;
+    const cutAt = (n) => `${kept.slice(0, n)}${CUT}`;
+    let lo = Math.min(floor, kept.length);
+    let hi = Math.min(kept.length, text.length - CUT.length) - 1;
+    if (hi < lo) return false;
+    set(cutAt(lo));
+    if (size() > room) return true;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      set(cutAt(mid));
+      if (size() <= room) lo = mid;
+      else hi = mid - 1;
+    }
+    set(cutAt(lo));
+    return true;
   };
-  const shortenBody = (floor) => {
-    const body = shorten(fit.body, floor);
-    if (body !== null) fit.body = body;
-    return body !== null;
-  };
+  const shortenBody = (floor) => shorten(() => fit.body, (body) => (fit.body = body), floor);
   const dropOldest = () => fit.comments.length > 1 && (fit.comments.shift(), (fit.omitted_comments = (fit.omitted_comments ?? 0) + 1));
   const shortenNewest = () => {
-    const last = fit.comments.at(-1);
-    const body = last ? shorten(last.body ?? '') : null;
-    if (body !== null) fit.comments[fit.comments.length - 1] = { ...last, body };
-    return body !== null;
+    const i = fit.comments.length - 1;
+    return i >= 0 && shorten(() => fit.comments[i].body ?? '', (body) => (fit.comments[i] = { ...fit.comments[i], body }));
   };
   for (const step of [() => shortenBody(BODY_FLOOR), dropOldest, () => shortenBody(0), shortenNewest]) {
     while (size() > room && step());
@@ -411,26 +422,37 @@ const commands = {
     const session = await readSession();
     checkOwnSession(session, number);
     fs.writeFileSync(`${dir}/session.txt`, `${session.id}\n${session.deviceRunSessionUrl ?? ''}\n`);
+    const valid = (n) => /^[1-9][0-9]*$/.test(n ?? '');
+    if (valid(before) && before === after) fail(`No before and after: the agent named screenshot ${before} for both.`);
+    // Numbered as the agent counted them: every screenshot, in the order taken.
     const shots = (session.artifacts ?? [])
-      .filter((a) => a.filename === 'screenshot.png' && a.downloadUrl)
+      .filter((a) => a.filename === 'screenshot.png')
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .slice(0, MAX_SHOTS);
     fs.mkdirSync(`${dir}/proof`, { recursive: true });
+    const file = (n) => `${dir}/proof/${String(n).padStart(2, '0')}.png`;
     for (const [i, shot] of shots.entries()) {
+      if (!shot.downloadUrl) continue;
       const res = await fetch(shot.downloadUrl).catch((e) => fail(`Screenshot ${i + 1}: ${e.message}.`));
       if (!res.ok) fail(`Screenshot ${i + 1} returned ${res.status}.`);
-      fs.writeFileSync(`${dir}/proof/${String(i + 1).padStart(2, '0')}.png`, Buffer.from(await res.arrayBuffer()));
+      fs.writeFileSync(file(i + 1), Buffer.from(await res.arrayBuffer()));
     }
-    const pick = (n, name) => {
-      const file = `${dir}/proof/${String(n).padStart(2, '0')}.png`;
-      if (/^[1-9][0-9]*$/.test(n ?? '') && fs.existsSync(file)) fs.copyFileSync(file, `${dir}/proof/decisive-${name}.png`);
-    };
-    pick(before, 'before');
-    pick(after, 'after');
-    for (const name of ['before', 'after']) {
-      if (!fs.existsSync(`${dir}/proof/decisive-${name}.png`)) fail(`No decisive ${name} screenshot: the agent named ${(name === 'before' ? before : after) || 'none'}, the session has ${shots.length}.`);
+    for (const [name, n] of [['before', before], ['after', after]]) {
+      if (!valid(n) || Number(n) > shots.length) fail(`No decisive ${name} screenshot: the agent named ${n || 'none'}, the session has ${shots.length}.`);
+      if (!fs.existsSync(file(n))) fail(`No decisive ${name} screenshot: screenshot ${n} has no download URL.`);
+      fs.copyFileSync(file(n), `${dir}/proof/decisive-${name}.png`);
     }
     out({ session: session.id, screenshots: shots.length });
+  },
+
+  /**
+   * The proof branch is a new root commit, so it must be this run's own: a
+   * retry at the same base would otherwise be rejected as non-fast-forward.
+   */
+  'proof-branch'(issueArg, sha, runUrl) {
+    const run = (runUrl ?? '').split('#')[0].split('/').at(-1).replace(/[^0-9a-f]/gi, '').slice(-12);
+    if (!/^[0-9a-f]{7,40}$/.test(sha ?? '') || !run) fail('proof-branch needs the base SHA and this run\'s URL.');
+    process.stdout.write(`factory-proof/issue-${issueNumber(issueArg)}-${sha.slice(0, 7)}-${run.toLowerCase()}`);
   },
 
   field(file, key) {

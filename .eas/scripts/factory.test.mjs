@@ -164,3 +164,46 @@ test('proof fails without both decisive screenshots', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /No decisive before screenshot: the agent named 1, the session has 0/);
 });
+
+test('a reply of escaped JSON logs keeps its start and fills the room', () => {
+  const logs = JSON.stringify(Array.from({ length: 900 }, (_, i) => ({ level: 'info', msg: `"step ${i}" done`, at: i })));
+  const reply = { author: 'o', created_at: '2026-12-17T00:00:00Z', body: `Use blue.\n${logs}`.slice(0, 54_032) };
+  const r = prompt({ number: 7, title: 'T', body: 'b', comments: [reply] });
+  assert.equal(r.status, 0, r.stderr);
+  const kept = promptIssue(r.stdout).comments.at(-1).body;
+  assert.match(kept, /^Use blue\.\n\[\{/);
+  assert.match(kept, /Cut here/);
+  assert.ok(r.stdout.length <= 32_768 - 300, `${r.stdout.length} characters`);
+  assert.ok(r.stdout.length > 32_768 - 300 - 600, `only ${r.stdout.length} characters used`);
+});
+
+const session = (artifacts) => JSON.stringify({ id: 's', tags: ['factory', 'issue-7'], artifacts });
+const shotAt = (i, url) => ({ filename: 'screenshot.png', createdAt: `2026-12-17T00:00:0${i}Z`, downloadUrl: url });
+
+test('proof refuses the same screenshot as before and after', () => {
+  const r = run(['proof', tmp(), '7', '1', '1'], session([shotAt(1, 'data:image/png;base64,AA==')]));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /named screenshot 1 for both/);
+});
+
+test('proof numbers screenshots as taken, even one without a download URL', () => {
+  const png = (b) => `data:image/png;base64,${Buffer.from(b).toString('base64')}`;
+  const shots = [shotAt(3, png('three')), shotAt(1, undefined), shotAt(2, png('two'))];
+  const dir = tmp();
+  const ok = run(['proof', dir, '7', '2', '3'], session(shots));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(fs.readFileSync(`${dir}/proof/decisive-before.png`, 'utf8'), 'two');
+  assert.equal(fs.readFileSync(`${dir}/proof/decisive-after.png`, 'utf8'), 'three');
+  const missing = run(['proof', tmp(), '7', '1', '2'], session(shots));
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /screenshot 1 has no download URL/);
+});
+
+test('each run gets its own proof branch, so a retry at the same base is not rejected', () => {
+  const url = (id) => `https://expo.dev/accounts/a/projects/p/workflows/${id}#job-x`;
+  const one = run(['proof-branch', '7', 'abcdef0123456789', url('01a28251-bec0-78d4-ad2b-c09c74e0dd79')]);
+  const two = run(['proof-branch', '7', 'abcdef0123456789', url('01a28251-bec0-78d4-ad2b-c09c74e0dd80')]);
+  assert.equal(one.stdout, 'factory-proof/issue-7-abcdef0-c09c74e0dd79');
+  assert.notEqual(one.stdout, two.stdout);
+  assert.equal(run(['proof-branch', '7', 'abcdef0', '']).status, 1);
+});

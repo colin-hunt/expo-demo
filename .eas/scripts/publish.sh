@@ -6,7 +6,7 @@
 # work branch and the proof branch, and opens the PR. Then swaps the labels
 # and finishes the run comment.
 #
-# Pushes only factory/issue-<n> and factory-proof/issue-<n>-<sha>, never with
+# Pushes only factory/issue-<n> and factory-proof/issue-<n>-<sha>-<run>, never with
 # --force. The token goes in a header, never in a URL git might print.
 set -eo pipefail
 
@@ -112,7 +112,7 @@ fi
 
 # --- Proof captures, on a branch that is never merged. Additive. ---
 # Pushed before the work branch: a PR never opens without its proof.
-PROOF_BRANCH="factory-proof/issue-$ISSUE-$SHORT"
+PROOF_BRANCH="$(node "$F" proof-branch "$ISSUE" "$BASE_SHA" "$WORKFLOW_URL")"
 if [ "$STATUS" = done ]; then
   P="$(mktemp -d)"
   cp -R out/proof/. "$P"/

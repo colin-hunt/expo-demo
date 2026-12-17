@@ -1,5 +1,5 @@
 // Tests for the parts of factory.mjs that need no GitHub: the size limit, the
-// issue-number check, and the agent session's prompt and hand-off. Each runs
+// issue-number check, the agent session's prompt and hand-off, and the proof checks. Each runs
 // the script as the workflow does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,21 +59,48 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'factory-'));
 const runIn = (cwd, args, env = {}) =>
   spawnSync(process.execPath, [path.resolve('.eas/scripts/factory.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
 
-test('prompt holds the instructions, the run facts and the issue, under the agent limit', () => {
+const promptEnv = { KIND: 'Bug', BASE_SHA: 'abc', MAX_MINUTES: '60', WORKFLOW_URL: 'https://expo.dev/run' };
+const prompt = (issue, env = promptEnv) => {
   const dir = tmp();
-  const issue = { number: 7, title: 'T', body: 'x'.repeat(60_000), comments: [] };
   fs.writeFileSync(`${dir}/issue.json`, JSON.stringify(issue));
-  const r = run(['prompt', dir], '');
-  assert.equal(r.status, 1, 'needs the run facts');
-  const ok = spawnSync(process.execPath, ['.eas/scripts/factory.mjs', 'prompt', dir], {
-    encoding: 'utf8',
-    env: { ...process.env, ISSUE: '7', KIND: 'Bug', BASE_SHA: 'abc', MAX_MINUTES: '60', WORKFLOW_URL: 'https://expo.dev/run' },
-  });
+  return spawnSync(process.execPath, ['.eas/scripts/factory.mjs', 'prompt', dir], { encoding: 'utf8', env: { ...process.env, ...env } });
+};
+const promptIssue = (stdout) => JSON.parse(stdout.slice(stdout.lastIndexOf('```json\n') + 8, stdout.lastIndexOf('\n```')));
+
+test('prompt holds the instructions, the run facts and the issue, under the agent limit', () => {
+  const issue = { number: 7, title: 'T', body: 'x'.repeat(60_000), comments: [] };
+  assert.equal(prompt(issue, {}).status, 1, 'needs the run facts');
+  const ok = prompt(issue);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /^# Work: prove the problem/);
   assert.match(ok.stdout, /- `ISSUE`: `7`/);
-  assert.match(ok.stdout, /The thread is cut here/);
+  assert.match(promptIssue(ok.stdout).body, /Cut here/);
   assert.ok(ok.stdout.length <= 32_768 - 300, `${ok.stdout.length} characters`);
+});
+
+test('prompt takes the number take resolved, not the workflow input', () => {
+  const ok = prompt({ number: 12, title: 'T', body: 'b', comments: [] }, { ...promptEnv, ISSUE: 'I_kwDOabc' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /- `ISSUE`: `12`/);
+});
+
+test('a long thread keeps the newest reply: the body is cut, then the oldest comments go', () => {
+  const reply = { author: 'o', created_at: '2026-12-17T00:00:00Z', body: 'Use the blue one.' };
+  const one = prompt({ number: 7, title: 'T', body: 'x'.repeat(24_000), comments: [reply] });
+  assert.equal(one.status, 0, one.stderr);
+  const fitted = promptIssue(one.stdout);
+  assert.deepEqual(fitted.comments, [reply]);
+  assert.match(fitted.body, /^x+\n\n\[Cut here/);
+  assert.ok(one.stdout.length <= 32_768 - 300, `${one.stdout.length} characters`);
+
+  const old = Array.from({ length: 10 }, (_, i) => ({ author: 'o', created_at: `2026-12-0${i}`, body: `old ${i} `.repeat(800) }));
+  const many = prompt({ number: 7, title: 'T', body: 'y'.repeat(10_000), comments: [...old, reply] });
+  assert.equal(many.status, 0, many.stderr);
+  const kept = promptIssue(many.stdout);
+  assert.deepEqual(kept.comments.at(-1), reply);
+  assert.ok(kept.omitted_comments > 0);
+  assert.ok(kept.body.length >= 4000, 'the body keeps its floor while old comments can go');
+  assert.ok(many.stdout.length <= 32_768 - 300, `${many.stdout.length} characters`);
 });
 
 test('pack and unpack carry the outputs and the change; unpack drops what it does not expect', () => {
@@ -118,9 +145,22 @@ test('unpack turns an unknown status into tooling and rejects a bad session id',
   assert.equal(result.session_id, '');
 });
 
-test('proof refuses a session that is not this issue\'s', () => {
+test('own-session and proof refuse a session that is not this issue\'s', () => {
+  const other = JSON.stringify({ id: 's', tags: ['factory', 'issue-8'], artifacts: [] });
+  const own = run(['own-session', '7'], other);
+  assert.equal(own.status, 1);
+  assert.match(own.stderr, /not tagged factory and issue-7/);
+  assert.equal(run(['own-session', '8'], other).status, 0);
   const dir = tmp();
-  const r = run(['proof', dir, '7'], JSON.stringify({ id: 's', tags: ['factory', 'issue-8'], artifacts: [] }));
+  const r = run(['proof', dir, '7'], other);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /not tagged factory and issue-7/);
+  assert.ok(!fs.existsSync(`${dir}/session.txt`));
+});
+
+test('proof fails without both decisive screenshots', () => {
+  const dir = tmp();
+  const r = run(['proof', dir, '7', '1', '2'], JSON.stringify({ id: 's', tags: ['factory', 'issue-7'], artifacts: [] }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /No decisive before screenshot: the agent named 1, the session has 0/);
 });

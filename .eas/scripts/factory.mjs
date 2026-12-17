@@ -19,7 +19,9 @@
 //   prompt <dir>                           the agent's prompt from prompts/work.md and <dir>/issue.json
 //   pack <dir> <base-sha>                  in the sandbox: <dir>'s outputs and the change as JSON
 //   unpack <json-file> <dir>               after the agent: that JSON, checked, as files in <dir>
-//   proof <dir> <issue> [before] [after]   session JSON on stdin -> session.txt, proof/*.png
+//   own-session <issue>                    session JSON on stdin: fails unless this issue's run tagged it
+//   proof <dir> <issue> [before] [after]   session JSON on stdin -> session.txt, proof/*.png;
+//                                          fails unless both decisive screenshots are there
 //
 // Env: GH_TOKEN (issues, pull requests, contents: read and write),
 // GITHUB_REPO owner/name.
@@ -135,8 +137,63 @@ const retry = `Add the \`${LABELS.ready}\` label to try again.`;
 
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 
-// The agent runs next to the production credentials, so it reads only text
-// the repository owner wrote. Anyone can comment on a public issue.
+// Only a session this issue's run tagged may be stopped or taken as proof.
+function checkOwnSession(session, number) {
+  const tags = session?.tags ?? [];
+  if (!tags.includes('factory') || !tags.includes(`issue-${number}`)) fail(`Session ${session?.id} is not tagged factory and issue-${number}.`);
+}
+
+async function readSession() {
+  let input = '';
+  for await (const chunk of process.stdin) input += chunk;
+  try {
+    return JSON.parse(input);
+  } catch {
+    fail('The simulator session on stdin is not JSON.');
+  }
+}
+
+const CUT = '\n\n[Cut here: the thread is longer than the prompt allows.]';
+const BODY_FLOOR = 4000;
+
+/**
+ * The issue as JSON in at most `room` characters. The newest comment is the
+ * owner's answer to the last run's question, so it goes last: first the body
+ * shrinks to BODY_FLOOR, then the oldest comments go, then the body, then the
+ * newest comment's own text.
+ */
+function fitIssue(issue, room) {
+  const fit = { ...issue, body: issue.body ?? '', comments: [...(issue.comments ?? [])] };
+  const size = () => JSON.stringify(fit, null, 2).length;
+  /** `text` shortened by what the issue is over, not below `floor`; null if it cannot shrink. */
+  const shorten = (text, floor = 0) => {
+    const kept = text.endsWith(CUT) ? text.slice(0, -CUT.length) : text;
+    const length = Math.max(floor, kept.length - (size() - room) - CUT.length);
+    const cut = `${kept.slice(0, length)}${CUT}`;
+    return length < kept.length && cut.length < text.length ? cut : null;
+  };
+  const shortenBody = (floor) => {
+    const body = shorten(fit.body, floor);
+    if (body !== null) fit.body = body;
+    return body !== null;
+  };
+  const dropOldest = () => fit.comments.length > 1 && (fit.comments.shift(), (fit.omitted_comments = (fit.omitted_comments ?? 0) + 1));
+  const shortenNewest = () => {
+    const last = fit.comments.at(-1);
+    const body = last ? shorten(last.body ?? '') : null;
+    if (body !== null) fit.comments[fit.comments.length - 1] = { ...last, body };
+    return body !== null;
+  };
+  for (const step of [() => shortenBody(BODY_FLOOR), dropOldest, () => shortenBody(0), shortenNewest]) {
+    while (size() > room && step());
+  }
+  if (size() > room) fail(`The issue does not fit in the prompt even cut down (${size()} > ${room}).`);
+  return fit;
+}
+
+// Whatever the agent reads can steer the code this run pushes and opens as a
+// PR, so it reads only text the repository owner wrote. Anyone can comment on
+// a public issue.
 // @ref LLP 0002#owner-only — the agent reads only the owner's words
 const byOwner = (item) => item?.author_association === 'OWNER';
 // TestFlight issues are filed with the owner's token but hold a tester's text.
@@ -291,9 +348,10 @@ const commands = {
   /** The agent session's prompt: prompts/work.md, this run's facts, the issue. */
   prompt(dir) {
     const env = (name) => process.env[name] || fail(`${name} must be set.`);
-    const issue = fs.readFileSync(`${dir}/issue.json`, 'utf8').trim();
+    // The number take resolved, not the workflow input, which may be a node id.
+    const issue = JSON.parse(fs.readFileSync(`${dir}/issue.json`, 'utf8'));
     const facts = [
-      `- \`ISSUE\`: \`${issueNumber(env('ISSUE'))}\``,
+      `- \`ISSUE\`: \`${issueNumber(issue.number)}\``,
       `- \`KIND\`: \`${env('KIND')}\` (from the labels; \`Unknown\` means decide)`,
       `- \`BASE_SHA\`: \`${env('BASE_SHA')}\``,
       `- \`MAX_MINUTES\`: \`${env('MAX_MINUTES')}\``,
@@ -301,8 +359,7 @@ const commands = {
     ].join('\n');
     const head = `${fs.readFileSync('prompts/work.md', 'utf8').trim()}\n\n## This run\n\n${facts}\n\n## The issue\n\n`;
     const room = PROMPT_LIMIT - PROMPT_TAIL - head.length - 200;
-    const body = issue.length <= room ? issue : `${issue.slice(0, room)}\n\n[The thread is cut here: it is longer than the prompt allows.]`;
-    process.stdout.write(`${head}\`\`\`json\n${body}\n\`\`\`\n`);
+    process.stdout.write(`${head}\`\`\`json\n${JSON.stringify(fitIssue(issue, room), null, 2)}\n\`\`\`\n`);
   },
 
   /** In the agent's sandbox: its outputs in <dir> and the change since <base>, as one JSON file. */
@@ -338,19 +395,21 @@ const commands = {
     out(result);
   },
 
+  /** `eas simulator:get --json` on stdin; fails unless this issue's run tagged the session. */
+  async 'own-session'(issueArg) {
+    checkOwnSession(await readSession(), issueNumber(issueArg));
+  },
+
   /**
    * The agent's simulator session, as `eas simulator:get --json` on stdin. Only
    * a session this issue's run tagged counts. Writes <dir>/session.txt and the
    * session's screenshots to <dir>/proof, the two decisive ones by the numbers
-   * the agent gave.
+   * the agent gave. Fails unless both decisive screenshots are there.
    */
   async proof(dir, issueArg, before, after) {
     const number = issueNumber(issueArg);
-    let input = '';
-    for await (const chunk of process.stdin) input += chunk;
-    const session = JSON.parse(input);
-    const tags = session.tags ?? [];
-    if (!tags.includes('factory') || !tags.includes(`issue-${number}`)) fail(`Session ${session.id} is not tagged factory and issue-${number}.`);
+    const session = await readSession();
+    checkOwnSession(session, number);
     fs.writeFileSync(`${dir}/session.txt`, `${session.id}\n${session.deviceRunSessionUrl ?? ''}\n`);
     const shots = (session.artifacts ?? [])
       .filter((a) => a.filename === 'screenshot.png' && a.downloadUrl)
@@ -358,7 +417,7 @@ const commands = {
       .slice(0, MAX_SHOTS);
     fs.mkdirSync(`${dir}/proof`, { recursive: true });
     for (const [i, shot] of shots.entries()) {
-      const res = await fetch(shot.downloadUrl);
+      const res = await fetch(shot.downloadUrl).catch((e) => fail(`Screenshot ${i + 1}: ${e.message}.`));
       if (!res.ok) fail(`Screenshot ${i + 1} returned ${res.status}.`);
       fs.writeFileSync(`${dir}/proof/${String(i + 1).padStart(2, '0')}.png`, Buffer.from(await res.arrayBuffer()));
     }
@@ -368,6 +427,9 @@ const commands = {
     };
     pick(before, 'before');
     pick(after, 'after');
+    for (const name of ['before', 'after']) {
+      if (!fs.existsSync(`${dir}/proof/decisive-${name}.png`)) fail(`No decisive ${name} screenshot: the agent named ${(name === 'before' ? before : after) || 'none'}, the session has ${shots.length}.`);
+    }
     out({ session: session.id, screenshots: shots.length });
   },
 

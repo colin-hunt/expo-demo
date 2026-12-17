@@ -204,6 +204,10 @@ export default function SettingsScreen() {
         />
         {BINARY_VERSION ? <InfoRow label="Binary" value={BINARY_VERSION} /> : null}
         <NavRow label="Privacy Policy" onPress={() => router.push("/privacy")} />
+
+        <FieldGroup.SectionFooter>
+          <SectionNote>Made with Expo.</SectionNote>
+        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
       {/* Neither screen is part of packing. They demonstrate how this build gets

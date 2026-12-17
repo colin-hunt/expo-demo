@@ -1,0 +1,10 @@
+# Settings > About ends with a "Made with Expo." footer note (#172).
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Made with Expo."
+- assertVisible: "Privacy Policy"
+- assertVisible: "Made with Expo."

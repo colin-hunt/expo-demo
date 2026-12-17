@@ -1,0 +1,8 @@
+# Settings > Appearance has a footer note under the Theme row (#174).
+appId: ${APP_ID || "lol.cloin.expodemo.preview"}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Settings"
+- assertVisible: "Appearance"
+- assertVisible: "Applies on this device only."

@@ -10,7 +10,8 @@
 set -eo pipefail
 
 OUT=/tmp/factory
-PORT=8082
+# The anonymous tunnel serves only Metro's default port.
+PORT=8081
 export APP_VARIANT=development
 mkdir -p "$OUT"
 
@@ -55,19 +56,22 @@ case "$1" in
 
     # CI is unset because Metro turns its file watcher off under CI, and
     # without the watcher a reload after the change would load the old bundle.
-    env -u CI EXPO_UNSTABLE_TUNNEL_V2=1 npx expo start --tunnel --port "$PORT" > "$OUT/metro.log" 2>&1 &
+    # The sandbox has no Expo login, so the account-signed tunnel fails;
+    # EXPO_FORCE_WEBCONTAINER_ENV selects the anonymous one.
+    env -u CI EXPO_FORCE_WEBCONTAINER_ENV=1 EXPO_UNSTABLE_TUNNEL_V2=1 \
+      npx expo start --tunnel --port "$PORT" > "$OUT/metro.log" 2>&1 &
     METRO_PID=$!
 
     URL=''
     for i in $(seq 1 60); do
       URL="$(node -e '
         const log = require("fs").readFileSync(process.argv[1], "utf8");
+        const skip = /^(localhost|127\.0\.0\.1|expo\.dev|expo\.fyi|docs\.expo\.dev)$/;
         for (const m of log.matchAll(/https?(?::|%3A)(?:\/\/|%2F%2F)[A-Za-z0-9.%-]+/g)) {
-          const url = decodeURIComponent(m[0]);
-          if (!/localhost|127\.0\.0\.1|expo\.dev|expo\.fyi|docs\./.test(url)) { process.stdout.write(url); process.exit(0); }
+          let url;
+          try { url = new URL(decodeURIComponent(m[0])); } catch { continue; }
+          if (!skip.test(url.hostname)) { process.stdout.write(url.origin); process.exit(0); }
         }
-        const host = log.match(/:\/\/([a-z0-9-]+\.on\.expo\.app)/)?.[1];
-        if (host) process.stdout.write(`https://${host}`);
       ' "$OUT/metro.log" 2>/dev/null || true)"
       [ -n "$URL" ] && break
       kill -0 "$METRO_PID" 2>/dev/null || break

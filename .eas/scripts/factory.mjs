@@ -310,7 +310,7 @@ const commands = {
     const read = (name) => (fs.existsSync(`${dir}/${name}`) ? fs.readFileSync(`${dir}/${name}`, 'utf8') : '');
     const result = read('result.json') ? JSON.parse(read('result.json')) : {};
     execFileSync('git', ['add', '-A']);
-    const patch = execFileSync('git', ['diff', '--cached', '--binary', base], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const patch = execFileSync('git', ['-c', 'core.warnAmbiguousRefs=false', 'diff', '--cached', '--binary', base], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     out({ ...result, comment: read('comment.md'), pr_title: read('pr-title.txt'), commit_msg: read('commit-msg.txt'), pr_body: read('pr-body.md'), patch });
   },
 

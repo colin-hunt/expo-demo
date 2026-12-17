@@ -15,12 +15,19 @@
 //   repo                                   {default_branch, private}
 //   field <json-file> <key>                one top-level value
 //
+// The agent session's side, which needs no GitHub:
+//   prompt <dir>                           the agent's prompt from prompts/work.md and <dir>/issue.json
+//   pack <dir> <base-sha>                  in the sandbox: <dir>'s outputs and the change as JSON
+//   unpack <json-file> <dir>               after the agent: that JSON, checked, as files in <dir>
+//   proof <dir> <issue> [before] [after]   session JSON on stdin -> session.txt, proof/*.png
+//
 // Env: GH_TOKEN (issues, pull requests, contents: read and write),
 // GITHUB_REPO owner/name.
 //
 // The labels and the rules are LLP 0002. The label names live here and
 // nowhere else in code.
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 // @ref LLP 0002#the-labels — three labels carry all workflow state
@@ -29,6 +36,12 @@ export const LABELS = { ready: 'ready', working: 'working', needsYou: 'needs-you
 // Size limits on the agent's diff, enforced on the real diff in publish.sh.
 // @ref LLP 0002#rules — over the limit the agent asks, it does not open a PR
 export const LIMITS = { Bug: { files: 5, lines: 150 }, Feature: { files: 15, lines: 600 } };
+
+// An agent job's prompt is at most 32,768 characters; issue-to-pr.yml adds
+// the build lines after this script's part.
+const PROMPT_LIMIT = 32_768;
+const PROMPT_TAIL = 300;
+const MAX_SHOTS = 60;
 
 const { GH_TOKEN, GITHUB_REPO } = process.env;
 
@@ -273,6 +286,89 @@ const commands = {
     const lines = code.reduce((n, r) => n + r.add + r.del, 0);
     if (lines > limit.lines) problems.push(`it changes ${lines} lines (limit ${limit.lines} for a ${kind})`);
     if (problems.length) process.stdout.write(problems.join('; '));
+  },
+
+  /** The agent session's prompt: prompts/work.md, this run's facts, the issue. */
+  prompt(dir) {
+    const env = (name) => process.env[name] || fail(`${name} must be set.`);
+    const issue = fs.readFileSync(`${dir}/issue.json`, 'utf8').trim();
+    const facts = [
+      `- \`ISSUE\`: \`${issueNumber(env('ISSUE'))}\``,
+      `- \`KIND\`: \`${env('KIND')}\` (from the labels; \`Unknown\` means decide)`,
+      `- \`BASE_SHA\`: \`${env('BASE_SHA')}\``,
+      `- \`MAX_MINUTES\`: \`${env('MAX_MINUTES')}\``,
+      `- \`WORKFLOW_URL\`: ${env('WORKFLOW_URL')}`,
+    ].join('\n');
+    const head = `${fs.readFileSync('prompts/work.md', 'utf8').trim()}\n\n## This run\n\n${facts}\n\n## The issue\n\n`;
+    const room = PROMPT_LIMIT - PROMPT_TAIL - head.length - 200;
+    const body = issue.length <= room ? issue : `${issue.slice(0, room)}\n\n[The thread is cut here: it is longer than the prompt allows.]`;
+    process.stdout.write(`${head}\`\`\`json\n${body}\n\`\`\`\n`);
+  },
+
+  /** In the agent's sandbox: its outputs in <dir> and the change since <base>, as one JSON file. */
+  pack(dir, base) {
+    const read = (name) => (fs.existsSync(`${dir}/${name}`) ? fs.readFileSync(`${dir}/${name}`, 'utf8') : '');
+    const result = read('result.json') ? JSON.parse(read('result.json')) : {};
+    execFileSync('git', ['add', '-A']);
+    const patch = execFileSync('git', ['diff', '--cached', '--binary', base], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    out({ ...result, comment: read('comment.md'), pr_title: read('pr-title.txt'), commit_msg: read('commit-msg.txt'), pr_body: read('pr-body.md'), patch });
+  },
+
+  /** After the agent: its untrusted factory-out.json as the fixed files publish.sh reads. */
+  unpack(file, dir) {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const text = (key, max) => {
+      const value = data[key] ?? '';
+      if (typeof value !== 'string' || value.length > max) fail(`factory-out.json: ${key} must be a string of at most ${max} characters.`);
+      return value;
+    };
+    const shot = (key) => (Number.isInteger(data[key]) && data[key] > 0 && data[key] <= MAX_SHOTS ? data[key] : null);
+    const status = ['done', 'question', 'tooling'].includes(data.status) ? data.status : 'tooling';
+    const kind = ['Bug', 'Feature'].includes(data.kind) ? data.kind : '';
+    const sessionId = /^[0-9a-f-]{36}$/.test(data.session_id ?? '') ? data.session_id : '';
+    const result = { status, kind, headline: text('headline', 300).split('\n')[0], session_id: sessionId, before_shot: shot('before_shot'), after_shot: shot('after_shot') };
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(`${dir}/result.json`, JSON.stringify(result, null, 2) + '\n');
+    const files = { 'comment.md': ['comment', 4000], 'pr-title.txt': ['pr_title', 200], 'commit-msg.txt': ['commit_msg', 4000], 'pr-body.md': ['pr_body', 20000], 'change.patch': ['patch', 50_000_000] };
+    for (const [name, [key, max]] of Object.entries(files)) {
+      const value = text(key, max);
+      if (value) fs.writeFileSync(`${dir}/${name}`, value);
+    }
+    if (fs.existsSync(`${dir}/pr-title.txt`)) fs.writeFileSync(`${dir}/pr-title.txt`, `${fs.readFileSync(`${dir}/pr-title.txt`, 'utf8').split('\n')[0].trim()}\n`);
+    out(result);
+  },
+
+  /**
+   * The agent's simulator session, as `eas simulator:get --json` on stdin. Only
+   * a session this issue's run tagged counts. Writes <dir>/session.txt and the
+   * session's screenshots to <dir>/proof, the two decisive ones by the numbers
+   * the agent gave.
+   */
+  async proof(dir, issueArg, before, after) {
+    const number = issueNumber(issueArg);
+    let input = '';
+    for await (const chunk of process.stdin) input += chunk;
+    const session = JSON.parse(input);
+    const tags = session.tags ?? [];
+    if (!tags.includes('factory') || !tags.includes(`issue-${number}`)) fail(`Session ${session.id} is not tagged factory and issue-${number}.`);
+    fs.writeFileSync(`${dir}/session.txt`, `${session.id}\n${session.deviceRunSessionUrl ?? ''}\n`);
+    const shots = (session.artifacts ?? [])
+      .filter((a) => a.filename === 'screenshot.png' && a.downloadUrl)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(0, MAX_SHOTS);
+    fs.mkdirSync(`${dir}/proof`, { recursive: true });
+    for (const [i, shot] of shots.entries()) {
+      const res = await fetch(shot.downloadUrl);
+      if (!res.ok) fail(`Screenshot ${i + 1} returned ${res.status}.`);
+      fs.writeFileSync(`${dir}/proof/${String(i + 1).padStart(2, '0')}.png`, Buffer.from(await res.arrayBuffer()));
+    }
+    const pick = (n, name) => {
+      const file = `${dir}/proof/${String(n).padStart(2, '0')}.png`;
+      if (/^[1-9][0-9]*$/.test(n ?? '') && fs.existsSync(file)) fs.copyFileSync(file, `${dir}/proof/decisive-${name}.png`);
+    };
+    pick(before, 'before');
+    pick(after, 'after');
+    out({ session: session.id, screenshots: shots.length });
   },
 
   field(file, key) {

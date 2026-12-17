@@ -1,8 +1,12 @@
-// Tests for the parts of factory.mjs that need no GitHub: the size limit and
-// the issue-number check. Each runs the script as the workflow does.
+// Tests for the parts of factory.mjs that need no GitHub: the size limit, the
+// issue-number check, and the agent session's prompt and hand-off. Each runs
+// the script as the workflow does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const run = (args, input = '') => spawnSync(process.execPath, ['.eas/scripts/factory.mjs', ...args], { input, encoding: 'utf8', env: { ...process.env, GH_TOKEN: 'x', GITHUB_REPO: 'o/r' } });
 const guard = (kind, numstat) => run(['scope-guard', kind], numstat).stdout;
@@ -47,4 +51,76 @@ test('resolve rejects anything that is not a number or a node id', () => {
 test('field prints one value', () => {
   const r = run(['field', 'package.json', 'name']);
   assert.equal(r.stdout, 'baggins');
+});
+
+// --- The agent session's side ----------------------------------------------
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'factory-'));
+const runIn = (cwd, args, env = {}) =>
+  spawnSync(process.execPath, [path.resolve('.eas/scripts/factory.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+
+test('prompt holds the instructions, the run facts and the issue, under the agent limit', () => {
+  const dir = tmp();
+  const issue = { number: 7, title: 'T', body: 'x'.repeat(60_000), comments: [] };
+  fs.writeFileSync(`${dir}/issue.json`, JSON.stringify(issue));
+  const r = run(['prompt', dir], '');
+  assert.equal(r.status, 1, 'needs the run facts');
+  const ok = spawnSync(process.execPath, ['.eas/scripts/factory.mjs', 'prompt', dir], {
+    encoding: 'utf8',
+    env: { ...process.env, ISSUE: '7', KIND: 'Bug', BASE_SHA: 'abc', MAX_MINUTES: '60', WORKFLOW_URL: 'https://expo.dev/run' },
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /^# Work: prove the problem/);
+  assert.match(ok.stdout, /- `ISSUE`: `7`/);
+  assert.match(ok.stdout, /The thread is cut here/);
+  assert.ok(ok.stdout.length <= 32_768 - 300, `${ok.stdout.length} characters`);
+});
+
+test('pack and unpack carry the outputs and the change; unpack drops what it does not expect', () => {
+  const repo = tmp();
+  const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  git('init', '-q');
+  fs.writeFileSync(`${repo}/a.txt`, 'one\n');
+  git('add', '-A');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base');
+  const base = git('rev-parse', 'HEAD').stdout.trim();
+  fs.writeFileSync(`${repo}/a.txt`, 'two\n');
+  fs.writeFileSync(`${repo}/b.txt`, 'new\n');
+
+  const outDir = tmp();
+  fs.writeFileSync(`${outDir}/result.json`, JSON.stringify({ status: 'done', kind: 'Feature', headline: 'h', session_id: '01a2806c-d6a4-701d-a6a2-360ecf903cc2', before_shot: 2, after_shot: 'x', extra: 1 }));
+  fs.writeFileSync(`${outDir}/pr-title.txt`, 'Add b (#7)\nsecond line\n');
+  const packed = runIn(repo, ['pack', outDir, base]);
+  assert.equal(packed.status, 0, packed.stderr);
+  const json = JSON.parse(packed.stdout);
+  assert.match(json.patch, /\+two/);
+  assert.match(json.patch, /b\.txt/);
+
+  const file = `${outDir}/factory-out.json`;
+  fs.writeFileSync(file, packed.stdout);
+  const dest = tmp();
+  const unpacked = run(['unpack', file, dest]);
+  assert.equal(unpacked.status, 0, unpacked.stderr);
+  const result = JSON.parse(fs.readFileSync(`${dest}/result.json`, 'utf8'));
+  assert.deepEqual(result, { status: 'done', kind: 'Feature', headline: 'h', session_id: '01a2806c-d6a4-701d-a6a2-360ecf903cc2', before_shot: 2, after_shot: null });
+  assert.equal(fs.readFileSync(`${dest}/pr-title.txt`, 'utf8'), 'Add b (#7)\n');
+  assert.equal(fs.readFileSync(`${dest}/change.patch`, 'utf8'), json.patch);
+  assert.ok(!fs.existsSync(`${dest}/comment.md`));
+});
+
+test('unpack turns an unknown status into tooling and rejects a bad session id', () => {
+  const dir = tmp();
+  fs.writeFileSync(`${dir}/in.json`, JSON.stringify({ status: 'merged', session_id: '../../x' }));
+  const r = run(['unpack', `${dir}/in.json`, dir]);
+  assert.equal(r.status, 0, r.stderr);
+  const result = JSON.parse(fs.readFileSync(`${dir}/result.json`, 'utf8'));
+  assert.equal(result.status, 'tooling');
+  assert.equal(result.session_id, '');
+});
+
+test('proof refuses a session that is not this issue\'s', () => {
+  const dir = tmp();
+  const r = run(['proof', dir, '7'], JSON.stringify({ id: 's', tags: ['factory', 'issue-8'], artifacts: [] }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /not tagged factory and issue-7/);
 });

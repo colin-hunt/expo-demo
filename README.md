@@ -243,8 +243,10 @@ production credentials and the repository is public (LLP 0002 §Owner only).
 The labels, the environment variables and the rules are
 [LLP 0002](llp/0002-factory.explainer.md). The pieces in this repo:
 `.github/workflows/factory.yml` (label to run), `.eas/workflows/issue-to-pr.yml`,
-`prompts/work.md`, and `.eas/scripts/factory.mjs`, which does every GitHub
-write so Claude Code never holds a token. A manual run works too:
+`prompts/work.md`, `.eas/scripts/sandbox.sh` (the agent's commands in its
+sandbox), and `.eas/scripts/factory.mjs`, which does every GitHub write. The
+agent runs on an EAS agent session with no checkout and no environment, so it
+never holds a token. A manual run works too:
 
 ```bash
 eas workflow:run .eas/workflows/issue-to-pr.yml -F issue=42

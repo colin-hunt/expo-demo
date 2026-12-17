@@ -21,12 +21,14 @@ jobs:
     runs_on: linux-medium
     env:
       ISSUE: ${{ inputs.issue }}
+      MAX_MINUTES: ${{ inputs.max_minutes || '60' }}
       WORKFLOW_URL: ${{ workflow.url }}
     outputs:
       issue: ${{ steps.take.outputs.issue }}
       go: ${{ steps.take.outputs.go }}
       kind: ${{ steps.take.outputs.kind }}
       comment_id: ${{ steps.take.outputs.comment_id }}
+      prompt: ${{ steps.take.outputs.prompt }}
     steps:
       - uses: eas/checkout
       - id: take
@@ -37,6 +39,9 @@ jobs:
           set-output go "$(node .eas/scripts/factory.mjs field take.json proceed)"
           set-output kind "$(node .eas/scripts/factory.mjs field take.json kind)"
           set-output comment_id "$(node .eas/scripts/factory.mjs field take.json commentId)"
+          if [ "$(node .eas/scripts/factory.mjs field take.json proceed)" = true ]; then
+            set-output prompt "$(KIND="$(node .eas/scripts/factory.mjs field take.json kind)" BASE_SHA="$(git rev-parse HEAD)" node .eas/scripts/factory.mjs prompt out)"
+          fi
       - uses: eas/upload_artifact
         if: ${{ always() }}
         with:
@@ -77,10 +82,35 @@ jobs:
       profile: development-simulator
       message: 'factory dev client'
 
+  # The agent session: no checkout, no environment, no GitHub token. It works
+  # in a sandbox and on a simulator through the Expo MCP tools, and returns
+  # its change as the sandbox artifact factory-out.
   work:
-    type: custom
+    type: agent
     after: [take, get_build, build]
     if: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
+    params:
+      agent_kind: claude-code
+      model: opus
+      effort: high
+      max_duration_minutes: 55
+      limits:
+        builds: 0
+        simulator_minutes: 60
+        sandbox_minutes: 60
+        concurrent_sandboxes: 1
+      prompt: |
+        ${{ after.take.outputs.prompt }}
+
+        ## This run's dev client
+
+        - `BUILD_ID`: `${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}`
+        - `BUILD_REUSED`: `${{ after.get_build.outputs.build_id && 'true' || 'false' }}`
+
+  publish:
+    type: custom
+    after: [take, get_build, build, work]
+    if: ${{ after.take.outputs.go == 'true' }}
     environment: production
     runs_on: linux-medium
     env:
@@ -88,22 +118,18 @@ jobs:
       BRANCH: factory/issue-${{ after.take.outputs.issue }}
       KIND_HINT: ${{ after.take.outputs.kind }}
       COMMENT_ID: ${{ after.take.outputs.comment_id }}
-      MATCHED_BUILD: ${{ after.get_build.outputs.build_id }}
       BUILD_ID: ${{ after.get_build.outputs.build_id || after.build.outputs.build_id }}
-      MAX_MINUTES: ${{ inputs.max_minutes }}
       WORKFLOW_URL: ${{ workflow.url }}
-      APP_VARIANT: development
     steps:
       - uses: eas/checkout
-      - run: set-env BASE_SHA "$(git rev-parse HEAD)" && bash .eas/scripts/prepare.sh
-      - run: bash /tmp/agent/start-simulator.sh "Issue $ISSUE" factory "$MAX_MINUTES"
-      - run: KIND="$KIND_HINT" bash /tmp/agent/work.sh
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.work.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.work.outputs.agent_run_id }}
+          name: factory-out
       - if: ${{ always() }}
-        run: |
-          npx --yes eas-cli@latest simulator:stop --non-interactive || true
-          printf '# managed by eas-cli\n' > .env.eas-simulator
-      - if: ${{ always() }}
-        run: bash /tmp/agent/publish.sh
+        run: AGENT_OUT="${{ steps.download.outputs.artifact_path }}" bash .eas/scripts/publish.sh
       - uses: eas/upload_artifact
         if: ${{ always() }}
         with:
@@ -115,7 +141,7 @@ jobs:
   # A run that died holding the issue: working -> needs-you.
   rescue:
     type: custom
-    after: [take, fingerprint, get_build, build, work]
+    after: [take, fingerprint, get_build, build, work, publish]
     if: ${{ after.take.outputs.go == 'true' }}
     environment: production
     runs_on: linux-medium

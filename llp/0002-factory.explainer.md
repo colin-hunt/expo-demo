@@ -53,11 +53,11 @@ One agent handles bugs and features. The earlier design had a human gate between
 - The agent never merges. The merge is yours, and `main-deploy-mobile.yml` ships it (LLP 0001; `main.yml` until 2026-12-01). [confirmed] (Colin Hunt, 2026-11-09)
 - Size limit on the diff, enforced on the real diff by `publish.sh`: 5 files and 150 lines for a bug, 15 files and 600 lines for a feature, and never app config, `eas.json`, `.eas/`, `.github/`, native directories. Tests, Maestro flows and lockfiles do not count. Over the limit, the agent asks instead of opening a PR. The bug limit is the old fix agent's; the feature limit is a first guess to tighten after the first PRs. [inferred]
 - Dependency changes are factory work. `package.json` counts toward the size limit like any file; the lockfile is not counted and not forbidden. Until 2026-11-10 both were forbidden; Colin: "i see no reason that can't be factory work". [confirmed] (Colin Hunt, 2026-11-10)
-- Cost cap per run: one simulator session capped at `max_minutes` (default 60), one Claude Code run, and for the dev client: reuse on a fingerprint match, otherwise a full build. No repack: a repack keeps the old native layer, and a dev client gets its JavaScript from Metro, so a repack saves nothing safely and hides native changes the agent may have made in `package.json`. [confirmed] (Colin Hunt, 2026-11-23, replacing the 2026-11-09 repack rule)
+- Cost cap per run: one agent session (55 minutes; no builds; one sandbox; 60 sandbox and 60 simulator minutes), its simulator session capped at `max_minutes` (default 60), and for the dev client: reuse on a fingerprint match, otherwise a full build. No repack: a repack keeps the old native layer, and a dev client gets its JavaScript from Metro, so a repack saves nothing safely and hides native changes the agent may have made in `package.json`. [confirmed] (Colin Hunt, 2026-11-23, replacing the 2026-11-09 repack rule)
 
 ## Owner only
 
-The agent runs in the `production` environment, next to the store credentials, with no permission prompts. The repository is public, so anyone can open an issue or comment on one. The factory therefore acts only on the owner's words. [confirmed] (Colin Hunt, 2026-11-16)
+The agent session holds no credentials (see The pieces), but the `publish` job pushes its change and opens its PR with the owner's `GH_TOKEN`, and the agent works with no permission prompts. The repository is public, so anyone can open an issue or comment on one, and what the agent reads steers what is pushed in the owner's name. The factory therefore acts only on the owner's words. [confirmed] (Colin Hunt, 2026-11-16; the agent left the `production` environment on 2026-12-17, PR #169)
 
 - `factory.yml` starts a run only when the owner adds `ready` to an issue the owner opened. `factory.mjs take` checks the issue author again, because a run can also be started by hand.
 - The context the agent reads, `issue.json`, keeps only comments whose `author_association` is `OWNER`. The rest are counted in the log and left out.
@@ -69,7 +69,7 @@ The agent runs in the `production` environment, next to the store credentials, w
 | Piece | Where | What it does |
 |---|---|---|
 | Doorbell | `.github/workflows/factory.yml` | On `ready` added to an open issue, runs `eas workflow:run issue-to-pr.yml` with the issue number, from the default branch. Comments on the issue if the dispatch itself fails. Holds the repository's `EXPO_TOKEN` secret and nothing else. |
-| Agent | `.eas/workflows/issue-to-pr.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `prepare.sh`, `start-simulator.sh`, `work.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code against an EAS Simulator session with Metro over a tunnel, enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs`; Claude Code never holds a token. |
+| Agent | `.eas/workflows/issue-to-pr.yml`, `prompts/work.md`, `.eas/scripts/factory.mjs`, `sandbox.sh`, `publish.sh` | Takes the issue, builds or reuses a dev client, runs Claude Code on an EAS agent session (a sandbox with Metro over a tunnel, and an EAS Simulator session), enforces the size limit, opens the PR, swaps the labels. Every GitHub write is deterministic shell in `factory.mjs` and `publish.sh`; Claude Code never holds a token. |
 | Ship | `main-deploy-mobile.yml` | Unchanged by the factory. LLP 0001. |
 
 ### Why the workflow file is thin
@@ -79,6 +79,17 @@ The agent runs in the `production` environment, next to the store credentials, w
 ### Why the token stays in the shell
 
 The issue body and every comment are the agent's instructions, and anyone who can file an issue writes them. So the shell owns `GH_TOKEN`: it pushes only to `factory/issue-<n>`, measures the diff itself, and opens the PR. Claude Code steers the code change and nothing else. [confirmed] (Colin Hunt, 2026-11-09)
+
+### The agent session
+
+Since 2026-12-17 the `work` job is a `type: agent` job, as in the persona swarm (LLP 0003), instead of a custom job that installed and ran Claude Code itself (written 2026-11-23, before EAS had agent sessions). [observed]
+
+- The agent runs on its own VM with the Claude connection of the EAS account, the Runner role and a budget. It gets no checkout, no environment variables and no shell; it acts only through the Expo MCP tools. So it cannot hold `GH_TOKEN`, the production variables or the store credentials, by construction rather than by `env -u`. [observed] (Expo agent-session docs, 2026-12-17)
+- It works in one sandbox created from `BASE_SHA` (`projectArchive.gitRef`), where `.eas/scripts/sandbox.sh` installs the dependencies, runs Metro over a tunnel, reloads the app after the change, compares the native fingerprint, and packs the result. It starts the simulator session itself with the dev client and `openUrl`, and drives it with the `automation_*` tools. [observed]
+- The sandbox has no Expo login, so Metro's account-signed tunnel fails there. `sandbox.sh metro` uses the anonymous tunnel (`EXPO_FORCE_WEBCONTAINER_ENV=1`, port 8081 only, a `*.boltexpo.dev` host). [observed] (run 01a28225, 2026-12-17)
+- It returns its work as one sandbox artifact, `factory-out`: `result.json`, the PR texts, and the change as a patch. The `publish` job downloads it by the agent job's `agent_run_id`, checks every field (`factory.mjs unpack`), applies the patch to `factory/issue-<n>` at this run's commit, and runs the size limit on the applied diff, as before. [observed]
+- Proof images come from the session itself: each `automation_take_screenshot` is saved on the session, and the agent names the numbers of the decisive before and after screenshots. `publish` stops and reads the session only if it is tagged `factory` and `issue-<n>`; a session another run tagged is left running. If the agent reports a change but `publish` cannot get two different decisive screenshots or push them to this run's own proof branch, the run asks instead of opening a PR (no proof, no PR). [observed]
+- `prepare.sh` and `work.sh` were deleted: the agent session does their work. `start-simulator.sh` stays for `prove-it.yml` and `release-brand.yml`. [observed]
 
 ### The one exception: the GitHub Action
 
@@ -100,7 +111,7 @@ Done once, by hand. This list is the record.
 | Variable | Where | Used by |
 |---|---|---|
 | `GH_TOKEN` | `production` | `factory.mjs`. Issues, pull requests and contents: read and write. |
-| `GITHUB_REPO`, `EXPO_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` | `production` | `issue-to-pr.yml`, as before. |
+| `GITHUB_REPO`, `EXPO_TOKEN` | `production` | `issue-to-pr.yml`'s `take`, `publish` and `rescue` jobs. The agent session reads no environment and uses the account's Claude connection, so it needs no `CLAUDE_CODE_OAUTH_TOKEN`. |
 
 ## Open questions
 
